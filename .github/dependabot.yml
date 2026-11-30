@@ -20,6 +20,12 @@ updates:
     open-pull-requests-limit: 10
     commit-message:
       prefix: deps
+    # vite-react-ssg pre-renders the landing page with react-router-dom 6: it
+    # imports react-router-dom/server.js, which version 7 no longer exports, so
+    # the build fails. Lift this once a vite-react-ssg release supports 7.
+    ignore:
+      - dependency-name: react-router-dom
+        update-types: [version-update:semver-major]
     groups:
       app-minor-and-patch:
         update-types: [minor, patch]
