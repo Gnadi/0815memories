@@ -1,3 +1,8 @@
+// vite-react-ssg still imports react-router-dom/server.js when it pre-renders,
+// a path React Router 7 no longer exports; patches/ (applied by patch-package
+// on install) points that import at react-router-dom itself. Drop the patch
+// once a vite-react-ssg release supports React Router 7. Until then, updating
+// vite-react-ssg means checking that the patch still applies.
 import { ViteReactSSG } from 'vite-react-ssg'
 import './index.css'
 import './i18n' // initialize i18next (runs in both Node pre-render and browser)
