@@ -7,6 +7,7 @@ import { useAuth } from '../../context/AuthContext'
 import EncryptedPhotoFrame from '../media/EncryptedPhotoFrame'
 import { thumbAt, tinyPreviewAt } from '../../utils/mediaThumbs'
 import { rememberFeedMemory } from '../../utils/feedPosition'
+import CardFullscreenButton from './CardFullscreenButton'
 
 const SPROCKET_COUNT = 14
 
@@ -102,6 +103,13 @@ export default function MemoryCardClassic({ memory, onEdit, onDelete }) {
                 thumbSrc={thumbAt(memory, imgIndex)}
                 tinyPreview={tinyPreviewAt(memory, imgIndex)}
                 alt={memory.title}
+              />
+              <CardFullscreenButton
+                memory={memory}
+                images={allImages}
+                index={imgIndex}
+                setIndex={setImgIndex}
+                className="bg-bark/70 hover:bg-bark/85 text-cream"
               />
 
               {allImages.length > 1 && (

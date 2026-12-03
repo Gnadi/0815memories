@@ -34,7 +34,8 @@
     "delete": "Delete",
     "filmCaptionFallback": "0815 MEMORIES 200 PX",
     "showMore": "Show more",
-    "showLess": "Show less"
+    "showLess": "Show less",
+    "viewFullscreen": "View fullscreen"
   },
   "moment": {
     "edit": "Edit",

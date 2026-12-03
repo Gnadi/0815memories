@@ -7,6 +7,7 @@ import { useAuth } from '../../context/AuthContext'
 import EncryptedPhotoFrame from '../media/EncryptedPhotoFrame'
 import { thumbAt, tinyPreviewAt } from '../../utils/mediaThumbs'
 import { rememberFeedMemory } from '../../utils/feedPosition'
+import CardFullscreenButton from './CardFullscreenButton'
 import { resolvePolaroidBorder, isLightPolaroidColor, getPolaroidFramePattern } from './polaroidBorder'
 
 const WIDTH_PRESETS = {
@@ -120,6 +121,13 @@ export default function MemoryCardPolaroid({ memory, onEdit, onDelete }) {
                 thumbSrc={thumbAt(memory, imgIndex)}
                 tinyPreview={tinyPreviewAt(memory, imgIndex)}
                 alt={memory.title}
+              />
+              <CardFullscreenButton
+                memory={memory}
+                images={allImages}
+                index={imgIndex}
+                setIndex={setImgIndex}
+                className="bg-black/40 hover:bg-black/60 text-white"
               />
             </>
           ) : (
