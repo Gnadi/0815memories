@@ -78,6 +78,7 @@
     "basic-ftp": "^6.2.3",
     "firebase-tools": {
       "chokidar": "^4.0.3"
-    }
+    },
+    "tar": "^8.1.0"
   }
 }
