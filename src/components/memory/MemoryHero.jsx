@@ -1,40 +1,12 @@
-import { useState, useEffect, useRef, useMemo } from 'react'
+import { useState, useEffect, useMemo, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ChevronLeft, ChevronRight, Maximize2, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Maximize2 } from 'lucide-react'
 import EncryptedImage from '../media/EncryptedImage'
-import CrossfadeImage from '../media/CrossfadeImage'
+import PhotoLightbox from './PhotoLightbox'
+import useSwipe from './useSwipe'
 import { prefetchDecryptedMedia } from '../media/useDecryptedMedia'
 import { thumbsFor, tinyPreviewAt } from '../../utils/mediaThumbs'
 import { useAuth } from '../../context/AuthContext'
-
-// A pinch to zoom is two fingers moving apart, which on the first finger's
-// release looked exactly like a horizontal swipe and flipped to the next photo.
-// So a gesture that ever had a second finger down is never a swipe, and neither
-// is anything while the page is pinch-zoomed in (there a one-finger drag pans).
-function useSwipe(onPrev, onNext) {
-  const startX = useRef(null)
-  const multiTouch = useRef(false)
-  return {
-    onTouchStart: (e) => {
-      if (e.touches.length > 1) multiTouch.current = true
-      if (e.touches.length === 1) {
-        multiTouch.current = false
-        startX.current = e.touches[0].clientX
-      }
-    },
-    onTouchEnd: (e) => {
-      // The last finger lifts when no touches remain; only then is the gesture over.
-      if (e.touches.length > 0) return
-      const start = startX.current
-      startX.current = null
-      const zoomed = (window.visualViewport?.scale ?? 1) > 1.01
-      if (start === null || multiTouch.current || zoomed) return
-      const delta = start - e.changedTouches[0].clientX
-      if (Math.abs(delta) > 40) delta > 0 ? onNext() : onPrev()
-    },
-    onTouchCancel: () => { startX.current = null },
-  }
-}
 
 export default function MemoryHero({ images, imageUrl, thumbs, thumbsTiny, category }) {
   const { t } = useTranslation('memory')
@@ -50,6 +22,7 @@ export default function MemoryHero({ images, imageUrl, thumbs, thumbsTiny, categ
   const heroThumbs = useMemo(() => thumbsFor({ images: allImages, thumbs }), [allImages, thumbs])
   const [index, setIndex] = useState(0)
   const [fullscreen, setFullscreen] = useState(false)
+  const closeFullscreen = useCallback(() => setFullscreen(false), [])
 
   const prev = () => setIndex((i) => (i - 1 + allImages.length) % allImages.length)
   const next = () => setIndex((i) => (i + 1) % allImages.length)
@@ -71,22 +44,6 @@ export default function MemoryHero({ images, imageUrl, thumbs, thumbsTiny, categ
   }, [index, allImages, heroThumbs, encryptionKey])
 
   const heroSwipe = useSwipe(prev, next)
-  const lightboxSwipe = useSwipe(prev, next)
-
-  useEffect(() => {
-    if (!fullscreen) return
-    const onKey = (e) => {
-      if (e.key === 'Escape') setFullscreen(false)
-      if (e.key === 'ArrowLeft') prev()
-      if (e.key === 'ArrowRight') next()
-    }
-    document.body.style.overflow = 'hidden'
-    window.addEventListener('keydown', onKey)
-    return () => {
-      document.body.style.overflow = ''
-      window.removeEventListener('keydown', onKey)
-    }
-  }, [fullscreen, allImages.length])
 
   return (
     <>
@@ -166,91 +123,18 @@ export default function MemoryHero({ images, imageUrl, thumbs, thumbsTiny, categ
         )}
       </div>
 
-      {/* Fullscreen lightbox */}
       {fullscreen && allImages.length > 0 && (
-        <div
-          className="fixed inset-0 z-50 bg-black flex items-center justify-center"
-          onClick={() => setFullscreen(false)}
-          {...lightboxSwipe}
-        >
-          {/* Close */}
-          <button
-            className="absolute top-4 right-4 w-10 h-10 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center text-white transition-colors z-10"
-            onClick={() => setFullscreen(false)}
-          >
-            <X className="w-5 h-5" />
-          </button>
-
-          {allImages.length > 1 && (
-            <span className="absolute top-4 left-1/2 -translate-x-1/2 text-white/70 text-sm font-medium">
-              {index + 1} / {allImages.length}
-            </span>
-          )}
-
-          {/* The thumbnail the hero was just showing is already decrypted, so
-              it is on screen at once, and the original fades in over it. On
-              its own the original showed a placeholder square until it had
-              loaded, a flash on every opening and every arrow. `cut`: photos
-              of different shapes do not cover each other here, so a fade
-              between two of them showed both. */}
-          <CrossfadeImage
-            src={allImages[index]}
-            thumbSrc={heroThumbs[index] || ''}
-            tinyPreview={tinyPreviewAt({ images: allImages, thumbsTiny }, index)}
-            fit="object-contain"
-            cut
-            className="absolute inset-0"
-          />
-          {/* A tap on the photo itself keeps the lightbox open, as before; one
-              on the black around it closes it. */}
-          <div className="absolute inset-0" onClick={keepOpenOnPhoto} />
-
-          {allImages.length > 1 && (
-            <>
-              <button
-                className="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center text-white transition-colors"
-                onClick={(e) => { e.stopPropagation(); prev() }}
-              >
-                <ChevronLeft className="w-6 h-6" />
-              </button>
-              <button
-                className="absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center text-white transition-colors"
-                onClick={(e) => { e.stopPropagation(); next() }}
-              >
-                <ChevronRight className="w-6 h-6" />
-              </button>
-
-              <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex gap-2">
-                {allImages.map((_, i) => (
-                  <button
-                    key={i}
-                    onClick={(e) => { e.stopPropagation(); setIndex(i) }}
-                    className={`w-2 h-2 rounded-full transition-colors ${i === index ? 'bg-white' : 'bg-white/40'}`}
-                  />
-                ))}
-              </div>
-            </>
-          )}
-        </div>
+        <PhotoLightbox
+          images={allImages}
+          thumbs={heroThumbs}
+          thumbsTiny={thumbsTiny}
+          index={index}
+          setIndex={setIndex}
+          onClose={closeFullscreen}
+        />
       )}
     </>
   )
-}
-
-// Whether a tap landed on the photo shown with object-contain in the lightbox,
-// rather than on the black bars around it: the topmost picture's own size,
-// fitted into the frame, is where the photo is.
-function keepOpenOnPhoto(e) {
-  const frame = e.currentTarget.getBoundingClientRect()
-  const pictures = e.currentTarget.parentElement?.querySelectorAll('img') ?? []
-  const shown = [...pictures].reverse().find((img) => img.naturalWidth && img.style.opacity !== '0')
-  if (!shown) return
-  const scale = Math.min(frame.width / shown.naturalWidth, frame.height / shown.naturalHeight)
-  const width = shown.naturalWidth * scale
-  const height = shown.naturalHeight * scale
-  const x = e.clientX - frame.left - (frame.width - width) / 2
-  const y = e.clientY - frame.top - (frame.height - height) / 2
-  if (x >= 0 && x <= width && y >= 0 && y <= height) e.stopPropagation()
 }
 
 function HeroPlaceholder() {

@@ -7,7 +7,8 @@
     "deleteConfirm": "Möchtest du diese Erinnerung wirklich löschen?"
   },
   "hero": {
-    "viewFullscreen": "Vollbild ansehen"
+    "viewFullscreen": "Vollbild ansehen",
+    "closeFullscreen": "Vollbild schließen"
   },
   "body": {
     "sharedBy": "Geteilt von <1>{{name}}</1>"

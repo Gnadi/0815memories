@@ -7,6 +7,7 @@ import { useAuth } from '../../context/AuthContext'
 import EncryptedPhotoFrame from '../media/EncryptedPhotoFrame'
 import { thumbAt, tinyPreviewAt } from '../../utils/mediaThumbs'
 import { rememberFeedMemory } from '../../utils/feedPosition'
+import CardFullscreenButton from './CardFullscreenButton'
 
 export default function MemoryCardModern({ memory, onEdit, onDelete }) {
   const { t } = useTranslation('home')
@@ -87,6 +88,13 @@ export default function MemoryCardModern({ memory, onEdit, onDelete }) {
               </span>
             )}
           </div>
+          <CardFullscreenButton
+            memory={memory}
+            images={allImages}
+            index={imgIndex}
+            setIndex={setImgIndex}
+            className="bg-black/40 hover:bg-black/60 text-white"
+          />
 
           {allImages.length > 1 && (
             <>
