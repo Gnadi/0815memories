@@ -155,7 +155,10 @@ describe('the route table agrees with the rules', () => {
 
       for (const path of paths) {
         // Anything under this prefix must use protectAdmin, never plain protect.
-        const plain = new RegExp(`path: '${path.replace(/[:/]/g, '\\$&')}[^']*', element: protect\\(`)
+        // Every regex metacharacter is escaped, backslash included, so a prefix
+        // added later cannot change what the pattern matches.
+        const escaped = path.replace(/[\\^$.*+?()[\]{}|/]/g, '\\$&')
+        const plain = new RegExp(`path: '${escaped}[^']*', element: protect\\(`)
         expect(app).not.toMatch(plain)
       }
     }
