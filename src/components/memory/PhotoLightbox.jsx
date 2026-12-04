@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight, X } from 'lucide-react'
 import CrossfadeImage from '../media/CrossfadeImage'
 import { tinyPreviewAt } from '../../utils/mediaThumbs'
 import useSwipe from './useSwipe'
+import useCloseOnBack from '../../hooks/useCloseOnBack'
 
 /**
  * The fullscreen view of a memory's photos, shared by the detail page's hero
@@ -16,6 +17,10 @@ import useSwipe from './useSwipe'
  * card instead of the viewport. React still bubbles events through a portal to
  * the card, whose click opens the memory, so the lightbox stops its own clicks
  * and touches from leaving it.
+ *
+ * Opening it adds a history entry, so the back button or gesture closes it
+ * and leaves the page beneath where it was. Without one, back from the feed
+ * left the app, and in the installed PWA closed it.
  */
 export default function PhotoLightbox({ images, thumbs = [], thumbsTiny, index, setIndex, onClose }) {
   const { t } = useTranslation('memory')
@@ -23,11 +28,12 @@ export default function PhotoLightbox({ images, thumbs = [], thumbsTiny, index, 
   const prev = () => setIndex((i) => (i - 1 + count) % count)
   const next = () => setIndex((i) => (i + 1) % count)
   const swipe = useSwipe(prev, next)
-  // onClose and setIndex should be stable (a state setter, a useCallback), or
-  // this re-runs, and with it the body scroll lock, on every render.
+  const close = useCloseOnBack(onClose)
+  // setIndex should be stable (a state setter), or this re-runs, and with it
+  // the body scroll lock, on every render.
   useEffect(() => {
     const onKey = (e) => {
-      if (e.key === 'Escape') onClose()
+      if (e.key === 'Escape') close()
       if (e.key === 'ArrowLeft') setIndex((i) => (i - 1 + count) % count)
       if (e.key === 'ArrowRight') setIndex((i) => (i + 1) % count)
     }
@@ -37,14 +43,14 @@ export default function PhotoLightbox({ images, thumbs = [], thumbsTiny, index, 
       document.body.style.overflow = ''
       window.removeEventListener('keydown', onKey)
     }
-  }, [count, onClose, setIndex])
+  }, [count, close, setIndex])
 
   return createPortal(
     <div
       className="fixed inset-0 z-50 bg-black flex items-center justify-center"
       role="dialog"
       aria-modal="true"
-      onClick={(e) => { e.stopPropagation(); onClose() }}
+      onClick={(e) => { e.stopPropagation(); close() }}
       onTouchStart={(e) => { e.stopPropagation(); swipe.onTouchStart(e) }}
       onTouchEnd={(e) => { e.stopPropagation(); swipe.onTouchEnd(e) }}
       onTouchCancel={(e) => { e.stopPropagation(); swipe.onTouchCancel(e) }}
@@ -52,7 +58,7 @@ export default function PhotoLightbox({ images, thumbs = [], thumbsTiny, index, 
       {/* Close */}
       <button
         className="absolute top-4 right-4 w-10 h-10 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center text-white transition-colors z-10"
-        onClick={(e) => { e.stopPropagation(); onClose() }}
+        onClick={(e) => { e.stopPropagation(); close() }}
         aria-label={t('hero.closeFullscreen')}
       >
         <X className="w-5 h-5" />
