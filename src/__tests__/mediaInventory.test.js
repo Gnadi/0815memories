@@ -137,6 +137,17 @@ describe('files stored as another kind than signed', () => {
     expect(destroy).not.toHaveBeenCalled()
   })
 
+  it('knows a raw file under the id Cloudinary stores it as, with the extension of its upload', async () => {
+    const destroy = destroyAll()
+    const stored = { ...signedPages, 'raw:': { resources: [{ public_id: `${ID}.dat`, bytes: 10 }] } }
+    const report = await inventoryLegacyMedia({
+      db: withEntry(), list: async (type, cursor) => stored[`${type}:${cursor ?? ''}`], destroy, dryRun: false, now: () => NOW,
+    })
+    // Not unknown, and not counted as an old file of no known shape either.
+    expect(report).toMatchObject({ files: 0, unrecognized: 0, misfiled: 2, signedUnknown: 1 })
+    expect(destroy.mock.calls).toEqual([['image', [ID]], ['video', [ID]]])
+  })
+
   it('leaves a refused delete for the next run', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {})
     const report = await inventoryLegacyMedia({

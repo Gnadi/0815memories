@@ -142,7 +142,7 @@ describe('deleteFamily', () => {
       'mediaAssets/' + hex('9'),
       'memories/m9',
     ])
-    expect(d.destroy).toHaveBeenCalledWith('raw', [`kaydo/fam-1/${hex('a')}`])
+    expect(d.destroy).toHaveBeenCalledWith('raw', [`kaydo/fam-1/${hex('a')}.dat`, `kaydo/fam-1/${hex('a')}`])
     expect(d.destroy).toHaveBeenCalledWith('image', [`kaydo/public/fam-1/${hex('b')}`])
     expect(d.bucket.getFiles).toHaveBeenCalledWith({ prefix: 'printFiles/fam-1/' })
     expect(d.printFile.delete).toHaveBeenCalled()
