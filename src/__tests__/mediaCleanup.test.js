@@ -39,13 +39,15 @@ function setup({ indexed = true } = {}) {
     [`${MEDIA_ASSETS}/${ATTACHED_ID}`]: { familyId: 'fam-1', publicId: 'kaydo/encrypted/heldfile0123456789', resourceType: 'raw', legacy: true, state: 'attached', refs: ['memories/m1'] },
     [`${MEDIA_ASSETS}/${hex('a')}`]: { familyId: 'fam-1', publicId: `kaydo/fam-1/${hex('a')}`, resourceType: 'raw', state: 'attached', refs: ['moments/x'] },
     [`${MEDIA_ASSETS}/${hex('b')}`]: { familyId: 'fam-1', publicId: `kaydo/fam-1/${hex('b')}`, resourceType: 'raw', state: 'pending', refs: [] },
+    [`${MEDIA_ASSETS}/${hex('d')}`]: { familyId: 'fam-1', publicId: `kaydo/fam-1/${hex('d')}`, resourceType: 'raw', state: 'attached', refs: ['memories/m1'] },
+    [`${MEDIA_ASSETS}/${hex('e')}`]: { familyId: 'fam-1', publicId: `kaydo/fam-1/${hex('e')}`, resourceType: 'raw', state: 'detached', refs: [] },
     [`${MEDIA_USAGE}/fam-1`]: { bytes: 100, files: 3, unsized: 1 },
   })
 }
 
 const documents = (extra = []) => () => [
   // A legacy reference as the app writes it into mediaRefs from encrypted rich text.
-  { familyId: 'fam-1', mediaRefs: { contentRich: [`legacy:raw/${OLD_USED}`] }, contentRich: 'ciphertext' },
+  { familyId: 'fam-1', mediaRefs: { contentRich: [`legacy:raw/${OLD_USED}`, `kaydo/fam-1/${hex('f')}`] }, contentRich: 'ciphertext' },
   // A plaintext URL outside kaydo/, as on a custom login page.
   { loginCustomHtml: '<img src="https://res.cloudinary.com/x/image/upload/v1/branding/logo.png">' },
   ...extra,
@@ -61,6 +63,11 @@ const resources = {
     { public_id: `kaydo/fam-1/${hex('a')}`, type: 'upload', bytes: 40 },
     { public_id: `kaydo/fam-1/${hex('b')}`, type: 'upload', bytes: 50 },
     { public_id: `kaydo/fam-1/${hex('c')}`, type: 'upload', bytes: 60 },
+    // Cloudinary keeps the extension of the uploaded `encrypted.dat` on a raw
+    // file, which the ledger and mediaRefs name without it.
+    { public_id: `kaydo/fam-1/${hex('d')}.dat`, type: 'upload', bytes: 1 },
+    { public_id: `kaydo/fam-1/${hex('e')}.dat`, type: 'upload', bytes: 1 },
+    { public_id: `kaydo/fam-1/${hex('f')}.dat`, type: 'upload', bytes: 1 },
   ],
   image: [
     { public_id: 'branding/logo', type: 'upload', bytes: 7 },
@@ -94,6 +101,10 @@ describe('classifyAccount', () => {
       [`raw/kaydo/fam-1/${hex('b')}`]: 'managed',
       // A signed id the ledger does not know is not proof of anything.
       [`raw/kaydo/fam-1/${hex('c')}`]: 'review',
+      [`raw/kaydo/fam-1/${hex('d')}.dat`]: 'in-use',
+      [`raw/kaydo/fam-1/${hex('e')}.dat`]: 'managed',
+      // Named by a document though the ledger lacks it: kept all the same.
+      [`raw/kaydo/fam-1/${hex('f')}.dat`]: 'in-use',
       'image/branding/logo': 'in-use',
       'image/samples/cat': 'outside',
       'image/kaydo/private0123456789abc': 'review',

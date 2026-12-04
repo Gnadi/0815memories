@@ -42,7 +42,10 @@ import { ledgerIdOf } from './mediaRefs.js'
 // nothing about use and are not searched.
 export const LEDGER_COLLECTIONS = [MEDIA_ASSETS, MEDIA_USAGE, MEDIA_RATES, MEDIA_REPORTS]
 
-const SIGNED_ID = /^kaydo\/(?:public\/)?[A-Za-z0-9_-]{1,100}\/([0-9a-f]{32})$/
+// A file signUpload named. Cloudinary keeps the extension of the uploaded
+// file on a raw one (`encrypted.dat`), so the account holds `….dat` where the
+// ledger and `mediaRefs` say the id without it.
+const SIGNED_ID = /^(kaydo\/(?:public\/)?[A-Za-z0-9_-]{1,100}\/([0-9a-f]{32}))(?:\.[A-Za-z0-9]{1,10})?$/
 const isKaydo = (publicId) => publicId.startsWith('kaydo/')
 
 const authOf = ({ apiKey, secret }) => Buffer.from(`${apiKey}:${secret}`).toString('base64')
@@ -123,8 +126,10 @@ async function judge(db, resource, named) {
 
   const signed = SIGNED_ID.exec(publicId)
   if (signed) {
-    const entry = await ledgerEntry(db, signed[1])
-    if (!entry || entry.publicId !== publicId) return { verdict: 'review', reason: 'signed, not in the ledger' }
+    const entry = await ledgerEntry(db, signed[2])
+    if (!entry || (entry.publicId !== publicId && entry.publicId !== signed[1])) {
+      return { verdict: 'review', reason: 'signed, not in the ledger' }
+    }
     if (entry.resourceType !== resourceType) return { verdict: 'review', reason: 'stored as another kind than signed' }
     if (entry.state === 'attached' || hasRefs(entry)) return { verdict: 'in-use', reason: 'ledger: attached' }
     return { verdict: 'managed', reason: `ledger: ${entry.state}` }
@@ -176,7 +181,10 @@ export async function classifyAccount({ db, list, documents }) {
           bytes: Number(r.bytes) || 0,
           createdAt: typeof r.created_at === 'string' ? r.created_at : '',
         }
-        files.push({ ...resource, ...(await judge(db, resource, haystack.includes(r.public_id))) })
+        // A signed raw file is named without its extension in `mediaRefs`.
+        const bare = SIGNED_ID.exec(r.public_id)?.[1]
+        const named = haystack.includes(r.public_id) || (!!bare && haystack.includes(bare))
+        files.push({ ...resource, ...(await judge(db, resource, named)) })
       }
     } while (cursor)
   }

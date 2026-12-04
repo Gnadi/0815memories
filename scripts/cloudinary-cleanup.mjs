@@ -104,6 +104,11 @@ function report(run) {
 async function main() {
   const first = await classify()
   report(first)
+  // A key without the Admin API's read permission is answered with an empty
+  // list, not an error.
+  if (first.files.length === 0) {
+    console.log('Cloudinary listed no files at all. Check that the API key may use the Admin API and belongs to the right product environment.')
+  }
   await writeFile(OUT, toCsv(first.files))
   console.log(`Every file with its verdict: ${OUT}`)
 
