@@ -30,6 +30,9 @@ bundle-sizes*.json
 service-account*.json
 *-firebase-adminsdk-*.json
 
+# Written by scripts/cloudinary-cleanup.mjs: every file in the Cloudinary account
+cloudinary-cleanup-*.csv
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
