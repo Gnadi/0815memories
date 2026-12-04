@@ -4,7 +4,7 @@
    inside it. */
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { useState } from 'react'
-import { render, cleanup, fireEvent, screen } from '@testing-library/react'
+import { render, cleanup, fireEvent, screen, waitFor, act } from '@testing-library/react'
 
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key) => key }) }))
 vi.mock('../components/media/CrossfadeImage', () => ({
@@ -32,7 +32,10 @@ function Card({ onOpenMemory, startAt = 0 }) {
   )
 }
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  window.history.replaceState(null, '')
+})
 
 const lightbox = () => document.querySelector('[data-lightbox]')
 
@@ -55,7 +58,7 @@ describe('the fullscreen button on a feed card', () => {
     expect(screen.getByTestId('card').contains(lightbox())).toBe(false)
   })
 
-  it('closes without opening the memory, leaving the card on the photo last seen', () => {
+  it('closes without opening the memory, leaving the card on the photo last seen', async () => {
     const onOpenMemory = vi.fn()
     render(<Card onOpenMemory={onOpenMemory} />)
     fireEvent.click(screen.getByRole('button', { name: 'card.viewFullscreen' }))
@@ -64,15 +67,40 @@ describe('the fullscreen button on a feed card', () => {
     expect(lightbox().getAttribute('data-src')).toBe(IMAGES[1])
 
     fireEvent.click(screen.getByRole('dialog'))
-    expect(lightbox()).toBeNull()
+    await waitFor(() => expect(lightbox()).toBeNull())
     expect(onOpenMemory).not.toHaveBeenCalled()
     expect(screen.getByTestId('card-index').textContent).toBe('1')
   })
 
-  it('closes on Escape', () => {
+  it('closes on Escape', async () => {
     render(<Card onOpenMemory={() => {}} />)
     fireEvent.click(screen.getByRole('button', { name: 'card.viewFullscreen' }))
     fireEvent.keyDown(window, { key: 'Escape' })
-    expect(lightbox()).toBeNull()
+    await waitFor(() => expect(lightbox()).toBeNull())
+  })
+
+  // With no history entry of its own, back from the feed left the app, and
+  // in the installed PWA closed it.
+  it('closes on the browser back button, staying on the page', async () => {
+    const onOpenMemory = vi.fn()
+    render(<Card onOpenMemory={onOpenMemory} />)
+    fireEvent.click(screen.getByRole('button', { name: 'card.viewFullscreen' }))
+    expect(window.history.state?.kaydoOverlay).toBe(true)
+
+    act(() => window.history.back())
+
+    await waitFor(() => expect(lightbox()).toBeNull())
+    expect(onOpenMemory).not.toHaveBeenCalled()
+  })
+
+  it('takes its history entry back out when closed with the button', async () => {
+    render(<Card onOpenMemory={() => {}} />)
+    fireEvent.click(screen.getByRole('button', { name: 'card.viewFullscreen' }))
+    expect(window.history.state?.kaydoOverlay).toBe(true)
+
+    fireEvent.click(screen.getByRole('button', { name: 'hero.closeFullscreen' }))
+
+    await waitFor(() => expect(lightbox()).toBeNull())
+    expect(window.history.state?.kaydoOverlay).toBeFalsy()
   })
 })
