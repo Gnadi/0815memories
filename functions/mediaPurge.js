@@ -52,7 +52,7 @@
  * Cloudinary call and the clock come in as arguments, so the tests can stub
  * them.
  */
-import { MEDIA_ASSETS, MEDIA_USAGE } from './mediaSigning.js'
+import { MEDIA_ASSETS, MEDIA_USAGE, storedIdsOf } from './mediaSigning.js'
 import { MEDIA_COLLECTIONS, isOverCap, reconcileRef, refOfEntry, refsOf } from './mediaRefs.js'
 
 const HOUR_MS = 60 * 60 * 1000
@@ -97,13 +97,31 @@ export async function destroyUnderOtherTypes(destroy, resourceType, publicIds) {
   if (publicIds.length === 0) return uncleared
   for (const other of RESOURCE_TYPES) {
     if (other === resourceType) continue
-    const gone = await destroy(other, publicIds).catch((error) => {
+    const gone = await destroySigned(destroy, other, publicIds).catch((error) => {
       console.error('[media] could not clear the other resource types of deleted files', error)
       return new Set()
     })
     for (const id of publicIds) if (!gone.has(id)) uncleared.add(id)
   }
   return uncleared
+}
+
+/**
+ * Destroy signed files by the public ids the ledger names them by, under every
+ * id Cloudinary may store them as (storedIdsOf), at most DESTROY_BATCH ids a
+ * call. A file is gone once every one of its stored ids is.
+ *
+ * @param {(resourceType: string, publicIds: string[]) => Promise<Set<string>>} destroy
+ * @returns {Promise<Set<string>>} the ledger's ids that are gone
+ */
+export async function destroySigned(destroy, resourceType, publicIds) {
+  const stored = publicIds.map((id) => [id, storedIdsOf(resourceType, id)])
+  const all = stored.flatMap(([, ids]) => ids)
+  const removed = new Set()
+  for (let i = 0; i < all.length; i += DESTROY_BATCH) {
+    for (const id of await destroy(resourceType, all.slice(i, i + DESTROY_BATCH))) removed.add(id)
+  }
+  return new Set(stored.filter(([, ids]) => ids.every((id) => removed.has(id))).map(([id]) => id))
 }
 
 // Per state and run. What is left over waits for the next day.
@@ -370,7 +388,7 @@ async function destroyAndForget(db, destroy, entries, now, stats) {
       const batch = group.slice(i, i + DESTROY_BATCH)
       let gone
       try {
-        gone = await destroy(resourceType, batch.map((entry) => entry.publicId))
+        gone = await destroySigned(destroy, resourceType, batch.map((entry) => entry.publicId))
       } catch (error) {
         // The entries stay `destroying`, so every later run asks again.
         console.error('[media] destroy failed; will be retried', error)

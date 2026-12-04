@@ -19,7 +19,7 @@
  * Nothing here imports firebase-admin or firebase-functions: Firestore and the
  * Cloudinary call come in as arguments, so the tests can stub them.
  */
-import { MEDIA_ASSETS, MEDIA_USAGE } from './mediaSigning.js'
+import { MEDIA_ASSETS, MEDIA_USAGE, storedIdsOf } from './mediaSigning.js'
 
 // Cloudinary's Admin API takes at most a hundred public ids per call.
 export const LOOKUP_BATCH = 100
@@ -103,21 +103,28 @@ export async function syncMediaSizes({ db, lookup }) {
   for (const [resourceType, list] of byType) {
     for (let i = 0; i < list.length; i += LOOKUP_BATCH) {
       const batch = list.slice(i, i + LOOKUP_BATCH)
-      let sizes
+      // Asked for under every id Cloudinary may store the file as
+      // (storedIdsOf): a raw file carries the extension of its upload.
+      const stored = batch.map((entry) => storedIdsOf(resourceType, entry.publicId, entry.legacy))
+      const ids = stored.flat()
+      const sizes = new Map()
       try {
-        sizes = await lookup(resourceType, batch.map((entry) => entry.publicId))
+        for (let j = 0; j < ids.length; j += LOOKUP_BATCH) {
+          for (const [id, bytes] of await lookup(resourceType, ids.slice(j, j + LOOKUP_BATCH))) sizes.set(id, bytes)
+        }
       } catch (error) {
         // Nothing changed, so the next run asks again.
         console.error('[media] size lookup failed', error)
         stats.failed += batch.length
         continue
       }
-      for (const entry of batch) {
-        if (!sizes.has(entry.publicId)) {
+      for (const [k, entry] of batch.entries()) {
+        const found = stored[k].find((id) => sizes.has(id))
+        if (found === undefined) {
           stats.missing++
           continue
         }
-        if (await recordSize(db, entry.id, sizes.get(entry.publicId))) stats.recorded++
+        if (await recordSize(db, entry.id, sizes.get(found))) stats.recorded++
       }
     }
   }

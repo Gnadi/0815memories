@@ -137,7 +137,13 @@ describe.skipIf(!EMULATOR)('media ledger', () => {
 
     const stats = await purgeMedia({ db, dryRun: false, destroy, now: () => now + RESERVATION_MS + 1000 })
     expect(stats).toMatchObject({ deleted: 2 })
-    expect(destroyed.sort()).toEqual([`kaydo/${FAMILY}/old-detached`, `kaydo/${FAMILY}/old-pending`])
+    // Under the id Cloudinary keeps a raw file as, with `.dat`, and the bare one.
+    expect(destroyed.sort()).toEqual([
+      `kaydo/${FAMILY}/old-detached`,
+      `kaydo/${FAMILY}/old-detached.dat`,
+      `kaydo/${FAMILY}/old-pending`,
+      `kaydo/${FAMILY}/old-pending.dat`,
+    ])
     const left = (await db.collection(MEDIA_ASSETS).get()).docs.map((d) => d.id).sort()
     expect(left).toEqual(['in-use', 'new-pending'])
     expect((await db.collection(MEDIA_USAGE).doc(FAMILY).get()).data()).toEqual({ bytes: 40, files: 2, unsized: 0 })

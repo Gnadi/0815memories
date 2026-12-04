@@ -29,12 +29,14 @@ const assetOf = (db, c) => db.collectionData(MEDIA_ASSETS)[hex(c)]
 describe('syncMediaSizes', () => {
   it('puts each size on its entry and swaps the estimate for it in the family’s usage', async () => {
     const db = setup([entry('a'), entry('b'), entry('c')])
-    const lookup = vi.fn(async () => new Map([[pid('a'), 40], [pid('b'), 60]]))
+    // Cloudinary answers with the id a raw file is stored under, with the
+    // extension of its upload; the bare one is found as well.
+    const lookup = vi.fn(async () => new Map([[`${pid('a')}.dat`, 40], [pid('b'), 60]]))
 
     const stats = await syncMediaSizes({ db, lookup })
 
     expect(stats).toEqual({ unsized: 3, recorded: 2, missing: 1, failed: 0 })
-    expect(lookup).toHaveBeenCalledWith('raw', [pid('a'), pid('b'), pid('c')])
+    expect(lookup).toHaveBeenCalledWith('raw', [`${pid('a')}.dat`, pid('a'), `${pid('b')}.dat`, pid('b'), `${pid('c')}.dat`, pid('c')])
     expect(assetOf(db, 'a').bytes).toBe(40)
     // Not on Cloudinary (yet): it keeps its estimate.
     expect(assetOf(db, 'c').bytes).toBe(null)
@@ -48,6 +50,16 @@ describe('syncMediaSizes', () => {
     const again = await syncMediaSizes({ db, lookup })
     expect(again.unsized).toBe(0)
     expect(usageOf(db)).toEqual({ bytes: 40, files: 1, unsized: 0 })
+  })
+
+  it('asks for at most a hundred ids a call', async () => {
+    // Two ids a raw file: sixty files are two calls.
+    const many = Array.from({ length: 60 }, (_, i) => String.fromCharCode(0x4e00 + i))
+    const db = setup(many.map((c) => entry(c)))
+    const lookup = vi.fn(async (_type, ids) => new Map(ids.filter((id) => id.endsWith('.dat')).map((id) => [id, 1])))
+    const stats = await syncMediaSizes({ db, lookup })
+    expect(lookup.mock.calls.map(([, ids]) => ids.length)).toEqual([100, 20])
+    expect(stats).toMatchObject({ recorded: 60, missing: 0 })
   })
 
   it('asks for each resource type on its own', async () => {
