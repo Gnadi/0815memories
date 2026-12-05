@@ -205,7 +205,7 @@ export class PasswordChangeError extends Error {
  * @param {string} uid  the caller, from the verified ID token
  * @throws {PasswordChangeError} `permission-denied`, with nothing written, when `uid` is no longer an admin
  */
-export async function replaceSharedPassword({ db, increment, now = Date.now }, familyId, hash, uid) {
+export async function replaceSharedPassword({ db, increment, remove, now = Date.now }, familyId, hash, uid) {
   const familyRef = db.doc(`families/${familyId}`)
   await db.runTransaction(async (tx) => {
     const family = await tx.get(familyRef)
@@ -213,7 +213,9 @@ export async function replaceSharedPassword({ db, increment, now = Date.now }, f
       throw new PasswordChangeError('permission-denied', 'Not an admin of this family')
     }
     tx.set(db.doc(`families/${familyId}/secrets/auth`), { sharedPassword: hash, updatedAt: new Date(now()) })
-    tx.update(familyRef, { viewerSessionVersion: increment(1) })
+    // The first password also ends the founding's "no password yet" mark,
+    // which the home page reads to ask for one.
+    tx.update(familyRef, { viewerSessionVersion: increment(1), needsSharedPassword: remove() })
   })
 }
 

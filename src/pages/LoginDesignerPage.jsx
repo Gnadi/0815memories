@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { getFamily, updateFamily } from '../services/family'
 import { db } from '../config/firebase'
@@ -30,6 +30,10 @@ const MODES = ['classic', 'theme', 'custom']
 export default function LoginDesignerPage() {
   const { isAdmin, familyId } = useAuth()
   const navigate = useNavigate()
+  // Opened from the first steps of a new family (WelcomePage), it leads back
+  // there, to the step after the login page.
+  const [searchParams] = useSearchParams()
+  const fromWelcome = searchParams.get('from') === 'welcome'
   const { t } = useTranslation('settings')
 
   const [mode, setMode] = useState('classic')
@@ -138,11 +142,11 @@ export default function LoginDesignerPage() {
         <main className="flex-1 px-4 lg:px-8 py-6 max-w-6xl mx-auto w-full">
           <button
             type="button"
-            onClick={() => navigate('/settings')}
+            onClick={() => navigate(fromWelcome ? '/welcome?step=password' : '/settings')}
             className="flex items-center gap-1.5 text-sm text-bark-muted hover:text-kaydo transition-colors mb-4"
           >
             <ArrowLeft className="w-4 h-4" />
-            {t('loginDesigner.backToSettings')}
+            {t(fromWelcome ? 'loginDesigner.backToWelcome' : 'loginDesigner.backToSettings')}
           </button>
 
           <h1 className="text-2xl font-bold text-bark mb-1">{t('loginDesigner.title')}</h1>
