@@ -1,21 +1,25 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
+import { render, screen, fireEvent } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 
 /**
  * The home page's hint to an admin whose family has no shared password. A new
  * family has none, nobody else can get in until it does, and the only place
- * to set it was under the settings.
+ * to set it was under the settings. It reads the family document, which the
+ * home page listens to anyway, and asks the server nothing.
  */
 
-const hasSharedPassword = vi.hoisted(() => vi.fn())
-vi.mock('../services/sharedPassword', () => ({ hasSharedPassword }))
+const family = vi.hoisted(() => ({ current: {} }))
+const subscribeFamily = vi.hoisted(() => vi.fn())
 
-import { useSharedPasswordHint, markSharedPasswordSet } from '../hooks/useSharedPasswordHint'
+vi.mock('../config/firebase', () => ({ db: { type: 'test' } }))
+vi.mock('../services/family', () => ({ subscribeFamily }))
+
+import { useSharedPasswordHint } from '../hooks/useSharedPasswordHint'
 import SharedPasswordHint from '../components/home/SharedPasswordHint'
 
-function Home({ familyId = 'fam1', enabled = true }) {
-  const hint = useSharedPasswordHint(familyId, enabled)
+function Home({ enabled = true }) {
+  const hint = useSharedPasswordHint('fam1', enabled)
   return hint.show ? <SharedPasswordHint snooze={hint.snooze} /> : <p>no hint</p>
 }
 
@@ -25,59 +29,37 @@ const TITLE = 'Set a shared password'
 describe('the shared password hint', () => {
   beforeEach(() => {
     window.localStorage.clear()
-    hasSharedPassword.mockReset()
+    family.current = { familyName: 'The Millers', needsSharedPassword: true }
+    subscribeFamily.mockReset().mockImplementation((familyId, onData) => {
+      onData(family.current)
+      return () => {}
+    })
   })
 
-  it('leads an admin without a password to the welcome steps', async () => {
-    hasSharedPassword.mockResolvedValue(false)
+  it('leads an admin of a family without a password to the welcome steps', () => {
     renderHome()
-    expect(await screen.findByRole('heading', { name: TITLE })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: TITLE })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Set the password' })).toHaveAttribute('href', '/welcome?step=password')
-    expect(hasSharedPassword).toHaveBeenCalledWith('fam1')
   })
 
-  it('stays away once there is a password, and does not ask again on this device', async () => {
-    hasSharedPassword.mockResolvedValue(true)
-    const { unmount } = renderHome()
-    await waitFor(() => expect(hasSharedPassword).toHaveBeenCalledOnce())
-    expect(screen.queryByRole('heading', { name: TITLE })).not.toBeInTheDocument()
-    unmount()
-
+  it('stays away once the password is set, and from families older than the mark', () => {
+    family.current = { familyName: 'The Millers' }
     renderHome()
-    await act(async () => {})
-    expect(hasSharedPassword).toHaveBeenCalledOnce()
-  })
-
-  it('asks nothing once a password was set here', async () => {
-    markSharedPasswordSet('fam1')
-    renderHome()
-    await act(async () => {})
-    expect(hasSharedPassword).not.toHaveBeenCalled()
     expect(screen.getByText('no hint')).toBeInTheDocument()
   })
 
-  it('goes for a week on "Not now", without asking in that time', async () => {
-    hasSharedPassword.mockResolvedValue(false)
+  it('goes for a week on "Not now"', () => {
     const { unmount } = renderHome()
-    fireEvent.click(await screen.findByRole('button', { name: 'Not now' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Not now' }))
     expect(screen.queryByRole('heading', { name: TITLE })).not.toBeInTheDocument()
     unmount()
-
-    hasSharedPassword.mockClear()
     renderHome()
-    await act(async () => {})
-    expect(hasSharedPassword).not.toHaveBeenCalled()
+    expect(screen.getByText('no hint')).toBeInTheDocument()
   })
 
-  it('shows nothing when the server cannot be asked, or for anyone it is not for', async () => {
-    hasSharedPassword.mockRejectedValue(new Error('offline'))
-    renderHome()
-    await act(async () => {})
+  it('reads nothing for anyone it is not for', () => {
+    renderHome({ enabled: false })
+    expect(subscribeFamily).not.toHaveBeenCalled()
     expect(screen.getByText('no hint')).toBeInTheDocument()
-
-    hasSharedPassword.mockClear()
-    renderHome({ familyId: 'fam2', enabled: false })
-    await act(async () => {})
-    expect(hasSharedPassword).not.toHaveBeenCalled()
   })
 })

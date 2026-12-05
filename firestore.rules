@@ -172,6 +172,18 @@ service cloud.firestore {
       return request.resource.data.get('viewerSessionVersion', 0) == resource.data.get('viewerSessionVersion', 0);
     }
 
+    // Set when a family is founded, which has no shared password yet, and
+    // removed by the setSharedPassword function with the first one (Admin SDK,
+    // which bypasses these rules). The home page reads it to ask the admins
+    // for a password, so it is the server's word and no client's: a founder
+    // may only start with it, and nobody changes it afterwards.
+    function needsSharedPasswordOnCreate() {
+      return request.resource.data.get('needsSharedPassword', true) == true;
+    }
+    function needsSharedPasswordUnchanged() {
+      return request.resource.data.get('needsSharedPassword', null) == resource.data.get('needsSharedPassword', null);
+    }
+
     // The date a family is deleted on, set and cleared by the functions of
     // functions/familyDeletion.js for the owner alone (Admin SDK, which
     // bypasses these rules). A client that could write it could schedule a
@@ -200,8 +212,9 @@ service cloud.firestore {
     // Families — readable by the family only. The password check that used to
     // need a public read now happens in the viewerLogin Cloud Function.
     // A client updates the family's own fields and nothing else: the admin
-    // list, the invite epoch, the viewer session version, the key and the
-    // deletion date each have a function that writes them, or nothing does.
+    // list, the invite epoch, the viewer session version, the key, the
+    // deletion date and the missing-password mark each have a function that
+    // writes them, or nothing does.
     match /families/{familyId} {
       // Was `if true`, which handed the encryption key and the password hash to
       // anyone who knew the family id — and the login page handed the id out.
@@ -225,6 +238,7 @@ service cloud.firestore {
                     && request.resource.data.adminUids == [request.auth.uid]
                     && hasEncryptionKey()
                     && !('deletion' in request.resource.data)
+                    && needsSharedPasswordOnCreate()
                     && familyShapeOk(true)
                     && loginCustomOk();
       allow update: if request.auth != null
@@ -241,7 +255,8 @@ service cloud.firestore {
                     && request.auth.uid in resource.data.adminUids
                     && request.resource.data.adminUids == resource.data.adminUids
                     && inviteEpochUnchanged()
-                    && viewerSessionVersionUnchanged();
+                    && viewerSessionVersionUnchanged()
+                    && needsSharedPasswordUnchanged();
       allow delete: if false;
     }
 

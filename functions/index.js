@@ -45,7 +45,7 @@ import { mirrorFamily } from './slugs.js'
 import { givenUp } from './retries.js'
 import { MembershipError, deleteFcmTokens, deleteMyAccount as deleteAccount, redeemInvite, removeAdmin, requireRecentLogin } from './membership.js'
 import { cancelDeletion, deleteFamily, DeletionError, familiesToDelete, requestDeletion } from './familyDeletion.js'
-import { PasswordChangeError, checkViewerLogin, forgetViewerDevices, hasSharedPassword, replaceSharedPassword } from './viewerLogin.js'
+import { PasswordChangeError, checkViewerLogin, forgetViewerDevices, replaceSharedPassword } from './viewerLogin.js'
 import {
   COPY,
   MULTICAST_CHUNK,
@@ -769,21 +769,6 @@ export const viewerLogin = onCall({ enforceAppCheck: ENFORCE_APP_CHECK, minInsta
  * Set a family's shared password. Admin only, and the plaintext never lands in
  * Firestore — the hash is written to a subcollection no client can read.
  */
-// Asked by an admin's home page, which suggests setting a password until there
-// is one (src/hooks/useSharedPasswordHint.js).
-export const sharedPasswordStatus = onCall({ enforceAppCheck: ENFORCE_APP_CHECK }, async (request) => {
-  const uid = request.auth?.uid
-  if (!uid) throw new HttpsError('unauthenticated', 'Sign in first')
-  const familyId = String(request.data?.familyId || '')
-  if (!familyId) throw new HttpsError('invalid-argument', 'No family given')
-  try {
-    return { set: await hasSharedPassword(getFirestore(), familyId, uid) }
-  } catch (error) {
-    if (error instanceof PasswordChangeError) throw new HttpsError(error.code, error.message)
-    throw error
-  }
-})
-
 export const setSharedPassword = onCall({ enforceAppCheck: ENFORCE_APP_CHECK }, async (request) => {
   const uid = request.auth?.uid
   if (!uid) throw new HttpsError('unauthenticated', 'Sign in first')
@@ -815,7 +800,7 @@ export const setSharedPassword = onCall({ enforceAppCheck: ENFORCE_APP_CHECK }, 
   // The admin check above came before the hash; replaceSharedPassword checks
   // again where it writes, so a removal in between wins.
   try {
-    await replaceSharedPassword({ db, increment: (n) => FieldValue.increment(n) }, familyId, hash, uid)
+    await replaceSharedPassword({ db, increment: (n) => FieldValue.increment(n), remove: () => FieldValue.delete() }, familyId, hash, uid)
   } catch (error) {
     if (error instanceof PasswordChangeError) throw new HttpsError(error.code, error.message)
     throw error

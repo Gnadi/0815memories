@@ -934,6 +934,28 @@ describe.skipIf(!EMULATOR)('access control rules', () => {
       await assertFails(getDoc(doc(asVersionedViewer(1), 'families', FAMILY)))
     })
 
+    it('starts a new family with the "no password yet" mark, which no client takes off or puts on', async () => {
+      const founder = asNewAccount('uid-new-owner')
+      const newFamily = (fields) => setDoc(doc(founder, 'families', 'family-fresh'), {
+        adminUid: 'uid-new-owner',
+        adminUids: ['uid-new-owner'],
+        familyName: 'The Fresh Ones',
+        familySlug: 'the-fresh-ones',
+        encryptionKeyJwk: { k: 'the-secret-key', kty: 'oct' },
+        ...fields,
+      })
+      await assertFails(newFamily({ needsSharedPassword: false }))
+      await assertSucceeds(newFamily({ needsSharedPassword: true }))
+
+      const own = doc(asAdmin('uid-new-owner', 'family-fresh'), 'families', 'family-fresh')
+      await assertFails(updateDoc(own, { needsSharedPassword: deleteField() }))
+      await assertFails(updateDoc(own, { needsSharedPassword: false }))
+      await assertSucceeds(updateDoc(own, { familyName: 'Still Fresh' }))
+
+      const admin = asAdmin(ADMIN, FAMILY)
+      await assertFails(updateDoc(doc(admin, 'families', FAMILY), { needsSharedPassword: true }))
+    })
+
     it('does not let an admin change or reset the version', async () => {
       const admin = asAdmin(ADMIN, FAMILY)
       await assertFails(updateDoc(doc(admin, 'families', FAMILY), { viewerSessionVersion: 5 }))

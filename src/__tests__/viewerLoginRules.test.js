@@ -20,7 +20,6 @@ import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import {
   checkViewerLogin,
-  hasSharedPassword,
   DEVICES,
   MAX_FAILURES,
   MAX_ATTEMPTS_PER_DAY,
@@ -314,7 +313,7 @@ describe.skipIf(!EMULATOR)('viewer login', () => {
 
   // A password change as setSharedPassword makes it.
   const changePassword = (password, familyId = FAMILY, uid = 'owner') =>
-    replaceSharedPassword({ db, increment: (n) => FieldValue.increment(n) }, familyId, reversed(password), uid)
+    replaceSharedPassword({ db, increment: (n) => FieldValue.increment(n), remove: () => FieldValue.delete() }, familyId, reversed(password), uid)
 
   it('refuses a login whose password changed while it was being compared', async () => {
     // The race: the old hash is read, then bcrypt runs, and the admin's change
@@ -379,13 +378,13 @@ describe.skipIf(!EMULATOR)('viewer login', () => {
     })
   })
 
-  it('tells an admin whether the family has a password, and nobody else', async () => {
-    expect(await hasSharedPassword(db, FAMILY, 'owner')).toBe(true)
-    await db.doc('families/fresh-family').set({ adminUid: 'owner', adminUids: ['owner'] })
-    expect(await hasSharedPassword(db, 'fresh-family', 'owner')).toBe(false)
-    await expect(hasSharedPassword(db, FAMILY, 'stranger')).rejects.toMatchObject({ code: 'permission-denied' })
-    await expect(hasSharedPassword(db, 'no-such-family', 'owner')).rejects.toMatchObject({ code: 'permission-denied' })
-    await expect(hasSharedPassword(db, FAMILY, null)).rejects.toMatchObject({ code: 'permission-denied' })
+  it('takes the founding\'s "no password yet" mark off with the first password', async () => {
+    await db.doc(`families/${FAMILY}`).update({ needsSharedPassword: true })
+    await changePassword(NEW_PASSWORD)
+    expect((await db.doc(`families/${FAMILY}`).get()).data()).not.toHaveProperty('needsSharedPassword')
+    // A family without the mark is left without it.
+    await changePassword(RIGHT)
+    expect((await db.doc(`families/${FAMILY}`).get()).data()).not.toHaveProperty('needsSharedPassword')
   })
 
   it('writes the hash and the version bump together', async () => {

@@ -58,6 +58,9 @@ export async function createFamily({ uid, name, slug, encryptionKeyJwk }) {
     familyName: name,
     familySlug: slug,
     encryptionKeyJwk,
+    // A new family has no shared password, so nobody else can get in yet; the
+    // home page asks for one until setSharedPassword removes this.
+    needsSharedPassword: true,
     createdAt: serverTimestamp(),
   })
   return ref.id

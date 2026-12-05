@@ -8,7 +8,6 @@ import { useAuth } from '../context/AuthContext'
 import { getFamily, updateFamily } from '../services/family'
 import { MIN_SHARED_PASSWORD_LENGTH, setSharedPassword } from '../services/sharedPassword'
 import { loadSkyDraft } from '../utils/sky/skyDraft'
-import { markSharedPasswordSet } from '../hooks/useSharedPasswordHint'
 import { devError } from '../utils/devLog'
 
 const STEPS = ['design', 'password', 'invite', 'photo']
@@ -174,7 +173,6 @@ function PasswordStep({ familyId, onDone, onSkip }) {
     setSaving(true)
     try {
       await setSharedPassword(familyId, value)
-      markSharedPasswordSet(familyId)
       onDone(value)
     } catch (err) {
       devError('setSharedPassword failed:', err?.code, err?.message)
