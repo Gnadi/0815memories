@@ -162,7 +162,19 @@ test('a new admin confirms the email address before the family is founded', asyn
   // The family name typed before the reload is gone; it is asked again.
   await visible(page, 'input[placeholder="e.g., The Millers"]').fill(familyName)
   await page.getByRole('button', { name: 'Create family' }).filter({ visible: true }).click()
-  await expect(page).toHaveURL(/\/home$/, { timeout: 20_000 })
+
+  // The welcome steps: the shared password is set right away, and the link
+  // to send comes with it.
+  await expect(page).toHaveURL(/\/welcome$/, { timeout: 20_000 })
+  await page.getByRole('button', { name: 'Next' }).click()
+  await page.getByLabel('Shared password').fill('our garden gate')
+  await page.getByRole('button', { name: 'Save password' }).click()
+  await expect(page.getByRole('link', { name: 'Share the link on WhatsApp' })).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByText('our garden gate')).toBeVisible()
+  await page.getByRole('button', { name: 'Next' }).click()
+  await page.getByRole('button', { name: 'Upload a photo' }).click()
+  await expect(page).toHaveURL(/\/home$/)
+  await expect(page.getByRole('heading', { name: 'Post a Memory' })).toBeVisible()
   expect(errors).toEqual([])
 })
 
@@ -203,6 +215,9 @@ test('a visitor orders a birth sky after signing up', async ({ page, request }) 
   await visible(page, 'input[placeholder="e.g., The Millers"]').fill(familyName)
   await page.getByRole('button', { name: 'Create family' }).filter({ visible: true }).click()
 
+  // Skipping the welcome steps leads on to the birth sky.
+  await expect(page).toHaveURL(/\/welcome$/, { timeout: 20_000 })
+  await page.getByRole('button', { name: 'Skip setup' }).click()
   await expect(page).toHaveURL(/\/birth-sky\/continue$/, { timeout: 20_000 })
   await expect(page.getByText('Add Lena to the family')).toBeVisible()
   await page.getByRole('button', { name: 'Continue to the birth sky' }).click()

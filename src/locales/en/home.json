@@ -98,5 +98,54 @@
     "body": "Order it as a wall print, keep it in the family, or both.",
     "action": "Continue with the birth sky",
     "discard": "Discard"
+  },
+  "welcome": {
+    "title": "Welcome to your family",
+    "subtitle": "A few things so your family can join in. Each step can be skipped.",
+    "stepOf": "Step {{step}} of {{total}}",
+    "skipAll": "Skip setup",
+    "next": "Next",
+    "later": "Later",
+    "design": {
+      "title": "Make the login page yours",
+      "body": "This is the page your family sees before signing in. A family photo makes it feel like yours.",
+      "photoLabel": "Photo on the login page",
+      "photoHint": "Everyone with the link sees this photo before signing in, so it is stored without encryption. Choose one you are happy to show.",
+      "editorLabel": "Colours, text and layout",
+      "editorHint": "Pick a theme or design the page yourself in the editor. You come back here afterwards.",
+      "openEditor": "Open the editor",
+      "failed": "The photo could not be saved. You can try again in the settings."
+    },
+    "password": {
+      "title": "Set a shared password",
+      "body": "Grandma and everyone else you invite sign in with this one password. They don't need an account.",
+      "label": "Shared password",
+      "placeholder": "At least {{min}} characters",
+      "hint": "Easy to type, hard to guess: a short sentence works well. You can change it anytime in the settings.",
+      "submit": "Save password",
+      "tooShort": "The password needs at least {{min}} characters.",
+      "failed": "The password could not be saved. Please try again."
+    },
+    "invite": {
+      "title": "Invite your family",
+      "body": "Send the link and the password in two separate messages, so a forwarded message alone opens nothing.",
+      "bodyNoPassword": "Here is your family's link. Before anyone can sign in, set a shared password in the settings.",
+      "linkLabel": "Your family's link",
+      "whatsapp": "Share the link on WhatsApp",
+      "copyLink": "Copy link",
+      "passwordLabel": "Shared password",
+      "passwordHint": "Send it in a message of its own, or tell them in person.",
+      "sharePassword": "Send the password…",
+      "copyPassword": "Copy password",
+      "copied": "Copied!",
+      "linkMessage": "Our family memories are on Kaydo: {{link}} I'll send you the password in a separate message.",
+      "linkMessageNoPassword": "Our family memories are on Kaydo: {{link}}",
+      "passwordMessage": "The password for {{familyName}} on Kaydo: {{password}}"
+    },
+    "photo": {
+      "title": "Add the first photo",
+      "body": "The first thing your family sees when they open the link. A favourite photo is a good start.",
+      "submit": "Upload a photo"
+    }
   }
 }

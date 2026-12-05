@@ -28,6 +28,9 @@ export default function SignupPage() {
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  // Set when this page founds the family, so that it leads on to the welcome
+  // steps (WelcomePage) rather than to the family's home page.
+  const [founded, setFounded] = useState(false)
 
   const slugPreview = useMemo(() => generateSlug(familyName), [familyName])
 
@@ -50,9 +53,11 @@ export default function SignupPage() {
 
   // Done, or nothing to sign up for: a member of a family belongs in it. An
   // admin with a birth sky made before signing up (PublicBirthSkyPage) goes
-  // on to it first. This is also where a newly founded family leaves: the
-  // session has its family before handleCreateFamily's navigate() runs.
+  // on to it first. This is also where a newly founded family leaves, for its
+  // welcome steps (WelcomePage, which takes the birth sky over at its end):
+  // the session has its family before handleCreateFamily's navigate() runs.
   if (isAuthenticated && (familyId || isViewer)) {
+    if (founded && !isViewer) return <Navigate to="/welcome" replace />
     return <Navigate to={!isViewer && loadSkyDraft() ? '/birth-sky/continue' : '/home'} replace />
   }
 
@@ -99,9 +104,12 @@ export default function SignupPage() {
     setError('')
     setLoading(true)
     try {
-      await createOwnFamily(familyName)
-      // A birth sky made before signing up is taken over first (see above).
-      navigate(loadSkyDraft() ? '/birth-sky/continue' : '/home', { replace: true })
+      // An account bound again to a family it already had (see
+      // createOwnFamily) goes home instead: its family has a password, and
+      // the welcome steps would offer to replace it.
+      let created = false
+      await createOwnFamily(familyName, { onCreated: () => { created = true; setFounded(true) } })
+      navigate(created ? '/welcome' : loadSkyDraft() ? '/birth-sky/continue' : '/home', { replace: true })
     } catch (err) {
       setError(errorMessage(err, 'signup.errors.couldNotCreateFamily'))
     } finally {

@@ -121,7 +121,8 @@
     "saveFailed": "Login-Seite konnte nicht gespeichert werden",
     "resetLabel": "Auf Klassisch zurücksetzen",
     "resetConfirm": "Deine Login-Seite auf den klassischen Look zurücksetzen? Dein Design und dein Code bleiben gespeichert, aber Besucher sehen die klassische Seite.",
-    "tooLong": "Dein Code ist zu lang — bitte kürze ihn vor dem Speichern."
+    "tooLong": "Dein Code ist zu lang — bitte kürze ihn vor dem Speichern.",
+    "backToWelcome": "Zurück zur Einrichtung"
   },
   "shareLink": {
     "label": "Familien-Teilen-Link",

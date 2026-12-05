@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState, useEffect } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
+import { useNavigate, useLocation, Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import Sidebar from '../components/layout/Sidebar'
 import MobileHeader from '../components/layout/MobileHeader'
@@ -28,8 +28,14 @@ const PostEntryModal = lazy(loadPostEntryModal)
 
 export default function HomePage() {
   const navigate = useNavigate()
+  const location = useLocation()
   const { t } = useTranslation('home')
-  const [showPostModal, setShowPostModal] = useState(false)
+  // The last of the welcome steps (WelcomePage) leads here to post the first
+  // photo. The state is cleared once read, so a reload does not open it again.
+  const [showPostModal, setShowPostModal] = useState(() => !!location.state?.postMemory)
+  useEffect(() => {
+    if (location.state?.postMemory) navigate(location.pathname, { replace: true, state: null })
+  }, [location.state, location.pathname, navigate])
   const [editingMemory, setEditingMemory] = useState(null)
   const [viewingMomentIndex, setViewingMomentIndex] = useState(null)
   const [showMomentModal, setShowMomentModal] = useState(false)
