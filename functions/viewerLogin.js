@@ -217,6 +217,25 @@ export async function replaceSharedPassword({ db, increment, now = Date.now }, f
   })
 }
 
+/**
+ * Whether the family has a shared password, for its admins only.
+ *
+ * A new family has none, and nobody but its admins can get in until one is
+ * set. The hash is in a document no client may read, and the family document
+ * cannot tell either: viewerSessionVersion counts changes only since November
+ * 2026, so a family whose password is older reads 0 like one that has none.
+ *
+ * @throws {PasswordChangeError} `permission-denied` when `uid` is not an admin of the family
+ */
+export async function hasSharedPassword(db, familyId, uid) {
+  const family = await db.doc(`families/${familyId}`).get()
+  if (!uid || !family.exists || !adminUidsOf(family.data()).includes(uid)) {
+    throw new PasswordChangeError('permission-denied', 'Not an admin of this family')
+  }
+  const secret = await db.doc(`families/${familyId}/secrets/auth`).get()
+  return !!secret.data()?.sharedPassword
+}
+
 /** Forget every remembered device of a family, a batch at a time. @returns {Promise<number>} how many */
 export async function forgetViewerDevices(db, familyId) {
   let deleted = 0

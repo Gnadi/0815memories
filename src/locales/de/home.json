@@ -78,6 +78,13 @@
     "bodyViewer": "Der Besitzer der Familie hat das veranlasst. Alles, was hier gespeichert ist, ist nach diesem Tag weg.",
     "openSettings": "Einstellungen öffnen"
   },
+  "sharedPasswordHint": {
+    "eyebrow": "Familie einladen",
+    "title": "Leg ein geteiltes Passwort fest",
+    "body": "Ohne Passwort kann noch niemand sonst eure Familie öffnen. Leg es fest und schick den Link gleich los.",
+    "action": "Passwort festlegen",
+    "notNow": "Nicht jetzt"
+  },
   "loginPhotoHint": {
     "eyebrow": "Tipp für Admins",
     "title": "Gebt eurer Anmeldeseite ein Gesicht",

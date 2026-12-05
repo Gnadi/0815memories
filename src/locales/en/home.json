@@ -78,6 +78,13 @@
     "bodyViewer": "The family's owner asked for this. Everything stored here will be gone after that day.",
     "openSettings": "Open the settings"
   },
+  "sharedPasswordHint": {
+    "eyebrow": "Invite your family",
+    "title": "Set a shared password",
+    "body": "Without one, nobody else can open your family yet. Set it and send the link straight away.",
+    "action": "Set the password",
+    "notNow": "Not now"
+  },
   "loginPhotoHint": {
     "eyebrow": "Tip for admins",
     "title": "Give your login page a face",

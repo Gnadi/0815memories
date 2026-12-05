@@ -20,6 +20,7 @@ import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import {
   checkViewerLogin,
+  hasSharedPassword,
   DEVICES,
   MAX_FAILURES,
   MAX_ATTEMPTS_PER_DAY,
@@ -376,6 +377,15 @@ describe.skipIf(!EMULATOR)('viewer login', () => {
       await expect(changePassword(NEW_PASSWORD, 'no-such-family')).rejects.toMatchObject({ code: 'permission-denied' })
       await expect(changePassword(NEW_PASSWORD, FAMILY, null)).rejects.toMatchObject({ code: 'permission-denied' })
     })
+  })
+
+  it('tells an admin whether the family has a password, and nobody else', async () => {
+    expect(await hasSharedPassword(db, FAMILY, 'owner')).toBe(true)
+    await db.doc('families/fresh-family').set({ adminUid: 'owner', adminUids: ['owner'] })
+    expect(await hasSharedPassword(db, 'fresh-family', 'owner')).toBe(false)
+    await expect(hasSharedPassword(db, FAMILY, 'stranger')).rejects.toMatchObject({ code: 'permission-denied' })
+    await expect(hasSharedPassword(db, 'no-such-family', 'owner')).rejects.toMatchObject({ code: 'permission-denied' })
+    await expect(hasSharedPassword(db, FAMILY, null)).rejects.toMatchObject({ code: 'permission-denied' })
   })
 
   it('writes the hash and the version bump together', async () => {
