@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState, useEffect } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
+import { useNavigate, useLocation, Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import Sidebar from '../components/layout/Sidebar'
 import MobileHeader from '../components/layout/MobileHeader'
@@ -12,12 +12,14 @@ import OurYearHomeCard from '../components/ouryear/OurYearHomeCard'
 import AdventHomeCard from '../components/advent/AdventHomeCard'
 import VerifyEmailBanner from '../components/home/VerifyEmailBanner'
 import LoginPhotoHint from '../components/home/LoginPhotoHint'
+import SharedPasswordHint from '../components/home/SharedPasswordHint'
 import SkyDraftHint from '../components/home/SkyDraftHint'
 import FeedbackHint from '../components/home/FeedbackHint'
 import FamilyDeletionBanner from '../components/home/FamilyDeletionBanner'
 import { useMemories, useMoments } from '../hooks/useMemories'
 import { hasSeenBestOf, useCurrentBestOf } from '../hooks/useBestOf'
 import { useAuth } from '../context/AuthContext'
+import { useSharedPasswordHint } from '../hooks/useSharedPasswordHint'
 import { takeFeedMemory } from '../utils/feedPosition'
 
 // The forms for writing a memory or a moment are admin-only and open on a
@@ -28,13 +30,21 @@ const PostEntryModal = lazy(loadPostEntryModal)
 
 export default function HomePage() {
   const navigate = useNavigate()
+  const location = useLocation()
   const { t } = useTranslation('home')
-  const [showPostModal, setShowPostModal] = useState(false)
+  // The last of the welcome steps (WelcomePage) leads here to post the first
+  // photo. The state is cleared once read, so a reload does not open it again.
+  const [showPostModal, setShowPostModal] = useState(() => !!location.state?.postMemory)
+  useEffect(() => {
+    if (location.state?.postMemory) navigate(location.pathname, { replace: true, state: null })
+  }, [location.state, location.pathname, navigate])
   const [editingMemory, setEditingMemory] = useState(null)
   const [viewingMomentIndex, setViewingMomentIndex] = useState(null)
   const [showMomentModal, setShowMomentModal] = useState(false)
   const [editingMoment, setEditingMoment] = useState(null)
-  const { isAdmin, familyId, encryptionKey } = useAuth()
+  const { isAdmin, isDemo, familyId, encryptionKey } = useAuth()
+  // Not in the demo: there is no server to ask, and nobody to invite.
+  const passwordHint = useSharedPasswordHint(familyId, isAdmin && !isDemo)
   const { memories, featuredMemory, loading, addMemory, updateMemory, deleteMemory } = useMemories(familyId, encryptionKey)
   const { moments, addMoment, updateMoment, deleteMoment } = useMoments(familyId, encryptionKey)
   const bestOf = useCurrentBestOf({ familyId, encryptionKey, isAdmin })
@@ -112,7 +122,11 @@ export default function HomePage() {
             <FamilyDeletionBanner />
             <VerifyEmailBanner />
             <SkyDraftHint />
-            <LoginPhotoHint />
+            {/* One suggestion at a time, and the password first: without it
+                the family cannot see the login page the photo is for. */}
+            {passwordHint.show
+              ? <SharedPasswordHint snooze={passwordHint.snooze} />
+              : <LoginPhotoHint />}
           </div>
           <DailyMoments
             moments={moments}

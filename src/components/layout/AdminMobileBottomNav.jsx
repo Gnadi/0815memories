@@ -131,7 +131,9 @@ export default function AdminMobileBottomNav() {
 
   // Hide on public/auth pages and on the full-screen editors
   if (!isAdmin) return null
-  const publicPaths = [...Object.values(LANDING_PATHS), '/login', '/signup']
+  // The welcome steps of a new family are part of signing up, and the bar
+  // covered their buttons.
+  const publicPaths = [...Object.values(LANDING_PATHS), '/login', '/signup', '/welcome']
   if (publicPaths.includes(location.pathname)) return null
   if (location.pathname.startsWith('/family/')) return null
   if (location.pathname.match(/^\/(scrapbook|collage|highlight)\/.+/)) return null

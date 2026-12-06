@@ -78,6 +78,13 @@
     "bodyViewer": "Der Besitzer der Familie hat das veranlasst. Alles, was hier gespeichert ist, ist nach diesem Tag weg.",
     "openSettings": "Einstellungen öffnen"
   },
+  "sharedPasswordHint": {
+    "eyebrow": "Familie einladen",
+    "title": "Leg ein geteiltes Passwort fest",
+    "body": "Ohne Passwort kann noch niemand sonst eure Familie öffnen. Leg es fest und schick den Link gleich los.",
+    "action": "Passwort festlegen",
+    "notNow": "Nicht jetzt"
+  },
   "loginPhotoHint": {
     "eyebrow": "Tipp für Admins",
     "title": "Gebt eurer Anmeldeseite ein Gesicht",
@@ -98,5 +105,54 @@
     "body": "Bestelle ihn als Wandbild, bewahre ihn in der Familie auf oder beides.",
     "action": "Weiter zum Geburtshimmel",
     "discard": "Verwerfen"
+  },
+  "welcome": {
+    "title": "Willkommen in deiner Familie",
+    "subtitle": "Ein paar Dinge, damit deine Familie mitmachen kann. Jeden Schritt kannst du überspringen.",
+    "stepOf": "Schritt {{step}} von {{total}}",
+    "skipAll": "Einrichtung überspringen",
+    "next": "Weiter",
+    "later": "Später",
+    "design": {
+      "title": "Gestalte eure Login-Seite",
+      "body": "Diese Seite sieht deine Familie, bevor sie sich anmeldet. Mit einem Familienfoto fühlt sie sich gleich nach euch an.",
+      "photoLabel": "Foto auf der Login-Seite",
+      "photoHint": "Alle mit dem Link sehen dieses Foto vor der Anmeldung, deshalb wird es unverschlüsselt gespeichert. Wähle eines, das du gern zeigst.",
+      "editorLabel": "Farben, Texte und Aufbau",
+      "editorHint": "Wähle ein Design oder gestalte die Seite im Editor selbst. Danach kommst du hierher zurück.",
+      "openEditor": "Editor öffnen",
+      "failed": "Das Foto konnte nicht gespeichert werden. Du kannst es in den Einstellungen noch einmal versuchen."
+    },
+    "password": {
+      "title": "Lege ein gemeinsames Passwort fest",
+      "body": "Oma und alle, die du einlädst, melden sich mit diesem einen Passwort an. Ein eigenes Konto brauchen sie nicht.",
+      "label": "Geteiltes Passwort",
+      "placeholder": "Mindestens {{min}} Zeichen",
+      "hint": "Leicht zu tippen, schwer zu erraten: Ein kurzer Satz eignet sich gut. Du kannst es jederzeit in den Einstellungen ändern.",
+      "submit": "Passwort speichern",
+      "tooShort": "Das Passwort braucht mindestens {{min}} Zeichen.",
+      "failed": "Das Passwort konnte nicht gespeichert werden. Bitte versuche es noch einmal."
+    },
+    "invite": {
+      "title": "Lade deine Familie ein",
+      "body": "Schicke Link und Passwort in zwei getrennten Nachrichten – dann öffnet eine weitergeleitete Nachricht allein nichts.",
+      "bodyNoPassword": "Hier ist der Link deiner Familie. Bevor sich jemand anmelden kann, lege in den Einstellungen ein geteiltes Passwort fest.",
+      "linkLabel": "Der Link deiner Familie",
+      "whatsapp": "Link per WhatsApp teilen",
+      "copyLink": "Link kopieren",
+      "passwordLabel": "Geteiltes Passwort",
+      "passwordHint": "Schicke es in einer eigenen Nachricht oder sag es persönlich.",
+      "sharePassword": "Passwort senden…",
+      "copyPassword": "Passwort kopieren",
+      "copied": "Kopiert!",
+      "linkMessage": "Unsere Familienerinnerungen sind auf Kaydo: {{link}} Das Passwort schicke ich dir in einer eigenen Nachricht.",
+      "linkMessageNoPassword": "Unsere Familienerinnerungen sind auf Kaydo: {{link}}",
+      "passwordMessage": "Das Passwort für {{familyName}} auf Kaydo: {{password}}"
+    },
+    "photo": {
+      "title": "Lade das erste Foto hoch",
+      "body": "Das sieht deine Familie als Erstes, wenn sie den Link öffnet. Ein Lieblingsfoto ist ein guter Anfang.",
+      "submit": "Foto hochladen"
+    }
   }
 }

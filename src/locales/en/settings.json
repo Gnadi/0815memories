@@ -121,7 +121,8 @@
     "saveFailed": "Failed to save login page",
     "resetLabel": "Reset to classic",
     "resetConfirm": "Reset your login page to the classic look? Your theme and code stay saved, but visitors will see the classic page.",
-    "tooLong": "Your code is too long — please shorten it before saving."
+    "tooLong": "Your code is too long — please shorten it before saving.",
+    "backToWelcome": "Back to the welcome steps"
   },
   "shareLink": {
     "label": "Family Share Link",

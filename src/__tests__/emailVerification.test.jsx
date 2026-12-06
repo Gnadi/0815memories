@@ -140,7 +140,8 @@ describe('founding the family', () => {
     await mount()
 
     confirmed = true
-    await act(() => auth.createOwnFamily('The Millers'))
+    const onCreated = vi.fn()
+    await act(() => auth.createOwnFamily('The Millers', { onCreated }))
 
     // The rules read email_verified from the token; the one the session held
     // was issued before the confirmation.
@@ -149,6 +150,8 @@ describe('founding the family', () => {
     expect(createFamily).toHaveBeenCalledWith(expect.objectContaining({ uid: 'uid-new', name: 'The Millers', slug: 'the-millers' }))
     expect(auth.familyId).toBe('fam-new')
     expect(auth.emailVerified).toBe(true)
+    // SignupPage leads a founded family to its welcome steps.
+    expect(onCreated).toHaveBeenCalledOnce()
   })
   it('binds an account that does belong to a family instead of founding another', async () => {
     const user = fakeUser({ verified: () => true })
@@ -156,10 +159,13 @@ describe('founding the family', () => {
     await mount()
     findAdminFamilies.mockResolvedValue([{ id: 'fam-existing', data: { adminUid: 'uid-new', adminUids: ['uid-new'] } }])
 
-    await act(() => auth.createOwnFamily('The Millers'))
+    const onCreated = vi.fn()
+    await act(() => auth.createOwnFamily('The Millers', { onCreated }))
 
     expect(createFamily).not.toHaveBeenCalled()
     expect(auth.familyId).toBe('fam-existing')
+    // Its family has a password the welcome steps would offer to replace.
+    expect(onCreated).not.toHaveBeenCalled()
   })
 })
 

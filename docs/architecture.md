@@ -136,7 +136,7 @@ family.
 
 | Collection | Holds | Written by |
 | --- | --- | --- |
-| `families/{id}` | name, slug, admins, key (set at signup, never changed), login-page design; `deletion`, the date the family is deleted on, written by the deletion functions only | admins |
+| `families/{id}` | name, slug, admins, key (set at signup, never changed), login-page design; `deletion`, the date the family is deleted on, written by the deletion functions only; `needsSharedPassword`, set at signup and removed by `setSharedPassword` with the first password, which the home page reads to ask for one | admins |
 | `families/{id}/secrets/auth` | bcrypt hash of the shared password | `setSharedPassword` function only |
 | `families/{id}/admins` | what the settings show about each admin | the membership functions only |
 | `families/{id}/invites` | co-admin invite links; minted and revoked by admins, redeemed by `redeemFamilyInvite` | admins |

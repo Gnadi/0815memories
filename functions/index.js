@@ -800,7 +800,7 @@ export const setSharedPassword = onCall({ enforceAppCheck: ENFORCE_APP_CHECK }, 
   // The admin check above came before the hash; replaceSharedPassword checks
   // again where it writes, so a removal in between wins.
   try {
-    await replaceSharedPassword({ db, increment: (n) => FieldValue.increment(n) }, familyId, hash, uid)
+    await replaceSharedPassword({ db, increment: (n) => FieldValue.increment(n), remove: () => FieldValue.delete() }, familyId, hash, uid)
   } catch (error) {
     if (error instanceof PasswordChangeError) throw new HttpsError(error.code, error.message)
     throw error

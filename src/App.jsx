@@ -59,6 +59,7 @@ const BestOfPage = lazyPage(() => import('./pages/BestOfPage'))
 const AdventPage = lazyPage(() => import('./pages/AdventPage'))
 const SettingsPage = lazyPage(() => import('./pages/SettingsPage'))
 const LoginDesignerPage = lazyPage(() => import('./pages/LoginDesignerPage'))
+const WelcomePage = lazyPage(() => import('./pages/WelcomePage'))
 const KidsJournalPage = lazyPage(() => import('./pages/KidsJournalPage'))
 const JournalArchivePage = lazyPage(() => import('./pages/JournalArchivePage'))
 const BirthSkyPage = lazyPage(() => import('./pages/BirthSkyPage'))
@@ -377,6 +378,8 @@ export const routes = [
         })),
       ),
       { path: 'home', element: protect(<HomePage />) },
+      // The first steps of a new family, where SignupPage leads once it exists.
+      { path: 'welcome', element: protectAdmin(<WelcomePage />) },
       { path: 'memory/:id', element: protect(<MemoryDetailPage />) },
       { path: 'moments', element: protect(<MomentsAllPage />) },
       // The monthly best-of — where its push on the 1st leads. The whole

@@ -434,8 +434,11 @@ export function AuthProvider({ children }) {
   }, [])
 
   // The second step of signup(), for a signed-in account that belongs to no
-  // family yet.
-  const createOwnFamily = useCallback(async (familyName) => {
+  // family yet. onCreated runs only when a family was founded, not when the
+  // account was bound to its existing one, and in the same tick as the
+  // session takes the family, so the caller can tell the two apart before it
+  // renders again.
+  const createOwnFamily = useCallback(async (familyName, { onCreated } = {}) => {
     const current = auth?.currentUser
     if (!current || !db) throw new Error('Not signed in')
     if (!(await checkEmailVerified())) {
@@ -461,6 +464,7 @@ export function AuthProvider({ children }) {
 
     // Create the family document with the encryption key
     const newFamilyId = await createFamily({ uid: current.uid, name, slug, encryptionKeyJwk: jwk })
+    onCreated?.()
     // The key was just generated here, so there is nothing to load.
     adoptKey(newFamilyId, key)
     setFamilyId(newFamilyId)
