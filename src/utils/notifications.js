@@ -139,7 +139,7 @@ export async function disablePush() {
  * receiving a family's notifications the moment someone signs out of it.
  */
 export async function removeFCMToken() {
-  let id = null
+  let id
   try {
     id = localStorage.getItem(TOKEN_ID_KEY)
     localStorage.removeItem(TOKEN_ID_KEY)
