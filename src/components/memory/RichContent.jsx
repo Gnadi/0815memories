@@ -176,7 +176,7 @@ function renderNode(node, key, depth, compact) {
       if (!node.attrs?.src) return null
       return (
         <figure key={key} className="my-6">
-          <VideoOnTap src={node.attrs.src} title={node.attrs.title} className="w-full rounded-2xl bg-black max-h-[480px]" />
+          <VideoOnTap src={node.attrs.src} title={node.attrs.title} poster={node.attrs.posterSrc} className="w-full rounded-2xl bg-black max-h-[480px]" />
           <Caption text={node.attrs.caption || node.attrs.title} />
         </figure>
       )

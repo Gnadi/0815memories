@@ -6,7 +6,7 @@ import { Placeholder } from '@tiptap/extensions'
 import { X, Minimize2 } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { encryptAndUpload, encryptAndUploadWithThumb } from '../../utils/encryptedUpload'
-import { getVideoDuration, uploadErrorMessage } from '../../hooks/useMediaUploader'
+import { getVideoDuration, uploadErrorMessage, uploadVideoPoster } from '../../hooks/useMediaUploader'
 import {
   MAX_VIDEO_DURATION_SECONDS,
   MAX_PLAINTEXT_BYTES,
@@ -213,8 +213,19 @@ export default function RichTextEditor({
       file,
       insert: (uploadId) =>
         editor.chain().focus().insertEncryptedVideo({ src: '', uploadId }).run(),
-      upload: (f) => encryptAndUpload(f, encryptionKey),
-      attrsFromResult: ({ url, publicId }) => ({ src: url, publicId }),
+      upload: async (f) => {
+        const [clip, poster] = await Promise.all([
+          encryptAndUpload(f, encryptionKey),
+          uploadVideoPoster(f, encryptionKey),
+        ])
+        return { ...clip, poster }
+      },
+      attrsFromResult: ({ url, publicId, poster }) => ({
+        src: url,
+        publicId,
+        posterSrc: poster?.url || null,
+        posterPublicId: poster?.publicId || null,
+      }),
     })
   }
 

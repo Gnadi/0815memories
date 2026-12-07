@@ -116,6 +116,16 @@ describe('RichContent', () => {
     expect(screen.getByRole('button')).toBeInTheDocument()
   })
 
+  it('shows the frame stored with an inline video on its play button', () => {
+    render(
+      <RichContent
+        doc={doc({ type: 'encryptedVideo', attrs: { src: 'https://x/b', posterSrc: 'https://x/p' } })}
+      />
+    )
+    expect(screen.getByTestId('enc-image')).toHaveAttribute('src', 'https://x/p')
+    expect(screen.queryByTestId('enc-video')).toBeNull()
+  })
+
   it('mounts the video after the poster is clicked', async () => {
     const { default: userEvent } = await import('@testing-library/user-event')
     render(

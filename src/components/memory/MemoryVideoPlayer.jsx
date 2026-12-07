@@ -18,6 +18,7 @@ export default function MemoryVideoPlayer({ videos }) {
           <VideoOnTap
             src={video.url}
             title={video.title}
+            poster={video.posterUrl}
             className="w-full rounded-2xl bg-black max-h-[480px]"
           />
         </div>

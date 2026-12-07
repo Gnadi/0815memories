@@ -151,4 +151,26 @@ describe('an entry from before the editor', () => {
       photoThumbs: ['https://example.test/a-t', ''],
     })
   })
+
+  it('keeps the poster of a clip that has one, and writes none for one that has not', async () => {
+    mockParams = { childId: 'kid1', entryId: 'e3' }
+    mockJournals = [{
+      ...legacyEntry,
+      id: 'e3',
+      videos: [
+        { url: 'https://example.test/v1', publicId: 'v1', title: 'Bath', posterUrl: 'https://example.test/p1', posterPublicId: 'p1' },
+        { url: 'https://example.test/v2', publicId: 'v2', title: '' },
+      ],
+    }]
+    const user = userEvent.setup()
+    render(<JournalEntryPage />)
+    await screen.findByTestId('rich-editor')
+    await user.click(screen.getAllByRole('button', { name: 'Update' })[0])
+
+    await waitFor(() => expect(mockUpdateJournal).toHaveBeenCalled())
+    expect(mockUpdateJournal.mock.calls[0][1].videos).toEqual([
+      { url: 'https://example.test/v1', publicId: 'v1', title: 'Bath', posterUrl: 'https://example.test/p1', posterPublicId: 'p1' },
+      { url: 'https://example.test/v2', publicId: 'v2', title: '' },
+    ])
+  })
 })

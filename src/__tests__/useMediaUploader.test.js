@@ -18,7 +18,7 @@ vi.mock('../utils/devLog', () => ({
 
 import { encryptAndUpload, encryptAndUploadWithThumb } from '../utils/encryptedUpload'
 import { createVideoPoster } from '../utils/imageThumbnail'
-import { useMediaUploader } from '../hooks/useMediaUploader'
+import { useMediaUploader, videoPosterFields } from '../hooks/useMediaUploader'
 import { MAX_PLAINTEXT_BYTES } from '../constants/media'
 
 // Stubbed even where the environment has URL.createObjectURL: older jsdom
@@ -318,6 +318,14 @@ describe('useMediaUploader', () => {
       } finally {
         restore()
       }
+    })
+
+    it('carries a stored poster from a clip to the form and back, and nothing for a clip without one', () => {
+      expect(videoPosterFields({ url: 'v', posterUrl: 'p', posterPublicId: 'p1' }))
+        .toEqual({ posterUrl: 'p', posterPublicId: 'p1' })
+      expect(videoPosterFields({ url: 'v', posterUrl: 'p' })).toEqual({ posterUrl: 'p', posterPublicId: '' })
+      expect(videoPosterFields({ url: 'v' })).toEqual({})
+      expect(videoPosterFields({ url: 'v', posterUrl: '' })).toEqual({})
     })
 
     it('makes no poster for forms that do not show one', async () => {
