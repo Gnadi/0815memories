@@ -8,7 +8,7 @@ import VoiceMemoRecorder from '../components/admin/VoiceMemoRecorder'
 import { useAuth } from '../context/AuthContext'
 import { useKids } from '../hooks/useKids'
 import { useJournal, useJournalWriter } from '../hooks/useJournals'
-import { useMediaUploader } from '../hooks/useMediaUploader'
+import { useMediaUploader, videoPosterFields } from '../hooks/useMediaUploader'
 import EncryptedImage from '../components/media/EncryptedImage'
 import EncryptedVideo from '../components/media/EncryptedVideo'
 import JournalContentField from '../components/journal/JournalContentField'
@@ -112,7 +112,7 @@ export default function JournalEntryPage() {
     videoError,
     imageError,
     hasUploading,
-  } = useMediaUploader(encryptionKey)
+  } = useMediaUploader(encryptionKey, { videoPosters: true })
   const [voiceMemos, setVoiceMemos] = useState([])
   const [showRecorder, setShowRecorder] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -141,7 +141,7 @@ export default function JournalEntryPage() {
     )
     setVideos(
       entry.videos?.map((v, i) => ({
-        id: i, preview: v.url, url: v.url, publicId: v.publicId, title: v.title || '', uploading: false,
+        id: i, preview: v.url, url: v.url, publicId: v.publicId, title: v.title || '', ...videoPosterFields(v), uploading: false,
       })) || []
     )
     setVoiceMemos(entry.voiceMemos || [])
@@ -184,7 +184,7 @@ export default function JournalEntryPage() {
         // Positional, '' where a photo has none: the list card and the entry's
         // grid show these instead of the originals.
         photoThumbs: images.filter((img) => img.url).map((img) => img.thumbUrl || ''),
-        videos: videos.filter((v) => v.url).map((v) => ({ url: v.url, publicId: v.publicId, title: v.title })),
+        videos: videos.filter((v) => v.url).map((v) => ({ url: v.url, publicId: v.publicId, title: v.title, ...videoPosterFields(v) })),
         voiceMemos,
       }
       if (entry) {

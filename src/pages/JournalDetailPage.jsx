@@ -133,7 +133,7 @@ export default function JournalDetailPage() {
             <div className="mt-6 space-y-4">
               {entry.videos.map((v, i) => (
                 <figure key={i}>
-                  <VideoOnTap src={v.url} title={v.title} className="w-full rounded-2xl bg-black max-h-[70vh]" />
+                  <VideoOnTap src={v.url} title={v.title} poster={v.posterUrl} className="w-full rounded-2xl bg-black max-h-[70vh]" />
                   {v.title && <figcaption className="text-sm text-bark-muted mt-1.5">{v.title}</figcaption>}
                 </figure>
               ))}

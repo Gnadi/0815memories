@@ -86,6 +86,10 @@ export const EncryptedVideoNode = mediaNode({
   attrs: {
     src: dataAttr('src', ''),
     publicId: dataAttr('publicId'),
+    // One frame of the clip, encrypted beside it, taken at upload because the
+    // stored clip is encrypted and nothing can take a frame from it later.
+    posterSrc: dataAttr('posterSrc'),
+    posterPublicId: dataAttr('posterPublicId'),
     caption: dataAttr('caption', ''),
     title: dataAttr('title'),
     uploadId: dataAttr('uploadId'),

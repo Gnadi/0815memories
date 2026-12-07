@@ -58,8 +58,10 @@ export function moveById(items, id, overId) {
 }
 
 // The clip is what matters, so a poster that cannot be made or uploaded leaves
-// the clip without one rather than failing it. Readers show an icon instead.
-async function uploadPoster(file, encryptionKey) {
+// the clip without one rather than failing it. Readers show a dark frame or an
+// icon instead. Exported for the rich text editor, which uploads its inline
+// clips itself.
+export async function uploadVideoPoster(file, encryptionKey) {
   try {
     const frame = await createVideoPoster(file)
     return frame ? await encryptAndUpload(frame, encryptionKey) : null
@@ -67,6 +69,15 @@ async function uploadPoster(file, encryptionKey) {
     devError('Video poster failed:', err)
     return null
   }
+}
+
+// A clip's poster, when it has one, travels with it from the form to the
+// document and back. Clips from before posters have none, and no empty fields
+// are written for them.
+export function videoPosterFields(video) {
+  return video?.posterUrl
+    ? { posterUrl: video.posterUrl, posterPublicId: video.posterPublicId || '' }
+    : {}
 }
 
 let nextId = 1
@@ -79,8 +90,10 @@ export function useMediaUploader(encryptionKey, {
   initialImages = [],
   initialVideos = [],
   maxVideoDurationSec = MAX_VIDEO_DURATION_SECONDS,
-  // A poster is one frame of the clip, uploaded encrypted beside it. Only the
-  // forms that show one ask for it; elsewhere it would be a file nobody sees.
+  // A poster is one frame of the clip, uploaded encrypted beside it. The clip
+  // itself is encrypted, so this upload is the only time a frame can be had.
+  // Only the forms whose clips are shown with one ask for it; elsewhere it
+  // would be a file nobody sees.
   videoPosters = false,
 } = {}) {
   const { t } = useTranslation('common')
@@ -165,7 +178,7 @@ export function useMediaUploader(encryptionKey, {
     try {
       const [{ url, publicId }, poster] = await Promise.all([
         encryptAndUpload(file, encryptionKey),
-        videoPosters ? uploadPoster(file, encryptionKey) : null,
+        videoPosters ? uploadVideoPoster(file, encryptionKey) : null,
       ])
       const posterFields = poster ? { posterUrl: poster.url, posterPublicId: poster.publicId } : {}
       setVideos((prev) =>

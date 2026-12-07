@@ -8,7 +8,7 @@ import Sidebar from '../components/layout/Sidebar'
 import { useAuth } from '../context/AuthContext'
 import { useBlackBox, addMonths, LEGACY_GRACE_MONTHS } from '../hooks/useBlackBox'
 import { useKids } from '../hooks/useKids'
-import { useMediaUploader } from '../hooks/useMediaUploader'
+import { useMediaUploader, videoPosterFields } from '../hooks/useMediaUploader'
 import { devError } from '../utils/devLog'
 import DictationField from '../components/DictationField'
 import { appendDictation } from '../hooks/useDictation'
@@ -43,7 +43,7 @@ export default function CreateBlackBoxPage() {
     videoError,
     imageError,
     hasUploading,
-  } = useMediaUploader(encryptionKey)
+  } = useMediaUploader(encryptionKey, { videoPosters: true })
 
   const [form, setForm] = useState({
     title: '',
@@ -162,7 +162,7 @@ export default function CreateBlackBoxPage() {
         unlockDate: unlockDate ? Timestamp.fromDate(unlockDate) : null,
         photos: photos.filter((p) => p.url).map((p) => p.url),
         photoThumbs: photos.filter((p) => p.url).map((p) => p.thumbUrl || ''),
-        videos: videos.filter((v) => v.url).map((v) => ({ url: v.url, publicId: v.publicId })),
+        videos: videos.filter((v) => v.url).map((v) => ({ url: v.url, publicId: v.publicId, ...videoPosterFields(v) })),
         voiceNote: voiceNote || null,
       }
       await addBox(data)

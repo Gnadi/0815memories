@@ -207,6 +207,7 @@ export default function BlackBoxCard({ box, kidName, onDelete, onFetchContent, o
                       key={v.publicId || i}
                       src={v.url}
                       title={v.title}
+                      poster={v.posterUrl}
                       className="w-full rounded-xl bg-black max-h-64"
                     />
                   ))}

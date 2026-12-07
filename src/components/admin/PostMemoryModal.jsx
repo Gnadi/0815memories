@@ -4,7 +4,7 @@ import { X, Plus, Image as ImageIcon, Mic, Video, Camera } from 'lucide-react'
 import { Timestamp } from '../../config/firestore'
 import { useAuth } from '../../context/AuthContext'
 import { devError } from '../../utils/devLog'
-import { useMediaUploader } from '../../hooks/useMediaUploader'
+import { useMediaUploader, videoPosterFields } from '../../hooks/useMediaUploader'
 import { decryptMemoryRich } from '../../services/memories'
 import VoiceMemoRecorder from './VoiceMemoRecorder'
 import PolaroidBorderEditor from './PolaroidBorderEditor'
@@ -61,6 +61,7 @@ function buildInitialVideos(memory) {
       url: v.url,
       publicId: v.publicId,
       title: v.title || '',
+      ...videoPosterFields(v),
       uploading: false,
     }))
   }
@@ -105,6 +106,7 @@ export default function PostMemoryModal({
   } = useMediaUploader(encryptionKey, {
     initialImages: buildInitialImages(memory || draft),
     initialVideos: buildInitialVideos(memory || draft),
+    videoPosters: true,
   })
 
   const seed = memory || draft
@@ -267,7 +269,7 @@ export default function PostMemoryModal({
         imageUrl: imageUrls[0] || '',
         date: Timestamp.fromDate(new Date(form.date)),
         voiceMemos,
-        videos: readyVideos.map((v) => ({ url: v.url, publicId: v.publicId, title: v.title })),
+        videos: readyVideos.map((v) => ({ url: v.url, publicId: v.publicId, title: v.title, ...videoPosterFields(v) })),
       }
 
       if (memory?.id) {
