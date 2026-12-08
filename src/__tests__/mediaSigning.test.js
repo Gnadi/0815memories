@@ -19,6 +19,7 @@ import {
   MEDIA_USAGE,
   MAX_BATCH,
   RATE_WINDOW_MS,
+  storedIdsOf,
 } from '../../functions/mediaSigning.js'
 import { fakeAdminFirestore } from './fakeAdminFirestore.js'
 
@@ -42,6 +43,19 @@ function deps({ family = { adminUids: [ADMIN] }, seed = {}, ...overrides } = {})
 }
 
 const ledger = (d) => d.db.collectionData(MEDIA_ASSETS)
+
+describe('storedIdsOf', () => {
+  it('gives a raw file the extension of its upload, and keeps the bare id as well', () => {
+    // src/utils/encryptedUpload.js sends ciphertext as `encrypted.dat`, and
+    // Cloudinary keeps that extension on a raw file.
+    expect(storedIdsOf('raw', 'kaydo/f/abc')).toEqual(['kaydo/f/abc.dat', 'kaydo/f/abc'])
+  })
+
+  it('leaves an image, and any file from before the ledger, as it is', () => {
+    expect(storedIdsOf('image', 'kaydo/public/f/abc')).toEqual(['kaydo/public/f/abc'])
+    expect(storedIdsOf('raw', 'kaydo/encrypted/old.dat', true)).toEqual(['kaydo/encrypted/old.dat'])
+  })
+})
 
 describe('cloudinarySignature', () => {
   it('signs the parameters sorted by name, as Cloudinary documents it', () => {

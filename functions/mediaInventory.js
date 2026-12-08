@@ -38,12 +38,13 @@
  * Nothing here imports firebase-admin or firebase-functions, so the tests can
  * hand in stand-ins.
  */
-import { MEDIA_ASSETS, MEDIA_USAGE } from './mediaSigning.js'
+import { MEDIA_ASSETS, MEDIA_USAGE, storedIdsOf } from './mediaSigning.js'
 import { ledgerIdOf } from './mediaRefs.js'
 import { DESTROY_BATCH, RESOURCE_TYPES } from './mediaPurge.js'
 
 export const MEDIA_REPORTS = 'mediaReports'
-const SIGNED_ID = /^kaydo\/(?:public\/)?[A-Za-z0-9_-]{1,100}\/([0-9a-f]{32})$/
+// With the extension Cloudinary keeps on a raw file (storedIdsOf).
+const SIGNED_ID = /^kaydo\/(?:public\/)?[A-Za-z0-9_-]{1,100}\/([0-9a-f]{32})(?:\.[A-Za-z0-9]{1,10})?$/
 
 // How many unclaimed public ids the report lists by name. The counts cover
 // all of them.
@@ -99,8 +100,10 @@ async function countOnce(db, ledgerId, bytes) {
 async function signedFileStatus(db, resourceType, publicId) {
   const snap = await db.collection(MEDIA_ASSETS).doc(SIGNED_ID.exec(publicId)[1]).get()
   const entry = snap.exists ? snap.data() : null
-  if (!entry || entry.publicId !== publicId) return 'unknown'
-  return entry.resourceType === resourceType ? 'known' : 'misfiled'
+  if (!entry || typeof entry.publicId !== 'string' || !publicId.startsWith(entry.publicId)) return 'unknown'
+  if (entry.resourceType === resourceType && storedIdsOf(resourceType, entry.publicId).includes(publicId)) return 'known'
+  // Under another kind, or under an id the upload should not have had.
+  return entry.resourceType === resourceType ? 'unknown' : 'misfiled'
 }
 
 /**

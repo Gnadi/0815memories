@@ -9,6 +9,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import {
   cloudinaryDestroyer,
+  destroySigned,
   destroyUnderOtherTypes,
   isDue,
   purgeMedia,
@@ -24,6 +25,8 @@ const NOW = Date.parse('2026-10-23T04:15:00Z')
 const DAY = 24 * 60 * 60 * 1000
 const daysAgo = (n) => new Date(NOW - n * DAY)
 const hex = (c) => c.repeat(32)
+// The id Cloudinary keeps a raw file under: with the extension of its upload.
+const stored = (c) => `kaydo/fam-1/${hex(c)}.dat`
 
 const pending = (c, age, extra = {}) => [
   `${MEDIA_ASSETS}/${hex(c)}`,
@@ -127,7 +130,8 @@ describe('purgeMedia', () => {
 
     const stats = await run(db, destroy, false, NEXT)
     expect(stats).toMatchObject({ due: 0, reserved: 0, deleted: 2, kept: 0, failed: 0, raced: 0 })
-    expect(destroy).toHaveBeenCalledWith('raw', [`kaydo/fam-1/${hex('a')}`, `kaydo/fam-1/${hex('b')}`])
+    // Under the id Cloudinary stores a raw file as, and the bare one.
+    expect(destroy).toHaveBeenCalledWith('raw', [stored('a'), `kaydo/fam-1/${hex('a')}`, stored('b'), `kaydo/fam-1/${hex('b')}`])
     expect(Object.keys(ledger(db)).sort()).toEqual([hex('c'), hex('d'), hex('e')])
     expect(db.collectionData(MEDIA_USAGE)['fam-1']).toEqual({ bytes: 600, files: 3, unsized: 0 })
   })
@@ -150,7 +154,7 @@ describe('purgeMedia', () => {
     const destroy = destroyAll()
     await twice(db, destroy)
     // First each file under the kind it was signed for…
-    expect(destroy).toHaveBeenCalledWith('raw', [`kaydo/fam-1/${hex('a')}`])
+    expect(destroy).toHaveBeenCalledWith('raw', [stored('a'), `kaydo/fam-1/${hex('a')}`])
     expect(destroy).toHaveBeenCalledWith('image', [`kaydo/public/fam-1/${hex('b')}`])
   })
 
@@ -161,7 +165,7 @@ describe('purgeMedia', () => {
     const destroy = destroyAll()
     const { second: stats } = await twice(db, destroy)
     expect(destroy.mock.calls).toEqual([
-      ['raw', [`kaydo/fam-1/${hex('a')}`]],
+      ['raw', [stored('a'), `kaydo/fam-1/${hex('a')}`]],
       ['image', [`kaydo/fam-1/${hex('a')}`]],
       ['video', [`kaydo/fam-1/${hex('a')}`]],
     ])
@@ -265,7 +269,7 @@ describe('purgeMedia', () => {
     const stats = await run(db, destroy, false, NEXT)
     error.mockRestore()
     expect(stats).toMatchObject({ deleted: 1 })
-    expect(destroy).toHaveBeenCalledWith('raw', [`kaydo/fam-1/${hex('b')}`])
+    expect(destroy).toHaveBeenCalledWith('raw', [stored('b'), `kaydo/fam-1/${hex('b')}`])
     expect(ledger(db)[hex('a')]).toMatchObject({ state: 'attached', refs: ['recipes/r1'] })
   })
 
@@ -324,10 +328,22 @@ describe('purgeMedia', () => {
   it('keeps the entry of a file Cloudinary did not report as gone', async () => {
     const db = fakeAdminFirestore(Object.fromEntries([pending('a', 10), pending('b', 10)]))
     const error = vi.spyOn(console, 'error').mockImplementation(() => {})
-    const { second: stats } = await twice(db, vi.fn(async () => new Set([`kaydo/fam-1/${hex('a')}`])))
+    const { second: stats } = await twice(db, vi.fn(async () => new Set([stored('a'), `kaydo/fam-1/${hex('a')}`])))
     error.mockRestore()
     expect(stats).toMatchObject({ deleted: 1, failed: 1 })
     expect(Object.keys(ledger(db))).toEqual([hex('b')])
+  })
+
+  it('keeps the entry of a raw file whose stored id was not confirmed gone', async () => {
+    // What happened before the ids were told apart: Cloudinary answered "not
+    // found" for the bare id, that counted as gone, and the entry left the
+    // ledger while the file stayed under its id with `.dat`.
+    const db = fakeAdminFirestore(Object.fromEntries([pending('a', 10)]))
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { second: stats } = await twice(db, vi.fn(async () => new Set([`kaydo/fam-1/${hex('a')}`])))
+    error.mockRestore()
+    expect(stats).toMatchObject({ deleted: 0, failed: 1 })
+    expect(ledger(db)[hex('a')].state).toBe('destroying')
   })
 })
 
@@ -406,6 +422,28 @@ describe('the reservation', () => {
     error.mockRestore()
     expect(later).not.toHaveBeenCalled()
     expect(doc(db, 'a').state).toBe('lost')
+  })
+})
+
+describe('destroySigned', () => {
+  it('destroys a raw file under its stored id and the bare one, and calls it gone only when both are', async () => {
+    const destroy = vi.fn(async (_type, ids) => new Set(ids.filter((id) => id !== stored('b'))))
+    const gone = await destroySigned(destroy, 'raw', [`kaydo/fam-1/${hex('a')}`, `kaydo/fam-1/${hex('b')}`])
+    expect([...gone]).toEqual([`kaydo/fam-1/${hex('a')}`])
+  })
+
+  it('asks for at most a hundred ids a call', async () => {
+    const ids = Array.from({ length: 60 }, (_, i) => `kaydo/fam-1/${String(i).padStart(32, '0')}`)
+    const destroy = vi.fn(async (_type, batch) => new Set(batch))
+    const gone = await destroySigned(destroy, 'raw', ids)
+    expect(destroy.mock.calls.map(([, batch]) => batch.length)).toEqual([100, 20])
+    expect(gone.size).toBe(60)
+  })
+
+  it('asks for an image under its id alone', async () => {
+    const destroy = vi.fn(async (_type, ids) => new Set(ids))
+    await destroySigned(destroy, 'image', ['kaydo/public/fam-1/x'])
+    expect(destroy).toHaveBeenCalledWith('image', ['kaydo/public/fam-1/x'])
   })
 })
 

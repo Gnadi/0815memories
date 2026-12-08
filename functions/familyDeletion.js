@@ -26,7 +26,7 @@
  * tests can stub them.
  */
 import { MEDIA_ASSETS, MEDIA_RATES, MEDIA_USAGE, SIGNATURE_MARGIN_MS, SIGNATURE_VALID_MS } from './mediaSigning.js'
-import { DESTROY_BATCH, destroyUnderOtherTypes } from './mediaPurge.js'
+import { DESTROY_BATCH, destroySigned, destroyUnderOtherTypes } from './mediaPurge.js'
 import { PRINT_FILES_PREFIX } from './printFiles.js'
 import { releaseFamilySlug } from './slugs.js'
 import { DEVICES, safeKey } from './viewerLogin.js'
@@ -258,7 +258,7 @@ async function deleteFamilyMedia(db, familyId, destroy, outOfTime, stats, now) {
       }
       for (let i = 0; i < entries.length; i += DESTROY_BATCH) {
         const batch = entries.slice(i, i + DESTROY_BATCH)
-        const gone = await destroy(resourceType, batch.map((entry) => entry.publicId))
+        const gone = await destroySigned(destroy, resourceType, batch.map((entry) => entry.publicId))
         // A signature can be used once per resource type (mediaPurge.js). Once
         // the entry is deleted nothing says whose the other files are, so an
         // entry stays until they are gone too.

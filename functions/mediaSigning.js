@@ -43,6 +43,31 @@ export const UPLOAD_KINDS = {
   public: { resourceType: 'image', prefix: 'kaydo/public' },
 }
 
+// Cloudinary keeps the extension of the uploaded file on a raw file's public
+// id. The browser sends ciphertext as `encrypted.dat`
+// (src/utils/encryptedUpload.js), so a raw file signed as kaydo/<family>/<id>
+// is stored as kaydo/<family>/<id>.dat. The ledger, `mediaRefs` and the
+// documents' URLs agree on the id without it; only Cloudinary's Admin API
+// needs the stored one. Asked for by the id without it, Cloudinary answers
+// "not found", which the clean-up took for gone: the entry left the ledger and
+// the file stayed for good.
+export const RAW_UPLOAD_EXTENSION = '.dat'
+
+/**
+ * Every public id Cloudinary may hold a signed file under: for a raw file the
+ * one with the extension, and the bare one in case an upload was ever sent
+ * without it. The ids of files from before the ledger are Cloudinary's own,
+ * extension included, and are given back as they are.
+ *
+ * @param {string} resourceType
+ * @param {string} publicId  as the ledger has it
+ * @param {boolean} [legacy]
+ */
+export function storedIdsOf(resourceType, publicId, legacy = false) {
+  if (legacy || resourceType !== 'raw') return [publicId]
+  return [`${publicId}${RAW_UPLOAD_EXTENSION}`, publicId]
+}
+
 const FAMILY_ID = /^[A-Za-z0-9_-]{1,100}$/
 
 // The most uploads one call signs. A photo is two files (the original and its
