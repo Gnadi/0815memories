@@ -167,12 +167,23 @@
   "export": {
     "label": "Datenexport / NAS-Backup",
     "description": "Lade alle Daten und Medien deiner Familie als ZIP-Datei herunter. Speichere sie zur sicheren Aufbewahrung auf deinem NAS, einer externen Festplatte oder in der Cloud.",
-    "starting": "Export wird gestartet...",
     "cancel": "Abbrechen",
     "complete": "Export abgeschlossen! Schau in deinem Download-Ordner nach.",
     "exportAgain": "Erneut exportieren",
     "download": "Vollständiges Backup herunterladen (ZIP)",
-    "failed": "Export fehlgeschlagen"
+    "failed": "Export fehlgeschlagen",
+    "completeSaved": "Export abgeschlossen! Das Archiv liegt in der Datei, die du gewählt hast.",
+    "missingFiles_one": "{{count}} von {{total}} Mediendateien konnte nicht gesichert werden. Sie steht in der manifest.json im Archiv. Bitte exportiere später erneut, bevor du dich auf diese Sicherung verlässt.",
+    "missingFiles_other": "{{count}} von {{total}} Mediendateien konnten nicht gesichert werden. Sie stehen in der manifest.json im Archiv. Bitte exportiere später erneut, bevor du dich auf diese Sicherung verlässt.",
+    "stillSealed_one": "{{count}} Kapsel oder Brief ist noch versiegelt und steht ohne Inhalt im Archiv. Exportiere erneut, sobald sie geöffnet ist.",
+    "stillSealed_other": "{{count}} Kapseln oder Briefe sind noch versiegelt und stehen ohne Inhalt im Archiv. Exportiere erneut, sobald sie geöffnet sind.",
+    "phase": {
+      "start": "Export wird gestartet…",
+      "data": "Familiendaten werden geladen…",
+      "media": "Datei {{current}} von {{total}} wird geladen…",
+      "zip": "ZIP-Archiv wird erstellt…",
+      "done": "Export abgeschlossen!"
+    }
   },
   "optimizePhotos": {
     "label": "Fotos optimieren",

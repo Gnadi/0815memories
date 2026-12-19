@@ -167,12 +167,23 @@
   "export": {
     "label": "Data Export / NAS Backup",
     "description": "Download all your family's data and media as a ZIP file. Save it to your NAS, external drive, or cloud storage for safekeeping.",
-    "starting": "Starting export...",
     "cancel": "Cancel",
     "complete": "Export complete! Check your downloads folder.",
     "exportAgain": "Export Again",
     "download": "Download Full Backup (ZIP)",
-    "failed": "Export failed"
+    "failed": "Export failed",
+    "completeSaved": "Export complete! The archive is in the file you chose.",
+    "missingFiles_one": "{{count}} of {{total}} media files could not be saved. manifest.json in the archive lists it. Please run the export again later before relying on this backup.",
+    "missingFiles_other": "{{count}} of {{total}} media files could not be saved. manifest.json in the archive lists them. Please run the export again later before relying on this backup.",
+    "stillSealed_one": "{{count}} capsule or letter is still sealed and is in the archive without its contents. Export again once it has opened.",
+    "stillSealed_other": "{{count}} capsules or letters are still sealed and are in the archive without their contents. Export again once they have opened.",
+    "phase": {
+      "start": "Starting export…",
+      "data": "Fetching family data…",
+      "media": "Downloading file {{current}} of {{total}}…",
+      "zip": "Building the ZIP archive…",
+      "done": "Export complete!"
+    }
   },
   "optimizePhotos": {
     "label": "Optimise photos",
