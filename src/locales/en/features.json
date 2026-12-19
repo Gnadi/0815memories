@@ -52,7 +52,7 @@
         {
           "heading": "Encrypted before it leaves your device",
           "paragraphs": [
-            "Photos, videos and voice memos are encrypted with AES-256 in your browser before they are uploaded. What reaches our servers is ciphertext.",
+            "Photos, videos and voice memos are encrypted with AES-256 in your browser before they are uploaded, so the stored files are ciphertext. The family's key is kept in our database, so that every device of the family can open them: this protects against leaked files, but it is not end-to-end encryption.",
             "Kaydo has no ads and no ad trackers, and your photos are never used to train AI. Kaydo is open source, so anyone can read the code and check what it does."
           ]
         },
@@ -97,7 +97,7 @@
         {
           "heading": "Encrypted, and for the admins only",
           "paragraphs": [
-            "Vault capsules, your children's journals and letters are encrypted with AES-256-GCM in your browser before they are uploaded. What reaches our servers is ciphertext.",
+            "Vault capsules, your children's journals and letters are encrypted with AES-256-GCM in your browser before they are uploaded. The family's key is kept in our database, so that your family's devices can open them: Kaydo is private, but not end-to-end encrypted.",
             "Only the family's admins can open them. The inner circle, who view the family feed with the shared password, never see the Vault or the journals."
           ]
         },
@@ -178,7 +178,7 @@
           "paragraphs": [
             "Export your finished scrapbook as a PDF to keep, to send to a relative or to print yourself.",
             "You can also order the scrapbook as a printed book through the print shop Peecho. You pay Peecho directly; this is the only thing in Kaydo that costs money.",
-            "A print shop can only print what it can read, so the print file is the one file Kaydo does not encrypt. Kaydo tells you before it makes the file, keeps it to your family's admins and deletes it after 30 days."
+            "A print shop can only print what it can read, so the print file is not encrypted. Kaydo tells you before it makes the file, keeps it to your family's admins and deletes it after 30 days."
           ]
         },
         {

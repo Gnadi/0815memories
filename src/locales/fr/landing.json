@@ -46,7 +46,7 @@
     "desc": "Les étoiles, les planètes et la lune au-dessus du lieu de naissance, au moment de la naissance, en affiche. Prêt le jour où l'enfant arrive : aucun album à remplir, aucune année de photos à rassembler.",
     "bullets": [
       "Gratuit à créer et à télécharger, sans compte",
-      "Calculé dans votre navigateur : les données de naissance ne sont envoyées nulle part",
+      "Calculé dans votre navigateur : les données de naissance restent sur votre appareil, sauf si vous commandez une impression",
       "À commander en tirage mural via Peecho avec un compte Kaydo gratuit"
     ],
     "button": "Créer un ciel de naissance"
@@ -118,7 +118,7 @@
         "Canevas en glisser-déposer avec photos, autocollants et texte",
         "Cadres photo façon polaroïd, avec rotation et redimensionnement",
         "Export des scrapbooks terminés en PDF",
-        "Commandez un livre imprimé via Peecho — le seul fichier que nous ne chiffrons pas, et nous vous prévenons avant"
+        "Commandez un livre imprimé via Peecho — son fichier d'impression n'est pas chiffré, et nous vous le disons avant"
       ],
       "button": "Ouvrir les scrapbooks"
     },
@@ -200,7 +200,7 @@
     "vaultZone": {
       "badge": "Confidentialité de niveau coffre-fort",
       "title": "Coffre et lettres",
-      "desc": "Les capsules du Coffre, les journaux et les lettres de vos enfants sont chiffrés avec AES-256 dans votre navigateur avant l'envoi, et seuls les administrateurs de la famille peuvent les ouvrir. Ce qui parvient à nos serveurs est du texte chiffré.",
+      "desc": "Les capsules du coffre, les journaux et les lettres de vos enfants sont chiffrés en AES-256 dans votre navigateur avant d'être envoyés, et dans l'application seuls les administrateurs de la famille peuvent les ouvrir. La clé de la famille est conservée dans notre base de données, pour que vos appareils puissent tout ouvrir sans que personne ne gère de clés : Kaydo est privé, mais pas chiffré de bout en bout.",
       "bullets": [
         "AES-256-GCM, chiffré sur votre appareil",
         "Lisible uniquement par les administrateurs de la famille — les spectateurs voient le fil",
@@ -220,7 +220,7 @@
       },
       {
         "title": "Chiffré sur votre appareil",
-        "desc": "Vos photos, vidéos, lettres et originaux du Coffre sont chiffrés avec AES-256 dans votre navigateur avant l'envoi — nos serveurs stockent du texte chiffré, pas vos images."
+        "desc": "Vos photos, vidéos, lettres et originaux du coffre sont chiffrés en AES-256 dans votre navigateur avant d'être envoyés ; les fichiers stockés sont chiffrés. La clé est conservée avec votre famille dans notre base de données : cela protège vos souvenirs si des fichiers fuient, mais ce n'est pas un chiffrement de bout en bout. Qui exploite la base de données de Kaydo pourrait techniquement les lire."
       },
       {
         "title": "Sans publicité, pour toujours",
@@ -259,7 +259,7 @@
       },
       {
         "q": "Mes photos sont-elles chiffrées ?",
-        "a": "Oui. Photos, vidéos, lettres et capsules du Coffre sont chiffrées avec AES-256 dans votre navigateur avant l'envoi — nos serveurs stockent du texte chiffré. La seule exception est un livre commandé en impression : un imprimeur ne peut imprimer que ce qu'il peut lire, donc Kaydo vous prévient avant de créer le fichier d'impression, le réserve aux administrateurs de votre famille et le supprime au bout de 30 jours."
+        "a": "Oui. Les photos, vidéos, lettres et capsules du coffre sont chiffrées en AES-256 dans votre navigateur avant d'être envoyées. La clé de la famille est conservée dans notre base de données pour que chaque appareil de la famille puisse les ouvrir ; Kaydo n'est donc pas chiffré de bout en bout : qui exploite sa base de données pourrait techniquement les déchiffrer. Ne sont pas chiffrés : les dates, le nom de la famille et la date de naissance d'un enfant ; la photo et la mise en page de votre page de connexion, visibles par toute personne ayant le lien de votre famille ; et le fichier d'impression d'un livre ou d'une affiche que vous commandez, car un imprimeur ne peut imprimer que ce qu'il peut lire. Kaydo vous prévient avant de créer ce fichier, le réserve aux administrateurs de votre famille et le supprime après 30 jours."
       },
       {
         "q": "Kaydo est-il un réseau social comme Facebook ?",
@@ -278,7 +278,7 @@
   "trust": {
     "title": "Une confidentialité vérifiable",
     "badges": {
-      "gdpr": "Conforme au RGPD",
+      "encrypted": "Chiffré avant l'envoi",
       "openSource": "100 % open source (MIT)",
       "audit": "Vérifiable sur GitHub",
       "noTracking": "Aucun suivi publicitaire"

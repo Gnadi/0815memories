@@ -32,7 +32,7 @@
   },
   "loginImage": {
     "label": "Login Page Image",
-    "description": "Upload a family photo to replace the default illustration on your login page. Visitors will see it when they open your family link.",
+    "description": "Upload a family photo to replace the default illustration on your login page. Anyone who opens your family link sees it, without signing in, so it is stored unencrypted. Choose a picture you would show a stranger.",
     "updated": "Login image updated!",
     "removed": "Login image removed.",
     "saveFailed": "Failed to save image"

@@ -43,12 +43,16 @@ describe('LandingPage renders in both languages', () => {
     expect(screen.getByText('Frequently asked questions')).toBeInTheDocument()
     expect(screen.getByText('Do grandparents need an account?')).toBeInTheDocument()
     expect(screen.getByText('Why not just use a WhatsApp group?')).toBeInTheDocument()
-    expect(screen.getByText('GDPR-compliant')).toBeInTheDocument()
+    // The badge used to say "GDPR-compliant", which nothing on the page backed.
+    expect(screen.queryByText('GDPR-compliant')).toBeNull()
+    expect(screen.getByText('Encrypted before upload')).toBeInTheDocument()
+    // The family key is kept in Firestore; the page must not imply otherwise.
+    expect(document.body.textContent).toMatch(/not end-to-end encrypted/)
     expect(screen.getAllByText(/AES-256/).length).toBeGreaterThan(0)
     expect(document.body.textContent).not.toMatch(/invite-only|military-grade|zero-knowledge|data breaches/i)
   })
 
-  it('renders German with demo CTAs, two-zone, app, FAQ and DSGVO badge', async () => {
+  it('renders German with demo CTAs, two-zone, app, FAQ and trust badges', async () => {
     await i18n.changeLanguage('de')
     renderLanding()
     expect(screen.getAllByText('Demo-Familie ansehen').length).toBe(2)
@@ -57,7 +61,9 @@ describe('LandingPage renders in both languages', () => {
     expect(screen.getByText('Häufige Fragen')).toBeInTheDocument()
     expect(screen.getByText('Brauchen Oma und Opa ein Konto?')).toBeInTheDocument()
     expect(screen.getByText('Warum nicht einfach eine WhatsApp-Gruppe?')).toBeInTheDocument()
-    expect(screen.getByText('DSGVO-konform')).toBeInTheDocument()
+    expect(screen.queryByText('DSGVO-konform')).toBeNull()
+    expect(screen.getByText('Vor dem Upload verschlüsselt')).toBeInTheDocument()
+    expect(document.body.textContent).toMatch(/nicht Ende-zu-Ende-verschlüsselt/)
     expect(screen.getAllByText(/AES-256/).length).toBeGreaterThan(0)
     expect(document.body.textContent).not.toMatch(/nur auf Einladung|Zero-Knowledge|Datenlecks/i)
   })

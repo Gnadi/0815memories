@@ -29,8 +29,8 @@ changes to sign-in, routing or the seed.
 - **Family content is encrypted client-side** with `src/utils/encryption.js`
   and `src/utils/encryptedUpload.js`. Never store new family content in
   plaintext, never log decrypted content or keys. The one deliberate
-  exception is the print file of a book ordered from Peecho (a print shop
-  must read it): Firebase Storage under `printFiles/`, kept to admins and
+  exception is the print file of a book or poster ordered from Peecho (a
+  print shop must read it): Firebase Storage under `printFiles/`, kept to admins and
   write-once by `storage.rules`, deleted after 30 days, and announced in the
   order dialog before it is made.
 - **Firestore is read and written in `src/services/`**, one module per area,

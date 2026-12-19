@@ -46,7 +46,7 @@
     "desc": "The stars, planets and moon above the birthplace at the moment of birth, as a poster. Complete the day the child arrives: no album to fill, no year of photos to collect.",
     "bullets": [
       "Free to make and download, no account needed",
-      "Computed in your browser: the birth details are not sent anywhere",
+      "Computed in your browser: the birth details stay on your device unless you order a print",
       "Order it as a wall print through Peecho with a free Kaydo account"
     ],
     "button": "Make a birth sky"
@@ -118,7 +118,7 @@
         "Drag-and-drop canvas with photos, stickers & text",
         "Polaroid-style photo frames with rotation & resize",
         "Export finished scrapbooks to PDF",
-        "Order a printed book through Peecho — the one file we don't encrypt, and we tell you first"
+        "Order a printed book through Peecho — its print file is not encrypted, and we tell you first"
       ],
       "button": "Open Scrapbooks"
     },
@@ -200,7 +200,7 @@
     "vaultZone": {
       "badge": "Vault-grade privacy",
       "title": "Vault & Letters",
-      "desc": "Vault capsules, your children's journals and letters are encrypted with AES-256 in your browser before they're uploaded, and only the family's admins can open them. What reaches our servers is ciphertext.",
+      "desc": "Vault capsules, your children's journals and letters are encrypted with AES-256 in your browser before they're uploaded, and in the app only the family's admins can open them. The family's key is kept in our database, so that your devices can open everything without anyone managing keys: Kaydo is private, but not end-to-end encrypted.",
       "bullets": [
         "AES-256-GCM, encrypted on your device",
         "Readable by the family's admins only — viewers see the feed",
@@ -220,7 +220,7 @@
       },
       {
         "title": "Encrypted on Your Device",
-        "desc": "Your photos, videos, letters and Vault originals are encrypted with AES-256 in your browser before they're uploaded — our servers store ciphertext, not your pictures."
+        "desc": "Your photos, videos, letters and Vault originals are encrypted with AES-256 in your browser before they're uploaded, so the stored files are ciphertext. The key is kept with your family in our database, which protects your memories if files leak, but is not end-to-end encryption: whoever runs Kaydo's database could technically read them."
       },
       {
         "title": "Ad-Free Forever",
@@ -259,7 +259,7 @@
       },
       {
         "q": "Are my photos encrypted?",
-        "a": "Yes. Photos, videos, letters and Vault capsules are encrypted with AES-256 in your browser before they're uploaded — our servers store ciphertext. The one exception is a book you order printed: a print shop can only print what it can read, so Kaydo tells you before it makes the print file, keeps it to your family's admins and deletes it after 30 days."
+        "a": "Yes. Photos, videos, letters and Vault capsules are encrypted with AES-256 in your browser before they're uploaded. The family's key is kept in our database so every family device can open them, so Kaydo is not end-to-end encrypted: whoever runs its database could technically decrypt them. Not encrypted are dates, the family's name and a child's date of birth; the photo and design of your login page, which anyone with your family's link can see; and the print file of a book or poster you order, because a print shop can only print what it can read. Kaydo tells you before it makes a print file, keeps it to your family's admins and deletes it after 30 days."
       },
       {
         "q": "Is Kaydo a social network like Facebook?",
@@ -278,7 +278,7 @@
   "trust": {
     "title": "Privacy you can verify",
     "badges": {
-      "gdpr": "GDPR-compliant",
+      "encrypted": "Encrypted before upload",
       "openSource": "100% Open Source (MIT)",
       "audit": "Auditable on GitHub",
       "noTracking": "No ad tracking"

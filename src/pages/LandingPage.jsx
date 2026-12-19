@@ -907,7 +907,7 @@ export default function LandingPage({ lng }) {
           </p>
           <div className="flex flex-wrap justify-center gap-3">
             {[
-              { icon: <Shield className="w-4 h-4 text-kaydo" aria-hidden="true" />, label: t('trust.badges.gdpr') },
+              { icon: <Shield className="w-4 h-4 text-kaydo" aria-hidden="true" />, label: t('trust.badges.encrypted') },
               { icon: <OctocatIcon className="w-4 h-4 text-bark" />, label: t('trust.badges.openSource') },
               { icon: <Ban className="w-4 h-4 text-red-500" aria-hidden="true" />, label: t('trust.badges.noTracking') },
             ].map(({ icon, label }) => (
