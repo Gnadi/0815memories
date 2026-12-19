@@ -13,13 +13,14 @@ vi.mock('../context/AuthContext', () => ({
 }))
 
 const mockAddCollage = vi.fn().mockResolvedValue('collage-1')
+const mockDeleteCollage = vi.fn().mockResolvedValue()
 let mockCollages = []
 vi.mock('../hooks/useCollages', () => ({
   useCollages: () => ({
     collages: mockCollages,
     loading: false,
     addCollage: mockAddCollage,
-    deleteCollage: vi.fn(),
+    deleteCollage: mockDeleteCollage,
   }),
 }))
 
@@ -127,5 +128,23 @@ describe('CollagesPage', () => {
     mockCollages = [{ id: 'c1', title: 'Empty', doc: makeCollageDoc(getTemplate('mint-four')) }]
     render(<CollagesPage />)
     expect(screen.queryByRole('button', { name: 'Create memory' })).not.toBeInTheDocument()
+  })
+
+  // On a phone the delete button sits on the card's corner, so a tap meant to
+  // open the collage can land on it: deleting has to ask first, as the editor does.
+  it('asks before deleting a collage from the list', async () => {
+    const user = userEvent.setup()
+    mockCollages = [{ id: 'c1', title: 'Summer wall', doc: makeCollageDoc(getTemplate('mint-four')) }]
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    render(<CollagesPage />)
+
+    await user.click(screen.getByRole('button', { name: 'Delete' }))
+    expect(confirm).toHaveBeenCalledTimes(1)
+    expect(mockDeleteCollage).not.toHaveBeenCalled()
+
+    confirm.mockReturnValue(true)
+    await user.click(screen.getByRole('button', { name: 'Delete' }))
+    expect(mockDeleteCollage).toHaveBeenCalledWith('c1')
+    confirm.mockRestore()
   })
 })
