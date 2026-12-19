@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from 'react'
+import { useReloadGuard } from './useReloadGuard'
 import { useTranslation } from 'react-i18next'
 import { encryptAndUpload, encryptAndUploadWithThumb } from '../utils/encryptedUpload'
 import {
@@ -215,6 +216,8 @@ export function useMediaUploader(encryptionKey, {
     () => images.some((img) => img.uploading) || videos.some((v) => v.uploading),
     [images, videos]
   )
+  // An upload under way is lost to a reload.
+  useReloadGuard(hasUploading)
 
   return {
     images,

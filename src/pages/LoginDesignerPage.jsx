@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { useReloadGuard } from '../hooks/useReloadGuard'
 import { getFamily, updateFamily } from '../services/family'
 import { db } from '../config/firebase'
 import { useAuth } from '../context/AuthContext'
@@ -30,6 +31,8 @@ const MODES = ['classic', 'theme', 'custom']
 export default function LoginDesignerPage() {
   const { isAdmin, familyId } = useAuth()
   const navigate = useNavigate()
+  // A design being edited is lost to a reload.
+  useReloadGuard()
   // Opened from the first steps of a new family (WelcomePage), it leads back
   // there, to the step after the login page.
   const [searchParams] = useSearchParams()

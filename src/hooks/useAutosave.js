@@ -1,4 +1,5 @@
 import { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react'
+import { useReloadGuard } from './useReloadGuard'
 
 export const AUTOSAVE_DELAY_MS = 2000
 
@@ -33,6 +34,8 @@ export const AUTOSAVE_DELAY_MS = 2000
  */
 export function useAutosave({ doc, title, isDirty, write, onSaved, onError, delay = AUTOSAVE_DELAY_MS }) {
   const [saveStatus, setSaveStatus] = useState('idle')
+  // A change not yet written, or on its way, is lost to a reload.
+  useReloadGuard(isDirty || saveStatus === 'saving')
   const timerRef = useRef(null)
   const queueRef = useRef(Promise.resolve(true))
   const latestRef = useRef(null)

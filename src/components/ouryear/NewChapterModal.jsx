@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useReloadGuard } from '../../hooks/useReloadGuard'
 import { X, Loader2 } from 'lucide-react'
 import { defaultQuizQuestions, emptyKeepsakes, suggestChapterPeriod, suggestChapterTitle } from '../../utils/ourYear'
 
@@ -22,6 +23,9 @@ const fromInputValue = (value) => {
  */
 export default function NewChapterModal({ ritual, chapters, onClose, onCreate }) {
   const { t } = useTranslation('ourYear')
+
+  // What is filled in here is lost to a reload.
+  useReloadGuard()
 
   const [suggestion] = useState(() => suggestChapterPeriod(ritual, chapters))
   const [title, setTitle] = useState(() => {

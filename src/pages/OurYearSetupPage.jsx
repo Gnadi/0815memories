@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import { useReloadGuard } from '../hooks/useReloadGuard'
 import { Check, Copy, Loader2, UserPlus, X } from 'lucide-react'
 import { db } from '../config/firebase'
 import { useAuth } from '../context/AuthContext'
@@ -27,6 +28,8 @@ export default function OurYearSetupPage() {
   const { isAdmin, familyId, user, encryptionKey } = useAuth()
   const navigate = useNavigate()
   const uid = user?.uid ?? null
+  // The ritual being set up is lost to a reload.
+  useReloadGuard()
   const { ritual, loading, createRitual, updateRitual } = useOurYearRitual(familyId, uid, encryptionKey)
 
   const [admins, setAdmins] = useState([])

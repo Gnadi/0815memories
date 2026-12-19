@@ -18,6 +18,7 @@ import VoiceMemoRecorder from './VoiceMemoRecorder'
 import RichTextToolbar from './richTextEditor/RichTextToolbar'
 import { DictationStatus } from '../DictationField'
 import useDictation from '../../hooks/useDictation'
+import { useReloadGuard } from '../../hooks/useReloadGuard'
 import { mediaExtensions } from './richTextEditor/mediaNodes'
 import { newUploadId, patchByUploadId, removeByUploadId } from './richTextEditor/nodeUtils'
 import { setPreview, clearPreview, clearAllPreviews } from './richTextEditor/previewStore'
@@ -52,6 +53,8 @@ export default function RichTextEditor({
   // Moment/Memory forms explain the same failure the same way.
   const { t: tCommon } = useTranslation('common')
   const { encryptionKey } = useAuth()
+  // What is written here, and any upload into it, is lost to a reload.
+  useReloadGuard()
 
   const [showRecorder, setShowRecorder] = useState(false)
   const [error, setError] = useState('')

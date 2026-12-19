@@ -52,7 +52,10 @@ export const createRoot = ViteReactSSG(
       // Firebase is not part of the startup bundle (context/AuthContext.jsx);
       // where it will be needed, fetch it now rather than when React asks.
       preloadAuthProvider()
-      import('virtual:pwa-register').then(({ registerSW }) => registerSW({ immediate: true }))
+      // A new worker used to reload the page the moment it took over, losing
+      // whatever was being written; utils/reloadGuard.js waits for that.
+      Promise.all([import('virtual:pwa-register'), import('./utils/reloadGuard')])
+        .then(([{ registerSW }, { requestReload }]) => registerSW({ immediate: true, onNeedReload: requestReload }))
     }
   },
 )

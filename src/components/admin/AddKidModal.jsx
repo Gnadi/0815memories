@@ -1,5 +1,6 @@
 import { useState, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useReloadGuard } from '../../hooks/useReloadGuard'
 import { X, User } from 'lucide-react'
 import { Timestamp } from '../../config/firestore'
 import { useAuth } from '../../context/AuthContext'
@@ -10,6 +11,8 @@ import { devError } from '../../utils/devLog'
 export default function AddKidModal({ kid, onClose, onSave }) {
   const { t } = useTranslation('journal')
   const { encryptionKey } = useAuth()
+  // What is filled in here is lost to a reload.
+  useReloadGuard()
   const [form, setForm] = useState({
     name: kid?.name || '',
     birthdate: kid?.birthdate
