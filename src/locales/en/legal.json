@@ -86,13 +86,13 @@
     "seoTitle": "Privacy Policy — Kaydo",
     "seoDescription": "How Kaydo collects, uses, and protects your family's personal data.",
     "title": "Privacy Policy",
-    "effective": "Effective date: June 28, 2026",
+    "effective": "Effective date: December 19, 2026",
     "intro": "Your family's memories are deeply personal, and protecting them is at the heart of what we do. This Privacy Policy explains what data we collect, why we collect it, and the rights you have over it.",
     "sections": [
       {
         "heading": "1. Who is responsible",
         "paragraphs": [
-          "The controller responsible for processing your personal data is the operator of Kaydo. You can reach us using the contact details listed on our Contact page."
+          "The controller responsible for processing your personal data is the operator of Kaydo. For privacy questions, write to privacy@kaydo.app; all contact details are on our Contact page."
         ]
       },
       {
@@ -100,7 +100,10 @@
         "paragraphs": [
           "Account data: your name, email address, and the credentials you use to sign in.",
           "Content you create: photos, videos, audio recordings, journals, recipes, and other memories you choose to upload, along with information you add such as captions, dates, and the family members you share with.",
-          "Technical data: information your device sends automatically, such as device type, browser, and basic log data needed to operate and secure the Service.",
+          "Data about children: when you add a child, we store their name and date of birth, if you wish their time and place of birth, a profile photo, and the journal entries, letters, photos, videos and voice memos you write for them. See section 10.",
+          "Family address and login page: your family's name, its address (for example name.kaydo.app), and the photo and design of your login page.",
+          "Technical data: information your device sends automatically, such as device type, browser, and basic log data needed to operate and secure the Service. If you turn on notifications, also an identifier of your device to deliver them.",
+          "Feedback: the rating, category and text when you write to us through the feedback form.",
           "We collect only what we need to provide the Service and do not sell your personal data."
         ]
       },
@@ -123,7 +126,12 @@
         "heading": "5. Sharing and processors",
         "paragraphs": [
           "Your content is private to your family space by default. It is only visible to the people you invite.",
-          "We use carefully selected service providers to host and operate the Service (for example, cloud hosting and media storage). These providers act as our processors, handle data only on our instructions, and are bound by appropriate data-protection agreements.",
+          "We use the following service providers to host and operate the Service. They act as our processors, handle data only on our instructions, and are bound by data-protection agreements.",
+          "Google Firebase (Google): sign-in, database, server functions in the Frankfurt region (europe-west3), storage for print files, and delivery of notifications (Firebase Cloud Messaging).",
+          "Cloudinary: storage of your photos, videos and voice memos, which are encrypted in your browser before upload, and of your login page's photo.",
+          "Vercel: serving the website. On the public pages (home page, feature pages, legal pages) Vercel Web Analytics counts visits and Vercel Speed Insights measures loading times. They receive the page's address without any parameters, along with technical details such as browser, device type and country. Nothing is reported from the signed-in app or from families' addresses.",
+          "Peecho (Netherlands): when you order a printed book or poster, the print shop Peecho receives the print file and the title. You enter your delivery address and payment details with Peecho directly; Peecho's privacy policy applies to them.",
+          "Push services: if you turn on notifications, they are delivered by the push service of your browser or operating system, such as Google's, Apple's or Mozilla's.",
           "Dictation: When you fill in a text field by voice, your browser's speech recognition turns it into text. Depending on the browser (for example Chrome or Safari), the audio is sent to the browser's maker for this; Kaydo itself neither receives nor stores that recording. The resulting text is stored encrypted like any other content. You can leave the feature out at any time and type instead.",
           "We do not share your personal data with advertisers, and we do not use your content to train advertising profiles."
         ]
@@ -131,13 +139,19 @@
       {
         "heading": "6. International transfers",
         "paragraphs": [
-          "Where data is processed outside your country or the European Economic Area, we ensure appropriate safeguards are in place, such as Standard Contractual Clauses or an equivalent legal mechanism."
+          "Google, Cloudinary and Vercel may process data outside the European Economic Area, in particular in the United States. This is based on the EU-US Data Privacy Framework where the provider is certified under it, and otherwise on the European Commission's Standard Contractual Clauses. Your photos, videos, voice memos and texts are encrypted while this happens, with the exceptions listed in section 9."
         ]
       },
       {
         "heading": "7. How long we keep data",
         "paragraphs": [
-          "We keep your account and content for as long as your account is active. When you delete content or your account, we remove or anonymize it within a reasonable period, except where we must retain certain records to meet legal obligations."
+          "We keep your account and content for as long as your account is active. These periods apply to particular data:",
+          "Deleting the family: after the request there are 14 days in which the deletion can be withdrawn. After that, the family's data is deleted.",
+          "Media files of deleted content stay stored, encrypted, until a clean-up removes them, at the earliest 30 days after deletion.",
+          "Print files of ordered books and posters: 30 days.",
+          "Feedback: 12 months.",
+          "Devices on which viewers signed in with the family password: up to 180 days.",
+          "Where the law requires us to keep certain records, we keep them for the period it prescribes."
         ]
       },
       {
@@ -151,13 +165,18 @@
       {
         "heading": "9. Security",
         "paragraphs": [
-          "We use technical and organizational measures designed to protect your data, including encryption in transit and access controls. While no system can be perfectly secure, we continuously work to safeguard your information."
+          "We use technical and organizational measures designed to protect your data, including encryption in transit and access controls.",
+          "Photos, videos, voice memos and the text of your content are encrypted with AES-256 in your browser before they are uploaded. We keep your family's key in our database, so that every device of the family can open the content. This is not end-to-end encryption: whoever operates the database could technically decrypt the content.",
+          "Not encrypted are: the family's name and address, dates, a child's date of birth, the admins' email addresses, the photo and design of the login page (visible to anyone with the family's link), feedback, and the print file of an ordered book or poster. Content from before it was encrypted is encrypted as soon as an admin opens the app.",
+          "Someone who leaves or is removed from a family loses access to the app. Media files whose addresses and key a former member already had can still be fetched and decrypted by them, because the key is not changed.",
+          "While no system can be perfectly secure, we continuously work to safeguard your information."
         ]
       },
       {
         "heading": "10. Children",
         "paragraphs": [
-          "Kaydo is designed for families and may include content about children, but accounts must be created and managed by an adult. We do not knowingly allow children to create their own accounts without a parent or guardian."
+          "Kaydo is designed for families and includes content about children, but accounts must be created and managed by an adult. We do not knowingly allow children to create their own accounts without a parent or guardian.",
+          "About a child you add, we store their name, date of birth, if you wish their time and place of birth, a profile photo, and the entries, letters and media of their journal. The date of birth is not encrypted; everything else is. Only the family's admins see the journal and letters. When you delete a child, their journal entries are deleted with them."
         ]
       },
       {
