@@ -445,8 +445,11 @@ export const purgeUnusedMedia = onSchedule(
     } else {
       // Before the clean-up, so a file it deletes gives back its real size
       // rather than its estimate.
+      // The sizes get up to four of the nine minutes, the clean-up the rest;
+      // what is left over is read the next night.
       const sizes = await syncMediaSizes({
         db: getFirestore(),
+        deadline: Date.now() + 4 * 60 * 1000,
         lookup: cloudinarySizer({
           fetch,
           cloudName,

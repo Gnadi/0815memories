@@ -7,7 +7,7 @@
  * must keep its estimate, and a refused lookup must change nothing.
  */
 import { describe, it, expect, vi } from 'vitest'
-import { cloudinarySizer, syncMediaSizes } from '../../functions/mediaSizes.js'
+import { ABSENT_AFTER_MS, SIZE_PAGE, cloudinarySizer, syncMediaSizes } from '../../functions/mediaSizes.js'
 import { MEDIA_ASSETS, MEDIA_USAGE } from '../../functions/mediaSigning.js'
 import { fakeAdminFirestore } from './fakeAdminFirestore.js'
 
@@ -33,7 +33,7 @@ describe('syncMediaSizes', () => {
 
     const stats = await syncMediaSizes({ db, lookup })
 
-    expect(stats).toEqual({ unsized: 3, recorded: 2, missing: 1, failed: 0 })
+    expect(stats).toEqual({ unsized: 3, recorded: 2, missing: 1, absent: 0, failed: 0, more: false })
     expect(lookup).toHaveBeenCalledWith('raw', [pid('a'), pid('b'), pid('c')])
     expect(assetOf(db, 'a').bytes).toBe(40)
     // Not on Cloudinary (yet): it keeps its estimate.
@@ -72,6 +72,67 @@ describe('syncMediaSizes', () => {
     const lookup = vi.fn(async () => new Map())
     expect((await syncMediaSizes({ db, lookup })).unsized).toBe(0)
     expect(lookup).not.toHaveBeenCalled()
+  })
+})
+
+describe('syncMediaSizes over a backlog', () => {
+  // One page a night and no more let the backlog of all families grow
+  // without end once more than a page of files was uploaded a day.
+  it('reads page after page until every entry is sized', async () => {
+    const total = SIZE_PAGE * 2 + 5
+    const ids = Array.from({ length: total }, (_, i) => String(i).padStart(32, '0'))
+    const db = fakeAdminFirestore(Object.fromEntries([
+      ...ids.map((id) => [`${MEDIA_ASSETS}/${id}`, {
+        familyId: 'fam-1', publicId: `kaydo/fam-1/${id}`, resourceType: 'raw', state: 'attached', bytes: null,
+      }]),
+      [`${MEDIA_USAGE}/fam-1`, { bytes: 0, files: 0, unsized: total }],
+    ]))
+    const lookup = async (_type, publicIds) => new Map(publicIds.map((id) => [id, 1]))
+
+    const stats = await syncMediaSizes({ db, lookup })
+
+    expect(stats).toMatchObject({ unsized: total, recorded: total, more: false })
+    expect(usageOf(db)).toEqual({ bytes: total, files: total, unsized: 0 })
+  })
+
+  it('stops at its deadline and says there is more', async () => {
+    const db = setup([entry('a')])
+    const lookup = vi.fn(async () => new Map())
+    const stats = await syncMediaSizes({ db, lookup, now: () => 2000, deadline: 1000 })
+    expect(stats.more).toBe(true)
+    expect(lookup).not.toHaveBeenCalled()
+  })
+})
+
+describe('syncMediaSizes and uploads that never happened', () => {
+  const NOW = Date.UTC(2026, 11, 19)
+  const old = new Date(NOW - ABSENT_AFTER_MS - 1)
+  const recent = new Date(NOW - 60_000)
+
+  // In a dry run of the clean-up such an entry used to keep the most a file
+  // can weigh against its family's space for good.
+  it('records a file missing after a day as absent, with no size', async () => {
+    const db = setup([entry('a', { createdAt: old })], { bytes: 0, files: 0, unsized: 1 })
+    const stats = await syncMediaSizes({ db, lookup: async () => new Map(), now: () => NOW })
+    expect(stats).toMatchObject({ absent: 1, missing: 0 })
+    expect(assetOf(db, 'a')).toMatchObject({ bytes: 0, absent: true })
+    expect(usageOf(db)).toEqual({ bytes: 0, files: 1, unsized: 0 })
+  })
+
+  it('leaves a recent file missing, its upload may still be running', async () => {
+    const db = setup([entry('a', { createdAt: recent })])
+    const stats = await syncMediaSizes({ db, lookup: async () => new Map(), now: () => NOW })
+    expect(stats).toMatchObject({ absent: 0, missing: 1 })
+    expect(assetOf(db, 'a').bytes).toBe(null)
+  })
+
+  it('counts a file uploaded under another resource type at its real size', async () => {
+    const db = setup([entry('a', { createdAt: old })], { bytes: 0, files: 0, unsized: 1 })
+    const lookup = vi.fn(async (type) => (type === 'image' ? new Map([[pid('a'), 70]]) : new Map()))
+    const stats = await syncMediaSizes({ db, lookup, now: () => NOW })
+    expect(stats).toMatchObject({ recorded: 1, absent: 0 })
+    expect(assetOf(db, 'a').bytes).toBe(70)
+    expect(usageOf(db)).toEqual({ bytes: 70, files: 1, unsized: 0 })
   })
 })
 

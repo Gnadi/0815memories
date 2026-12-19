@@ -1,8 +1,9 @@
 /**
  * Just enough of the Admin SDK's Firestore for the media functions' unit
  * tests: documents by path, get/set/delete, queries with `==`, `<=`,
- * `array-contains` (on dotted field paths too), a limit and select,
- * and transactions that apply their writes only when the callback returns.
+ * `array-contains` (on dotted field paths too), a limit, select and a
+ * startAfter cursor (results in document id order, as Firestore's), and
+ * transactions that apply their writes only when the callback returns.
  * The rules suites run the same functions against the emulator.
  *
  * @param {Record<string, object>} [seed]  documents by path, e.g. { 'families/f': {…} }
@@ -28,15 +29,18 @@ export function fakeAdminFirestore(seed = {}) {
     if (op === '<=') return have != null && have <= comparable(value)
     throw new Error(`Unsupported operator ${op}`)
   }
-  const query = (name, filters = [], max = Infinity) => ({
-    where: (field, op, value) => query(name, [...filters, [field, op, value]], max),
-    limit: (n) => query(name, filters, n),
+  const query = (name, filters = [], max = Infinity, after = null) => ({
+    where: (field, op, value) => query(name, [...filters, [field, op, value]], max, after),
+    limit: (n) => query(name, filters, n, after),
     // Every field comes back anyway; the real one only trims the transfer.
-    select: () => query(name, filters, max),
+    select: () => query(name, filters, max, after),
+    startAfter: (snap) => query(name, filters, max, snap.id),
     get: async () => ({
       docs: [...docs]
         .filter(([path]) => path.startsWith(`${name}/`) && !path.slice(name.length + 1).includes('/'))
         .filter(([, data]) => filters.every((f) => matches(data, f)))
+        .filter(([path]) => after == null || path.slice(name.length + 1) > after)
+        .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
         .slice(0, max)
         .map(([path]) => ({ id: path.slice(name.length + 1), ref: ref(path), ...snapshot(path) })),
     }),
