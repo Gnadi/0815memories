@@ -157,7 +157,7 @@ family.
 | `printReservations` | leave to upload a print file, one per `printId`, counted per family for the quota | `reservePrintUpload` function only |
 
 Composite indexes are in `firestore.indexes.json`. Both files are deployed
-from CI on merge (`.github/workflows/firebase-firestore.yml`).
+from CI on every push to `main` (`.github/workflows/firebase-firestore.yml`).
 
 ## Cloud Functions (`functions/`)
 

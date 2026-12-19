@@ -316,8 +316,10 @@ in the meantime.
 ## Firestore rules & indexes
 
 `firestore.rules` and `firestore.indexes.json` are deployed by GitHub Actions
-(`.github/workflows/firebase-firestore.yml`) as soon as a change to either one
-lands on `main` — i.e. on merge. The rules tests run on every pull request,
+(`.github/workflows/firebase-firestore.yml`) on every push to `main`, whether
+or not the push changed them, so a cancelled or failed run is made good by
+the next one. `storage.rules` are deployed by the same run once the
+repository variable `DEPLOY_STORAGE_RULES` is `true` (see Printed books). The rules tests run on every pull request,
 not only on those that touch the rules: they also check that the queries the
 client makes are still allowed, and those queries live all over `src/`.
 
@@ -433,8 +435,14 @@ in your Peecho account.
 Print files are deleted after 30 days by `purgePrintFiles`
 (`PRINT_FILE_RETENTION_DAYS` in `functions/printFiles.js` and
 `src/utils/printBook.js`); the order dialog shows the family that number.
-`storage.rules` is not deployed by the Firestore workflow. Its tests run with
-the others in `npm run test:rules`, which also starts the Storage emulator.
+Once Storage is turned on, set the repository variable `DEPLOY_STORAGE_RULES`
+to `true` (Settings → Secrets and variables → Actions → Variables), and the
+Firestore workflow deploys `storage.rules` with the Firestore rules on every
+push to `main`. The service account's Firebase Rules Admin role covers it;
+if the deploy reports a missing permission on the bucket, also grant it
+Storage Admin (`roles/storage.admin`) on the project. The rules' tests run
+with the others in `npm run test:rules`, which also starts the Storage
+emulator.
 
 ## Dependency audit
 
