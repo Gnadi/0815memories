@@ -522,6 +522,25 @@ service cloud.firestore {
         && (!('contentFormat' in d) || d.contentFormat in ['rich', 'markdown']);
     }
 
+    // An entry's title, mood and volume, encrypted since December 2026 on an
+    // entry marked `textEncrypted` (src/services/journals.js). The titles of
+    // its videos and voice memos sit inside lists, which rules cannot read;
+    // the client encrypts those (src/services/mediaTitles.js).
+    function journalTextOk() {
+      let d = request.resource.data;
+      return d.get('textEncrypted', false) == true
+        && encryptedOk(d, 'title')
+        && encryptedOk(d, 'emotion')
+        && encryptedOk(d, 'volume');
+    }
+
+    // An entry from before, until an admin's browser encrypts it
+    // (src/services/legacyTextEncryption.js). Once marked, never unmarked.
+    function journalStillInClear() {
+      return resource.data.get('textEncrypted', false) != true
+        && request.resource.data.get('textEncrypted', false) != true;
+    }
+
     // Journals — admin only (private letters to children)
     match /journals/{journalId} {
       allow read: if request.auth != null
@@ -531,12 +550,14 @@ service cloud.firestore {
                     && request.resource.data.familyId != null
                     && exists(/databases/$(database)/documents/families/$(request.resource.data.familyId))
                     && isFamilyAdmin(request.resource.data.familyId)
-                    && journalContentOk();
+                    && journalContentOk()
+                    && journalTextOk();
       allow update: if request.auth != null
                     && resource.data.familyId != null
                     && isFamilyAdmin(resource.data.familyId)
                     && familyUnchanged()
-                    && journalContentOk();
+                    && journalContentOk()
+                    && (journalTextOk() || journalStillInClear());
       allow delete: if request.auth != null
                     && resource.data.familyId != null
                     && isFamilyAdmin(resource.data.familyId);

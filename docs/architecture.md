@@ -127,6 +127,17 @@ nobody, but still let an unmarked moment be edited as it is, so that an app
 loaded before the change keeps working. Once every family's moments carry the
 mark, that last allowance can go.
 
+Journal entries followed in December 2026, the same way: their title, mood and
+volume were in clear, and are encrypted on an entry marked `textEncrypted`
+(`src/services/journals.js`). So are the titles of videos and voice memos, in
+memories, moments, journal entries and capsules, which held file names. Those
+sit inside lists, which rules cannot read, so each item carries its own mark,
+`titleEncrypted`, and `src/services/mediaTitles.js` is the one place that sets
+it. The same admin component encrypts the entries and titles from before
+(`src/services/legacyTextEncryption.js`); the media titles of memories and
+moments are found only by reading them all, so a device does that once per
+family. Capsules are left to their next write: a sealed one cannot be read.
+
 ## Data model
 
 Every top-level collection holds documents for all families, each with a

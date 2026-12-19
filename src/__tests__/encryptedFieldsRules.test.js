@@ -38,7 +38,9 @@ const COLLECTIONS = {
   // writes; momentTextRules.test.js covers the moments from before the mark.
   moments: { base: () => ({ familyId: FAMILY, textEncrypted: true }), fields: ['caption', 'location', 'category', 'label'] },
   children: { base: () => ({ familyId: FAMILY }), fields: ['name', 'birthTime', 'birthPlace'] },
-  journals: { base: () => ({ familyId: FAMILY }), fields: ['content', 'contentRich'] },
+  // Marked, as src/services/journals.js marks every entry it writes;
+  // journalRules.test.js covers the entries from before the mark.
+  journals: { base: () => ({ familyId: FAMILY, textEncrypted: true }), fields: ['content', 'contentRich', 'title', 'emotion', 'volume'] },
   recipes: {
     base: () => ({ familyId: FAMILY }),
     fields: ['title', 'description', 'instructions', 'instructionsRich', 'chefNote', 'forkReason', 'author', 'ingredients'],

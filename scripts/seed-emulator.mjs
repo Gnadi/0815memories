@@ -84,7 +84,7 @@ const ENCRYPTED = {
   memories: { text: ['title', 'content', 'quote', 'location', 'authorName', 'category'] },
   moments: { text: ['caption', 'location', 'category', 'label'] },
   children: { text: ['name', 'birthTime', 'birthPlace'] },
-  journals: { text: ['content'] },
+  journals: { text: ['content', 'title', 'emotion', 'volume'] },
   recipes: { text: ['title', 'description', 'instructions', 'instructionsRich', 'chefNote', 'forkReason', 'author'], json: ['ingredients'] },
   scrapbooks: { text: ['title'], json: ['pages'] },
   blackbox: { text: ['title'] },
@@ -324,7 +324,7 @@ async function main() {
       photos: [url('garden.jpg')], date: ts('2024-07-12') },
   ]
   for (const j of journals) {
-    await db.collection('journals').add(await encrypted('journals', { ...j, familyId, createdAt: Timestamp.now() }))
+    await db.collection('journals').add(await encrypted('journals', { ...j, textEncrypted: true, familyId, createdAt: Timestamp.now() }))
   }
 
   // Shared with the viewers, root and forks alike, so a viewer has a recipe to open.

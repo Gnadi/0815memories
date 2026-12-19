@@ -24,6 +24,7 @@ import {
 import { auth, db } from '../config/firebase'
 import { decryptFields, decryptStringArray, encryptFields } from '../utils/encryption'
 import { subscribeDecrypted } from './decrypted'
+import { decryptMediaTitleFields, encryptMediaTitleFields } from './mediaTitles'
 import { mediaRefsForCreate, mediaRefsForUpdate } from './mediaRefs'
 
 const MOMENTS = 'moments'
@@ -41,12 +42,15 @@ export const MOMENT_TEXT_FIELDS = ['caption', 'location', 'category', 'label']
  * migration, which encrypts the text a moment already has.
  */
 export async function encryptMomentText(key, moment) {
+  // The titles of its videos carry their own mark (services/mediaTitles.js),
+  // so they are encrypted whatever else the write holds.
+  const withTitles = await encryptMediaTitleFields(key, moment, ['videos'])
   const present = MOMENT_TEXT_FIELDS.filter((field) => field in moment)
-  if (present.length === 0) return moment
+  if (present.length === 0) return withTitles
   if (present.length < MOMENT_TEXT_FIELDS.length) {
     throw new Error(`A moment's text is written as a whole: ${MOMENT_TEXT_FIELDS.join(', ')}`)
   }
-  const encrypted = await encryptFields(key, moment, MOMENT_TEXT_FIELDS)
+  const encrypted = await encryptFields(key, withTitles, MOMENT_TEXT_FIELDS)
   return { ...encrypted, textEncrypted: true }
 }
 
@@ -55,8 +59,10 @@ export async function encryptMomentText(key, moment) {
  * as it is otherwise. The export reads this; the feed reads decryptMoment.
  */
 export async function decryptMomentText(key, data) {
-  if (!key || data.textEncrypted !== true) return data
-  return decryptFields(key, data, MOMENT_TEXT_FIELDS)
+  if (!key) return data
+  const withTitles = await decryptMediaTitleFields(key, data, ['videos'])
+  if (data.textEncrypted !== true) return withTitles
+  return decryptFields(key, withTitles, MOMENT_TEXT_FIELDS)
 }
 
 /**

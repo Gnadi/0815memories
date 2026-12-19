@@ -19,6 +19,7 @@ import { auth, db } from '../config/firebase'
 import { decryptFields, decryptStringArray, encryptFields } from '../utils/encryption'
 import { isRichDoc, parseRichDoc } from '../utils/richText'
 import { getFamilyDocument, subscribeDecrypted } from './decrypted'
+import { decryptMediaTitleFields, encryptMediaTitleFields } from './mediaTitles'
 import { mediaRefsForCreate, mediaRefsForUpdate } from './mediaRefs'
 import { encryptMomentText } from './moments'
 
@@ -43,6 +44,9 @@ export const MEMORY_TEXT_FIELDS = ['title', 'content', 'quote', 'location', 'aut
  */
 export const MEMORY_WRITE_FIELDS = [...MEMORY_TEXT_FIELDS, 'contentRich']
 
+// The lists whose items carry a title of their own (services/mediaTitles.js).
+const MEDIA_LISTS = ['videos', 'voiceMemos']
+
 /**
  * Feed decryption — text fields only.
  *
@@ -53,7 +57,7 @@ export const MEMORY_WRITE_FIELDS = [...MEMORY_TEXT_FIELDS, 'contentRich']
  */
 export async function decryptMemory(key, data) {
   if (!key) return data
-  const result = await decryptFields(key, data, MEMORY_TEXT_FIELDS)
+  const result = await decryptMediaTitleFields(key, await decryptFields(key, data, MEMORY_TEXT_FIELDS), MEDIA_LISTS)
   // The blur-up previews, which is the one thing here worth paying for on every
   // snapshot: ~700 bytes each, measured at 0.19ms, so fifty of them cost about
   // 10ms and replace fifty spinners with the photos' own colours. They are the
@@ -71,7 +75,7 @@ export async function decryptMemory(key, data) {
  */
 export async function decryptMemoryDoc(key, data) {
   if (!key) return data
-  const result = await decryptFields(key, data, MEMORY_WRITE_FIELDS)
+  const result = await decryptMediaTitleFields(key, await decryptFields(key, data, MEMORY_WRITE_FIELDS), MEDIA_LISTS)
   if (result.contentRich != null) result.contentRich = parseRichDoc(result.contentRich)
   return result
 }
@@ -100,7 +104,7 @@ export async function encryptMemoryData(key, data) {
   if (data?.contentRich != null && typeof data.contentRich !== 'string') {
     throw new Error('contentRich must be a JSON string before encryption')
   }
-  return encryptFields(key, data, MEMORY_WRITE_FIELDS)
+  return encryptMediaTitleFields(key, await encryptFields(key, data, MEMORY_WRITE_FIELDS), MEDIA_LISTS)
 }
 
 /** The family's latest memories, newest first, decrypted for the feed. */
