@@ -218,17 +218,21 @@ describe('useBlackBox fetchContent', () => {
 })
 
 describe('useBlackBox checkIn', () => {
-  it('pushes the deadline out from the existing date', async () => {
+  it('sets the deadline a grace window from today', async () => {
     const { key } = await generateEncryptionKey()
     const { result } = renderHook(() => useBlackBox('fam1', key))
 
-    const future = new Date(Date.now() + 30 * 86_400_000)
+    const soon = new Date(Date.now() + 30 * 86_400_000)
+    const before = addMonths(new Date(), LEGACY_GRACE_MONTHS).getTime()
     await act(async () => {
-      await result.current.checkIn({ id: 'b1', unlockDate: { toDate: () => future } })
+      await result.current.checkIn({ id: 'b1', unlockDate: { toDate: () => soon } })
     })
+    const after = addMonths(new Date(), LEGACY_GRACE_MONTHS).getTime()
 
     const [, update] = updateDoc.mock.calls[0]
-    expect(new Date(update.unlockDate.__ts)).toEqual(addMonths(future, LEGACY_GRACE_MONTHS))
+    const set = new Date(update.unlockDate.__ts).getTime()
+    expect(set).toBeGreaterThanOrEqual(before)
+    expect(set).toBeLessThanOrEqual(after)
   })
 
   it('measures from today when the deadline already slipped past', async () => {
@@ -245,6 +249,19 @@ describe('useBlackBox checkIn', () => {
     expect(new Date(update.unlockDate.__ts).getTime()).toBeGreaterThan(
       addMonths(past, LEGACY_GRACE_MONTHS).getTime(),
     )
+  })
+
+  it('does not stack windows when checking in again', async () => {
+    const { key } = await generateEncryptionKey()
+    const { result } = renderHook(() => useBlackBox('fam1', key))
+
+    // A deadline already a full window out, as right after a check-in.
+    const farOut = addMonths(new Date(Date.now() + 86_400_000), LEGACY_GRACE_MONTHS)
+    await act(async () => {
+      await result.current.checkIn({ id: 'b1', unlockDate: { toDate: () => farOut } })
+    })
+
+    expect(updateDoc).not.toHaveBeenCalled()
   })
 })
 

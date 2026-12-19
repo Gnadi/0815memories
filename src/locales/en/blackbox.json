@@ -82,9 +82,9 @@
     "hideContents": "Hide Contents ↑",
     "loadingContents": "Opening…",
     "contentsUnavailable": "This capsule's contents could not be opened. It may still be sealed.",
-    "checkInExplainer": "This capsule opens on the date above unless you check in before then. Checking in pushes it back.",
+    "checkInExplainer": "This capsule opens on the date above unless you check in before then. Checking in sets it to a year from today.",
     "checkInDue": "Opens in {{days}} day(s) unless you check in.",
-    "checkInAction": "I'm still here — push it back {{months}} months"
+    "checkInAction": "I'm still here — {{months}} months from today"
   },
   "confirmSeal": "Seal this capsule until {{date}}?\n\nThe date can be pushed further out later, but never brought forward — not even by you."
 }

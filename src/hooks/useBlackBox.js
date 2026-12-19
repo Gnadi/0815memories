@@ -51,18 +51,21 @@ export function useBlackBox(familyId, encryptionKey) {
   )
 
   /**
-   * Push a legacy capsule's deadline out by another grace window.
+   * Check in on a legacy capsule: its deadline becomes a grace window from
+   * today, or stays where it is if it already lies further out.
    *
    * This is the whole dead-man's switch: the capsule opens on its own unless
-   * someone keeps moving the date. The rules only permit forward moves, so this
-   * can be offered freely.
+   * someone keeps checking in. The deadline used to be pushed out from itself,
+   * so every check-in stacked another year and a few casual taps put it out of
+   * reach for good: the rules only let it move forward. Measuring from today
+   * keeps the promise of "a year after you last checked in", and checking in
+   * twice changes nothing.
    */
   const checkIn = async (box, months = LEGACY_GRACE_MONTHS) => {
-    const from = box.unlockDate?.toDate ? box.unlockDate.toDate() : new Date()
-    // Measured from today when the deadline has already slipped into the past,
-    // so a late check-in still buys a full window rather than a moment.
-    const base = from > new Date() ? from : new Date()
-    await setUnlockDate(box.id, addMonths(base, months))
+    const current = box.unlockDate?.toDate ? box.unlockDate.toDate() : null
+    const target = addMonths(new Date(), months)
+    if (current && current >= target) return
+    await setUnlockDate(box.id, target)
   }
 
   return {

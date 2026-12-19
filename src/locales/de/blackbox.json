@@ -82,9 +82,9 @@
     "hideContents": "Inhalt verbergen ↑",
     "loadingContents": "Wird geöffnet …",
     "contentsUnavailable": "Der Inhalt dieser Kapsel konnte nicht geöffnet werden. Vielleicht ist sie noch versiegelt.",
-    "checkInExplainer": "Diese Kapsel öffnet sich am oben genannten Datum — es sei denn, du meldest dich vorher. Eine Meldung verschiebt das Datum nach hinten.",
+    "checkInExplainer": "Diese Kapsel öffnet sich am oben genannten Datum — es sei denn, du meldest dich vorher. Eine Meldung setzt das Datum auf ein Jahr ab heute.",
     "checkInDue": "Öffnet sich in {{days}} Tag(en), wenn du dich nicht meldest.",
-    "checkInAction": "Ich bin noch da — um {{months}} Monate verschieben"
+    "checkInAction": "Ich bin noch da — {{months}} Monate ab heute"
   },
   "confirmSeal": "Diese Kapsel bis {{date}} versiegeln?\n\nDas Datum kann später weiter nach hinten verschoben werden, aber niemals nach vorne — auch nicht von dir."
 }
