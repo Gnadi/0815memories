@@ -9,7 +9,10 @@
       "body": "Add a child to start writing their journal.",
       "addFirstChild": "Add Your First Child"
     },
-    "deleteChildConfirm": "Delete {{name}}? This will permanently remove the child and cannot be undone."
+    "deleteChildConfirm": "Delete {{name}}? This will permanently remove the child and cannot be undone.",
+    "deleteChildConfirmWithEntries_one": "Delete {{name}}? This permanently removes the child and their {{count}} journal entry, with all its photos, videos and voice memos. This cannot be undone.",
+    "deleteChildConfirmWithEntries_other": "Delete {{name}}? This permanently removes the child and their {{count}} journal entries, with all their photos, videos and voice memos. This cannot be undone.",
+    "deleteChildFailed": "{{name}} could not be deleted completely. Please try again."
   },
   "card": {
     "born": "Born {{date}}",

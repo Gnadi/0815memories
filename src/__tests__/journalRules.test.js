@@ -10,7 +10,8 @@
 import { describe, it, beforeAll, afterAll, beforeEach } from 'vitest'
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing'
 import {
-  collection, deleteField, doc, getCountFromServer, getDoc, getDocs, limit, orderBy, query, setDoc, Timestamp, updateDoc, where,
+  collection, deleteDoc, deleteField, doc, getCountFromServer, getDoc, getDocs, limit, orderBy, query, setDoc, Timestamp,
+  updateDoc, where, writeBatch,
 } from 'firebase/firestore'
 import { readFileSync } from 'node:fs'
 import { CIPHERTEXT, sealed } from './fakeCiphertext'
@@ -108,5 +109,28 @@ describe.skipIf(!EMULATOR)('journals', () => {
   it('stay with the admins', async () => {
     await assertFails(getDoc(doc(asViewer(), 'journals', 'legacy')))
     await assertFails(setDoc(doc(asViewer(), 'journals', 'v'), entry({ contentFormat: 'markdown' })))
+  })
+
+  // Deleting a child deletes the entries written for them first, in batches
+  // (services/journals.js deleteChildJournals), then the child.
+  it("can be deleted in a batch with the child by an admin, by nobody else", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      const db = context.firestore()
+      await setDoc(doc(db, 'children', 'kid-1'), { familyId: FAMILY, name: CIPHERTEXT })
+      for (let i = 0; i < 40; i++) await setDoc(doc(db, 'journals', `e${i}`), entry())
+    })
+    const ids = (await getDocs(query(collection(asAdmin(), 'journals'),
+      where('familyId', '==', FAMILY), where('childId', '==', 'kid-1')))).docs.map((d) => d.id)
+
+    const viewer = asViewer()
+    const viewerBatch = writeBatch(viewer)
+    for (const id of ids) viewerBatch.delete(doc(viewer, 'journals', id))
+    await assertFails(viewerBatch.commit())
+
+    const admin = asAdmin()
+    const batch = writeBatch(admin)
+    for (const id of ids) batch.delete(doc(admin, 'journals', id))
+    await assertSucceeds(batch.commit())
+    await assertSucceeds(deleteDoc(doc(admin, 'children', 'kid-1')))
   })
 })

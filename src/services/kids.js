@@ -17,6 +17,7 @@ import {
 import { db } from '../config/firebase'
 import { decryptFields, encryptFields } from '../utils/encryption'
 import { subscribeDecrypted } from './decrypted'
+import { deleteChildJournals } from './journals'
 import { mediaRefsForCreate, mediaRefsForUpdate } from './mediaRefs'
 
 const CHILDREN = 'children'
@@ -86,6 +87,8 @@ export async function updateKid(key, id, updates) {
   await updateDoc(doc(db, CHILDREN, id), { ...encrypted, ...mediaRefsForUpdate(plain) })
 }
 
-export async function deleteKid(id) {
+/** A child and every journal entry written for them; the child goes last. */
+export async function deleteKid(familyId, id) {
+  await deleteChildJournals(familyId, id)
   await deleteDoc(doc(db, CHILDREN, id))
 }

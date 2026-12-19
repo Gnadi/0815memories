@@ -15,6 +15,7 @@ import {
   serverTimestamp,
   updateDoc,
   where,
+  writeBatch,
 } from '../config/firestore'
 import { db } from '../config/firebase'
 import { decryptFields, encryptFields } from '../utils/encryption'
@@ -64,6 +65,35 @@ const childEntries = (familyId, childId) =>
     where('childId', '==', childId),
     orderBy('date', 'desc'),
   )
+
+// Firestore takes at most 500 writes in one batch.
+const DELETE_BATCH = 400
+
+/**
+ * Delete every entry written for a child, as part of deleting the child.
+ *
+ * Deleting a child used to delete only the child's document. The entries,
+ * with their letters, photos, videos and voice memos, stayed on the server
+ * where no screen reaches them, and their media stayed referenced, so the
+ * clean-up never removed those files either. The entries go in batches; if
+ * one fails, the child is still there and deleting it again finishes the job.
+ *
+ * @returns {Promise<number>} how many entries were deleted
+ */
+export async function deleteChildJournals(familyId, childId) {
+  const snapshot = await getDocs(query(
+    collection(db, JOURNALS),
+    where('familyId', '==', familyId),
+    where('childId', '==', childId),
+  ))
+  const refs = snapshot.docs.map((d) => d.ref)
+  for (let i = 0; i < refs.length; i += DELETE_BATCH) {
+    const batch = writeBatch(db)
+    for (const ref of refs.slice(i, i + DELETE_BATCH)) batch.delete(ref)
+    await batch.commit()
+  }
+  return refs.length
+}
 
 /** One child's entries. */
 export function subscribeJournals(familyId, childId, key, onData, onError) {

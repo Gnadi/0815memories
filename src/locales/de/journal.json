@@ -9,7 +9,10 @@
       "body": "Füge ein Kind hinzu, um mit seinem Tagebuch zu beginnen.",
       "addFirstChild": "Dein erstes Kind hinzufügen"
     },
-    "deleteChildConfirm": "{{name}} löschen? Damit wird das Kind dauerhaft entfernt und kann nicht wiederhergestellt werden."
+    "deleteChildConfirm": "{{name}} löschen? Damit wird das Kind dauerhaft entfernt und kann nicht wiederhergestellt werden.",
+    "deleteChildConfirmWithEntries_one": "{{name}} löschen? Damit werden das Kind und sein {{count}} Tagebucheintrag mit allen Fotos, Videos und Sprachnachrichten dauerhaft entfernt. Das kann nicht rückgängig gemacht werden.",
+    "deleteChildConfirmWithEntries_other": "{{name}} löschen? Damit werden das Kind und seine {{count}} Tagebucheinträge mit allen Fotos, Videos und Sprachnachrichten dauerhaft entfernt. Das kann nicht rückgängig gemacht werden.",
+    "deleteChildFailed": "{{name}} konnte nicht vollständig gelöscht werden. Bitte versuche es noch einmal."
   },
   "card": {
     "born": "Geboren am {{date}}",

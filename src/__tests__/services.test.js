@@ -21,7 +21,7 @@ import { getFamilyDocument, subscribeDecrypted, subscribeDecryptedDocument } fro
 import { addRecipe, getRecipe, getRecipeLineage, setRecipeViewerVisible, subscribeRecipes, updateRecipe } from '../services/recipes'
 import { addScrapbook, getScrapbook, subscribeScrapbooks } from '../services/scrapbooks'
 import { addMemory, getMemory } from '../services/memories'
-import { addKid, subscribeKids, updateKid } from '../services/kids'
+import { addKid, deleteKid, subscribeKids, updateKid } from '../services/kids'
 import { addJournal, getJournal, getJournalSummary, subscribeJournals, updateJournal } from '../services/journals'
 import { Timestamp } from '../config/firestore'
 import { findAdminFamilies, isSlugAvailable, resolveFamilyBySlug } from '../services/family'
@@ -335,6 +335,25 @@ describe('kids and journals', () => {
     expect(raw).not.toHaveProperty('birthTime')
     expect(raw).not.toHaveProperty('birthPlace')
     expect(raw.skyStyle).toBe('kaydo')
+  })
+
+  it('kids: deleting a child deletes the entries written for them, and no others', async () => {
+    const date = Timestamp.fromDate(new Date('2024-10-18'))
+    await addKid(FAMILY, key, { name: 'Emma' })
+    const [{ id: kidId }] = await stored('children')
+    await addJournal(FAMILY, kidId, key, { content: 'First tooth', date })
+    await addJournal(FAMILY, kidId, key, { content: 'First word', date })
+    await addJournal(FAMILY, 'kid-b', key, { content: 'Other child', date })
+    await addJournal('other-family', kidId, key, { content: 'Not ours', date })
+
+    await deleteKid(FAMILY, kidId)
+
+    expect(await stored('children')).toEqual([])
+    const left = await stored('journals')
+    expect(left.map((d) => [d.familyId, d.childId])).toEqual([
+      [FAMILY, 'kid-b'],
+      ['other-family', kidId],
+    ])
   })
 
   it("journals: one child's entries, their content encrypted", async () => {
