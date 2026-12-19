@@ -8,6 +8,7 @@ import EncryptedPhotoFrame from '../media/EncryptedPhotoFrame'
 import { thumbAt, tinyPreviewAt } from '../../utils/mediaThumbs'
 import { rememberFeedMemory } from '../../utils/feedPosition'
 import CardFullscreenButton from './CardFullscreenButton'
+import { cardLinkProps, CARD_FOCUS_RING } from '../../utils/cardLink'
 
 const SPROCKET_COUNT = 14
 
@@ -64,12 +65,12 @@ export default function MemoryCardClassic({ memory, onEdit, onDelete }) {
 
   return (
     <div
-      className="cursor-pointer py-2 transition-transform odd:-rotate-[1deg] even:rotate-[1deg]"
+      className={`cursor-pointer py-2 transition-transform odd:-rotate-[1deg] even:rotate-[1deg] ${CARD_FOCUS_RING}`}
       data-memory-id={memory.id}
-      onClick={() => {
+      {...cardLinkProps(() => {
         rememberFeedMemory(memory.id)
         navigate(`/memory/${memory.id}`)
-      }}
+      }, memory.title)}
     >
       {/* Film frame */}
       <div className="relative bg-bark rounded-sm shadow-lg">

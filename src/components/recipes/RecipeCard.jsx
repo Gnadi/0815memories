@@ -2,6 +2,7 @@ import { GitFork, ChefHat, MoreVertical, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import EncryptedImage from '../media/EncryptedImage'
+import { cardLinkProps, CARD_FOCUS_RING } from '../../utils/cardLink'
 
 export default function RecipeCard({ recipe, onClick, onDelete }) {
   const { t } = useTranslation('recipes')
@@ -9,8 +10,8 @@ export default function RecipeCard({ recipe, onClick, onDelete }) {
 
   return (
     <div
-      className="bg-warm-white rounded-2xl shadow-sm overflow-hidden cursor-pointer hover:shadow-md transition-shadow"
-      onClick={onClick}
+      className={`bg-warm-white rounded-2xl shadow-sm overflow-hidden cursor-pointer hover:shadow-md transition-shadow ${CARD_FOCUS_RING}`}
+      {...cardLinkProps(onClick, recipe.title)}
     >
       {/* Hero image */}
       {recipe.image ? (

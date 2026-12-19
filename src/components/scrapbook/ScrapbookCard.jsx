@@ -2,6 +2,7 @@ import { BookOpen, Trash2, Edit2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import EncryptedImage from '../media/EncryptedImage'
+import { cardLinkProps, CARD_FOCUS_RING } from '../../utils/cardLink'
 
 export default function ScrapbookCard({ scrapbook, onDelete }) {
   const { t } = useTranslation('scrapbook')
@@ -26,8 +27,8 @@ export default function ScrapbookCard({ scrapbook, onDelete }) {
 
   return (
     <div
-      onClick={() => navigate(`/scrapbook/${scrapbook.id}`)}
-      className="group relative bg-warm-white rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-all cursor-pointer border border-cream-dark"
+      {...cardLinkProps(() => navigate(`/scrapbook/${scrapbook.id}`), scrapbook.title)}
+      className={`group relative bg-warm-white rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-all cursor-pointer border border-cream-dark ${CARD_FOCUS_RING}`}
     >
       {/* Cover image or placeholder */}
       <div className="aspect-[4/3] relative overflow-hidden bg-cream">

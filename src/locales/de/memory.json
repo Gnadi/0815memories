@@ -17,7 +17,10 @@
     "heading": "Videos"
   },
   "voiceMemos": {
-    "heading": "Sprachnotizen"
+    "heading": "Sprachnotizen",
+    "play": "Sprachnotiz abspielen",
+    "pause": "Sprachnotiz pausieren",
+    "position": "Position in der Sprachnotiz"
   },
   "postMemory": {
     "titleEdit": "Erinnerung bearbeiten",

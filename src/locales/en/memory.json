@@ -17,7 +17,10 @@
     "heading": "Videos"
   },
   "voiceMemos": {
-    "heading": "Voice Memos"
+    "heading": "Voice Memos",
+    "play": "Play voice memo",
+    "pause": "Pause voice memo",
+    "position": "Position in the voice memo"
   },
   "postMemory": {
     "titleEdit": "Edit Memory",

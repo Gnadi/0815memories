@@ -9,6 +9,7 @@ import { thumbAt, tinyPreviewAt } from '../../utils/mediaThumbs'
 import { rememberFeedMemory } from '../../utils/feedPosition'
 import CardFullscreenButton from './CardFullscreenButton'
 import { resolvePolaroidBorder, isLightPolaroidColor, getPolaroidFramePattern } from './polaroidBorder'
+import { cardLinkProps, CARD_FOCUS_RING } from '../../utils/cardLink'
 
 const WIDTH_PRESETS = {
   thin: { frame: 8, captionBottom: 72, titleClass: 'text-base', subtitleClass: 'text-[11px]' },
@@ -65,12 +66,12 @@ export default function MemoryCardPolaroid({ memory, onEdit, onDelete }) {
 
   return (
     <div
-      className={`cursor-pointer relative ${showMenu ? 'z-30' : ''}`}
+      className={`cursor-pointer relative ${showMenu ? 'z-30' : ''} ${CARD_FOCUS_RING}`}
       data-memory-id={memory.id}
-      onClick={() => {
+      {...cardLinkProps(() => {
         rememberFeedMemory(memory.id)
         navigate(`/memory/${memory.id}`)
-      }}
+      }, memory.title)}
       style={{ transform: 'rotate(-1.2deg)', transition: 'transform 200ms' }}
     >
       <div

@@ -5,6 +5,7 @@ import { Clock, ChevronLeft, ChevronRight } from 'lucide-react'
 import { timeAgo } from '../../utils/helpers'
 import EncryptedImage from '../media/EncryptedImage'
 import { thumbAt, tinyPreviewAt } from '../../utils/mediaThumbs'
+import { cardLinkProps, CARD_FOCUS_RING } from '../../utils/cardLink'
 
 // The featured memory shares a swipeable strip with the Smart Timeline, so the
 // timeline is one swipe away instead of at the bottom of an ever-growing feed.
@@ -167,8 +168,8 @@ function FeaturedSlide({ memory }) {
 
   return (
     <div
-      className="relative rounded-2xl overflow-hidden h-80 lg:h-[480px] cursor-pointer group"
-      onClick={() => navigate(`/memory/${memory.id}`)}
+      className={`relative rounded-2xl overflow-hidden h-80 lg:h-[480px] cursor-pointer group ${CARD_FOCUS_RING}`}
+      {...cardLinkProps(() => navigate(`/memory/${memory.id}`), memory.title)}
     >
       {memory.imageUrl ? (
         <EncryptedImage

@@ -8,6 +8,7 @@ import EncryptedPhotoFrame from '../media/EncryptedPhotoFrame'
 import { thumbAt, tinyPreviewAt } from '../../utils/mediaThumbs'
 import { rememberFeedMemory } from '../../utils/feedPosition'
 import CardFullscreenButton from './CardFullscreenButton'
+import { cardLinkProps, CARD_FOCUS_RING } from '../../utils/cardLink'
 
 export default function MemoryCardModern({ memory, onEdit, onDelete }) {
   const { t } = useTranslation('home')
@@ -55,12 +56,12 @@ export default function MemoryCardModern({ memory, onEdit, onDelete }) {
 
   return (
     <div
-      className="bg-warm-white rounded-2xl shadow-sm hover:shadow-md transition-shadow cursor-pointer"
+      className={`bg-warm-white rounded-2xl shadow-sm hover:shadow-md transition-shadow cursor-pointer ${CARD_FOCUS_RING}`}
       data-memory-id={memory.id}
-      onClick={() => {
+      {...cardLinkProps(() => {
         rememberFeedMemory(memory.id)
         navigate(`/memory/${memory.id}`)
-      }}
+      }, memory.title)}
     >
       {/* Image slider */}
       {allImages.length > 0 ? (
