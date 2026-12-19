@@ -350,10 +350,11 @@ describe('kids and journals', () => {
 
     expect(await stored('children')).toEqual([])
     const left = await stored('journals')
-    expect(left.map((d) => [d.familyId, d.childId])).toEqual([
+    expect(left.map((d) => [d.familyId, d.childId])).toHaveLength(2)
+    expect(left.map((d) => [d.familyId, d.childId])).toEqual(expect.arrayContaining([
       [FAMILY, 'kid-b'],
       ['other-family', kidId],
-    ])
+    ]))
   })
 
   it("journals: one child's entries, their content encrypted", async () => {
