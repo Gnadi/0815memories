@@ -12,6 +12,7 @@ import { createFamily, findAdminFamilies, isSlugAvailable } from '../services/fa
 import { generateEncryptionKey, clearDecryptedTextCache } from '../utils/encryption'
 import { clearDecryptedMediaCache } from '../components/media/useDecryptedMedia'
 import { terminateDecryptPool } from '../utils/decryptPool'
+import { setUploadFamily } from '../utils/uploadSignature'
 import {
   readStored, writeStored, removeStored, clearStoredSession, setSessionOnly, readViewerDevice, writeViewerDevice,
   rememberLastFamily, forgetLastFamily,
@@ -69,6 +70,8 @@ export function AuthProvider({ children }) {
   // Another family is other content under another key: what the last one could
   // not decrypt says nothing about this one.
   useEffect(() => clearDecryptedTextCache, [familyId])
+  // Uploads are signed for this tab's family, not the one in shared storage.
+  useEffect(() => { setUploadFamily(familyId) }, [familyId])
   // What "Stay logged in" says for the open session, for the settings switch.
   const [stayLoggedIn, setStayLoggedInState] = useState(() => !isSessionOnly())
   const [loading, setLoading] = useState(true)

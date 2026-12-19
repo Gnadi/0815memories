@@ -1,18 +1,16 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
 const mockAuth = vi.hoisted(() => ({ currentUser: null }))
-const mockStored = vi.hoisted(() => ({ familyId: 'fam-1' }))
 const callable = vi.hoisted(() => vi.fn())
 const httpsCallable = vi.hoisted(() => vi.fn(() => callable))
 
 vi.mock('../config/firebase', () => ({ auth: mockAuth, functions: { region: 'europe-west3' } }))
 vi.mock('../config/cloudinary', () => ({ CLOUDINARY_CLOUD_NAME: 'demo' }))
-vi.mock('../utils/authStorage', () => ({
-  readStored: (key) => (key === 'fh_familyId' ? mockStored.familyId : null),
-}))
 vi.mock('firebase/functions', () => ({ httpsCallable }))
 
-import { fetchUploadSignature, signedUploadForm, signedUploadUrl, UPLOAD_QUOTA } from '../utils/uploadSignature'
+import {
+  fetchUploadSignature, setUploadFamily, signedUploadForm, signedUploadUrl, UPLOAD_QUOTA,
+} from '../utils/uploadSignature'
 import { uploadErrorMessage } from '../hooks/useMediaUploader'
 
 const SIGNED = {
@@ -25,7 +23,8 @@ const SIGNED = {
 
 beforeEach(() => {
   mockAuth.currentUser = { uid: 'uid-admin' }
-  mockStored.familyId = 'fam-1'
+  setUploadFamily('fam-1')
+  localStorage.clear()
   callable.mockReset()
   httpsCallable.mockClear()
 })
@@ -115,6 +114,15 @@ describe('fetchUploadSignature', () => {
     expect(error.reason).toBe(expected)
   })
 
+  // Every tab shares localStorage; the family stored there can be another
+  // tab's, and a file signed for it would be filed under the wrong family.
+  it("signs for this tab's family, not the one another tab stored", async () => {
+    localStorage.setItem('fh_familyId', 'fam-other-tab')
+    callable.mockResolvedValue({ data: { uploads: [SIGNED] } })
+    await fetchUploadSignature()
+    expect(callable).toHaveBeenCalledWith({ familyId: 'fam-1', kind: 'encrypted', count: 1 })
+  })
+
   it('asks for nothing without a signed-in user', async () => {
     mockAuth.currentUser = null
     await expect(fetchUploadSignature()).rejects.toThrow('Sign in to upload')
@@ -122,7 +130,7 @@ describe('fetchUploadSignature', () => {
   })
 
   it('asks for nothing without a family', async () => {
-    mockStored.familyId = null
+    setUploadFamily(null)
     await expect(fetchUploadSignature()).rejects.toThrow('Sign in to upload')
     expect(callable).not.toHaveBeenCalled()
   })

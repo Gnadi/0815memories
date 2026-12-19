@@ -54,6 +54,8 @@ vi.mock('../utils/encryption', () => ({
 }))
 vi.mock('../components/media/useDecryptedMedia', () => ({ clearDecryptedMediaCache: vi.fn() }))
 vi.mock('../utils/decryptPool', () => ({ terminateDecryptPool: vi.fn() }))
+const setUploadFamily = vi.fn()
+vi.mock('../utils/uploadSignature', () => ({ setUploadFamily: (id) => setUploadFamily(id) }))
 
 const { AuthProvider } = await import('../context/AuthProviderImpl')
 const { useAuth } = await import('../context/AuthContext')
@@ -77,6 +79,7 @@ function signInWithClaims(claims) {
 describe('admin family choice', () => {
   beforeEach(() => {
     signIn.mockReset()
+    setUploadFamily.mockReset()
     getDocs.mockReset()
     getDocs.mockResolvedValue(LISTED)
     window.localStorage.clear()
@@ -92,6 +95,8 @@ describe('admin family choice', () => {
     signInWithClaims({ role: 'admin', familyId: 'fam-c' })
     await act(() => auth.loginAsAdmin('a@example.com', 'pw'))
     expect(auth.familyId).toBe('fam-c')
+    // Uploads are signed for the family this tab's session is bound to.
+    expect(setUploadFamily).toHaveBeenLastCalledWith('fam-c')
   })
 
   it('falls back to the family they own when the token names none', async () => {
