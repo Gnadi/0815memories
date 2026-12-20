@@ -68,6 +68,7 @@ export default function UploadWidget({ onUpload, currentUrl, unencrypted = false
             </div>
           )}
           <button
+            aria-label={t('common:a11y.removePhoto')}
             type="button"
             onClick={handleRemove}
             className="absolute top-2 right-2 w-8 h-8 bg-black/50 rounded-full flex items-center justify-center text-white hover:bg-black/70"

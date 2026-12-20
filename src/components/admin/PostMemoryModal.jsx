@@ -302,6 +302,7 @@ export default function PostMemoryModal({
             {memory ? t('postMemory.titleEdit') : t('postMemory.titleNew')}
           </h2>
           <button
+            aria-label={t('common:a11y.close')}
             onClick={onClose}
             className="text-bark-muted hover:text-bark"
           >
@@ -411,6 +412,7 @@ export default function PostMemoryModal({
                       {memo.title || t('postMemory.voiceMemoFallback', { index: i + 1 })}
                     </span>
                     <button
+                      aria-label={t('common:a11y.removeVoiceMemo')}
                       type="button"
                       onClick={() => setVoiceMemos((prev) => prev.filter((_, j) => j !== i))}
                       className="text-bark-muted hover:text-red-500 transition-colors"

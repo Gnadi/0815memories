@@ -276,6 +276,7 @@ export default function CreateRecipePage({ mode }) {
         {/* Sticky mobile header */}
         <div className="lg:hidden sticky top-0 z-30 bg-cream/90 backdrop-blur-sm border-b border-cream-dark px-4 py-3 flex items-center gap-3">
           <button
+            aria-label={t('common:a11y.back')}
             onClick={() => navigate(backTo)}
             className="p-2 rounded-xl hover:bg-cream-dark transition-colors"
           >
@@ -294,6 +295,7 @@ export default function CreateRecipePage({ mode }) {
           {/* Desktop header */}
           <div className="hidden lg:flex items-center gap-3 mb-8">
             <button
+              aria-label={t('common:a11y.back')}
               onClick={() => navigate(backTo)}
               className="p-2 rounded-xl hover:bg-cream-dark transition-colors"
             >
@@ -413,6 +415,7 @@ export default function CreateRecipePage({ mode }) {
                     )}
                     {!image.uploading && (
                       <button
+                        aria-label={t('common:a11y.removePhoto')}
                         type="button"
                         onClick={() => setImage(null)}
                         className="absolute top-2 right-2 w-7 h-7 bg-black/50 rounded-full flex items-center justify-center text-white hover:bg-black/70"
@@ -484,6 +487,7 @@ export default function CreateRecipePage({ mode }) {
                       </div>
                     )}
                     <button
+                      aria-label={t('common:a11y.remove')}
                       type="button"
                       onClick={() => removeIngredient(ing.id)}
                       className="p-1.5 rounded-lg text-bark-muted hover:text-red-500 hover:bg-red-50 transition-colors shrink-0"
@@ -588,6 +592,7 @@ export default function CreateRecipePage({ mode }) {
                           className="flex-1 bg-cream rounded-xl px-3 py-2 text-sm text-bark placeholder-bark-muted border border-cream-dark focus:outline-none focus:border-kaydo transition-colors"
                         />
                         <button
+                          aria-label={t('common:a11y.remove')}
                           type="button"
                           onClick={() => removeChange(change.id)}
                           className="p-1.5 rounded-lg text-bark-muted hover:text-red-500 hover:bg-red-50 transition-colors shrink-0 mt-0.5"

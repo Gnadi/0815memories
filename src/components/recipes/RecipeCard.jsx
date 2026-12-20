@@ -37,6 +37,7 @@ export default function RecipeCard({ recipe, onClick, onDelete }) {
           {/* Its only item is delete, so a card without onDelete has no menu. */}
           {onDelete && <div className="relative">
             <button
+              aria-label={t('common:a11y.moreOptions')} aria-haspopup="menu" aria-expanded={showMenu}
               onClick={(e) => {
                 e.stopPropagation()
                 setShowMenu((v) => !v)

@@ -90,6 +90,7 @@ export default function RecipeVersionDetailPage() {
 
               {/* Back */}
               <button
+                aria-label={t('common:a11y.back')}
                 onClick={() => navigate(`/recipes/${rootId}`)}
                 className="absolute top-4 left-4 w-9 h-9 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center text-white hover:bg-white/30 transition-colors"
               >

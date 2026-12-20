@@ -115,6 +115,7 @@ export default function BlackBoxCard({ box, kidName, onDelete, onFetchContent, o
         {onDelete && (
         <div className="relative flex-shrink-0">
           <button
+            aria-label={t('common:a11y.moreOptions')} aria-haspopup="menu" aria-expanded={menuOpen}
             onClick={() => setMenuOpen((v) => !v)}
             className={`p-1.5 rounded-lg ${unlocked ? 'text-bark-muted hover:text-bark' : 'text-white/60 hover:text-white'}`}
           >

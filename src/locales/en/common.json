@@ -133,5 +133,21 @@
   },
   "media": {
     "playVideo": "Play video"
+  },
+  "a11y": {
+    "close": "Close",
+    "back": "Back",
+    "previousPhoto": "Previous photo",
+    "nextPhoto": "Next photo",
+    "photoOf": "Photo {{number}} of {{total}}",
+    "previousPage": "Previous page",
+    "nextPage": "Next page",
+    "moreOptions": "More options",
+    "share": "Share",
+    "remove": "Remove",
+    "removePhoto": "Remove photo",
+    "removeVideo": "Remove video",
+    "removeVoiceMemo": "Remove voice memo",
+    "delete": "Delete"
   }
 }

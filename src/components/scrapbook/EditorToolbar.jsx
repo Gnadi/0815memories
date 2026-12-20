@@ -64,6 +64,7 @@ export default function EditorToolbar({
       {/* Page navigation — compact on mobile */}
       <div className="hidden sm:flex items-center gap-1 bg-cream rounded-lg px-1.5 py-1 flex-shrink-0">
         <button
+          aria-label={t('common:a11y.previousPage')}
           onClick={() => onSwitchPage(Math.max(0, currentPageIndex - 1))}
           disabled={currentPageIndex === 0}
           className="p-0.5 rounded disabled:opacity-30 hover:bg-cream-dark transition-colors"
@@ -74,6 +75,7 @@ export default function EditorToolbar({
           {currentPageIndex + 1} / {pages.length}
         </span>
         <button
+          aria-label={t('common:a11y.nextPage')}
           onClick={() => onSwitchPage(Math.min(pages.length - 1, currentPageIndex + 1))}
           disabled={currentPageIndex === pages.length - 1}
           className="p-0.5 rounded disabled:opacity-30 hover:bg-cream-dark transition-colors"

@@ -122,12 +122,13 @@ export default function MemoryDetailPage() {
           <span className="text-sm font-medium">Kaydo</span>
         </button>
         <div className="flex items-center gap-3">
-          <button onClick={handleShare} className="text-bark-light hover:text-kaydo">
+          <button aria-label={t('common:a11y.share')} onClick={handleShare} className="text-bark-light hover:text-kaydo">
             <Share2 className="w-5 h-5" />
           </button>
           {isAdmin && (
             <div className="relative" ref={menuRef}>
               <button
+                aria-label={t('common:a11y.moreOptions')} aria-haspopup="menu" aria-expanded={showMenu}
                 onClick={() => setShowMenu((v) => !v)}
                 className="text-bark-light hover:text-kaydo"
               >

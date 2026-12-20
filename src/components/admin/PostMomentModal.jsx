@@ -178,7 +178,7 @@ export default function PostMomentModal({ moment, draft, converting, onClose, on
           <h2 id={titleId} className="text-lg font-bold text-bark">
             {isEditing ? t('postMoment.titleEdit') : t('postMoment.titleNew')}
           </h2>
-          <button onClick={onClose} className="text-bark-muted hover:text-bark">
+          <button aria-label={t('common:a11y.close')} onClick={onClose} className="text-bark-muted hover:text-bark">
             <X className="w-5 h-5" />
           </button>
         </div>

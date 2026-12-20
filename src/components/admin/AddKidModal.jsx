@@ -77,7 +77,7 @@ export default function AddKidModal({ kid, onClose, onSave }) {
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} className="relative bg-warm-white rounded-2xl w-full max-w-sm shadow-xl">
         <div className="flex items-center justify-between p-5 border-b border-cream-dark">
           <h2 id={titleId} className="text-lg font-bold text-bark">{kid ? t('kidModal.editTitle') : t('kidModal.addTitle')}</h2>
-          <button onClick={onClose} className="text-bark-muted hover:text-bark">
+          <button aria-label={t('common:a11y.close')} onClick={onClose} className="text-bark-muted hover:text-bark">
             <X className="w-5 h-5" />
           </button>
         </div>

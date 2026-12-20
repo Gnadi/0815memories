@@ -64,6 +64,7 @@ export default function ScrapbookCard({ scrapbook, onDelete }) {
           )}
         </div>
         <button
+          aria-label={t('common:a11y.delete')}
           onClick={handleDelete}
           className="flex-shrink-0 p-1.5 text-bark-muted hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
         >

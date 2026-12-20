@@ -79,7 +79,7 @@ export default function NewChapterModal({ ritual, chapters, onClose, onCreate })
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} className="relative bg-warm-white rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-xl">
         <div className="flex items-center justify-between p-5 border-b border-cream-dark sticky top-0 bg-warm-white rounded-t-2xl z-10">
           <h2 id={titleId} className="text-lg font-bold text-bark">{t('chapter.newTitle')}</h2>
-          <button type="button" onClick={onClose} className="text-bark-muted hover:text-bark">
+          <button aria-label={t('common:a11y.close')} type="button" onClick={onClose} className="text-bark-muted hover:text-bark">
             <X className="w-5 h-5" />
           </button>
         </div>

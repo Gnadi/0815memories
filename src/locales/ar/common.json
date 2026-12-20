@@ -133,5 +133,21 @@
   },
   "media": {
     "playVideo": "تشغيل الفيديو"
+  },
+  "a11y": {
+    "close": "إغلاق",
+    "back": "رجوع",
+    "previousPhoto": "الصورة السابقة",
+    "nextPhoto": "الصورة التالية",
+    "photoOf": "الصورة {{number}} من {{total}}",
+    "previousPage": "الصفحة السابقة",
+    "nextPage": "الصفحة التالية",
+    "moreOptions": "مزيد من الخيارات",
+    "share": "مشاركة",
+    "remove": "إزالة",
+    "removePhoto": "إزالة الصورة",
+    "removeVideo": "إزالة الفيديو",
+    "removeVoiceMemo": "إزالة المذكرة الصوتية",
+    "delete": "حذف"
   }
 }

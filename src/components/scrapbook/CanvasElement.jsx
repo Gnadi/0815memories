@@ -580,6 +580,7 @@ export default function CanvasElement({
 
           {/* Delete button */}
           <button
+            aria-label={t('common:a11y.delete')}
             onPointerDown={(e) => { e.stopPropagation(); onDelete(id) }}
             className="absolute -top-3 -left-3 w-6 h-6 bg-red-500 text-white rounded-full flex items-center justify-center shadow z-10 hover:bg-red-600"
             style={{ touchAction: 'manipulation' }}

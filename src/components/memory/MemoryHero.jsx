@@ -83,12 +83,14 @@ export default function MemoryHero({ images, imageUrl, thumbs, thumbsTiny, categ
             {allImages.length > 1 && (
               <>
                 <button
+                  aria-label={t('common:a11y.previousPhoto')}
                   onClick={(e) => { e.stopPropagation(); prev() }}
                   className="absolute left-3 top-1/2 -translate-y-1/2 w-8 h-8 bg-black/40 hover:bg-black/60 rounded-full flex items-center justify-center text-white transition-colors"
                 >
                   <ChevronLeft className="w-5 h-5" />
                 </button>
                 <button
+                  aria-label={t('common:a11y.nextPhoto')}
                   onClick={(e) => { e.stopPropagation(); next() }}
                   className="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 bg-black/40 hover:bg-black/60 rounded-full flex items-center justify-center text-white transition-colors"
                 >
@@ -100,8 +102,10 @@ export default function MemoryHero({ images, imageUrl, thumbs, thumbsTiny, categ
                 </span>
 
                 <div className="absolute bottom-10 left-1/2 -translate-x-1/2 flex gap-1.5">
+                  {/* For a pointer only: the arrows do the same with a name and a target big enough to tap, so the dots stay out of the tab order and the screen reader. */}
                   {allImages.map((_, i) => (
                     <button
+                      tabIndex={-1} aria-hidden="true"
                       key={i}
                       onClick={(e) => { e.stopPropagation(); setIndex(i) }}
                       className={`w-1.5 h-1.5 rounded-full transition-colors ${i === index ? 'bg-white' : 'bg-white/50'}`}

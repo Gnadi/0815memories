@@ -190,6 +190,7 @@ export default function CreateBlackBoxPage() {
         {/* Mobile sticky top bar */}
         <div className="lg:hidden sticky top-0 z-10 bg-cream border-b border-cream-dark px-4 py-3 flex items-center justify-between">
           <button
+            aria-label={t('common:a11y.back')}
             type="button"
             onClick={() => navigate('/blackbox')}
             className="text-bark-muted hover:text-bark p-1"
@@ -198,6 +199,7 @@ export default function CreateBlackBoxPage() {
           </button>
           <h1 className="text-sm font-bold text-bark">{t('create.headerTitle')}</h1>
           <button
+            aria-label={t('common:a11y.close')}
             type="button"
             onClick={() => navigate('/blackbox')}
             className="text-bark-muted hover:text-bark p-1"
@@ -222,6 +224,7 @@ export default function CreateBlackBoxPage() {
                 </p>
               </div>
               <button
+                aria-label={t('common:a11y.close')}
                 type="button"
                 onClick={() => navigate('/blackbox')}
                 className="text-bark-muted hover:text-bark mt-1 ml-4 flex-shrink-0"
@@ -284,6 +287,7 @@ export default function CreateBlackBoxPage() {
                     <div className="flex items-center justify-between bg-cream rounded-xl px-3 py-2 border border-cream-dark">
                       <span className="text-sm text-bark">{t('create.voiceNoteRecorded')}</span>
                       <button
+                        aria-label={t('common:a11y.removeVoiceMemo')}
                         type="button"
                         onClick={() => setVoiceNote(null)}
                         className="text-bark-muted hover:text-kaydo"
@@ -333,6 +337,7 @@ export default function CreateBlackBoxPage() {
                           </div>
                         ) : (
                           <button
+                            aria-label={t('common:a11y.removePhoto')}
                             type="button"
                             onClick={() => removeImage(p.id)}
                             className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-bark text-white rounded-full flex items-center justify-center"
@@ -385,6 +390,7 @@ export default function CreateBlackBoxPage() {
                         )}
                         {!v.uploading && (
                           <button
+                            aria-label={t('common:a11y.removeVideo')}
                             type="button"
                             onClick={() => removeVideo(v.id)}
                             className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-bark text-white rounded-full flex items-center justify-center"

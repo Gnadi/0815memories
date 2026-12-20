@@ -98,12 +98,14 @@ export default function PhotoLightbox({ images, thumbs = [], thumbsTiny, index, 
       {count > 1 && (
         <>
           <button
+            aria-label={t('common:a11y.previousPhoto')}
             className="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center text-white transition-colors"
             onClick={(e) => { e.stopPropagation(); prev() }}
           >
             <ChevronLeft className="w-6 h-6" />
           </button>
           <button
+            aria-label={t('common:a11y.nextPhoto')}
             className="absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center text-white transition-colors"
             onClick={(e) => { e.stopPropagation(); next() }}
           >
@@ -111,8 +113,10 @@ export default function PhotoLightbox({ images, thumbs = [], thumbsTiny, index, 
           </button>
 
           <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex gap-2">
+            {/* For a pointer only: the arrows do the same with a name and a target big enough to tap, so the dots stay out of the tab order and the screen reader. */}
             {images.map((_, i) => (
               <button
+                tabIndex={-1} aria-hidden="true"
                 key={i}
                 onClick={(e) => { e.stopPropagation(); setIndex(i) }}
                 className={`w-2 h-2 rounded-full transition-colors ${i === index ? 'bg-white' : 'bg-white/40'}`}
