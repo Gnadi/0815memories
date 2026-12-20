@@ -272,6 +272,14 @@ child, encrypted, to the new family. The order then goes the way a printed
 scrapbook's does: a print file under `printFiles/`, the family's print quota,
 a checkout from `createPrintCheckout` (with `product: 'poster'`, one page).
 
+Every built page carries a Content-Security-Policy `<meta>` tag, added after
+the build by `scripts/csp-build.mjs`: script only from the site and the
+page's own inline scripts (by hash, computed per build), and connections
+only to the hosts in `scripts/cspMeta.mjs`. It is enforced alongside the
+header in `vercel.json`. A family's login page renders HTML its founder
+wrote, on the origin that holds the family key; the policy is what keeps a
+sanitizer bypass there from running script or sending anything away.
+
 ### Services
 
 `src/services/` is where the app reads and writes Firestore, one module per

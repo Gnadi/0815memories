@@ -53,6 +53,11 @@ changes to sign-in, routing or the seed.
   `scripts/capture-screenshots.mjs`.
 - **The landing page is pre-rendered in Node.** Code on public routes must
   not touch `window`, `document` or storage during render.
+- **The built pages carry a Content-Security-Policy** (`scripts/cspMeta.mjs`).
+  A new host the app fetches from or posts to goes into its connect-src list,
+  or the request is blocked in production only. Inline scripts are hashed at
+  build time; script from other hosts, `eval` and inline event handlers
+  don't run.
 - **Keep the startup bundle small.** Signed-in features are lazy-loaded;
   don't import them statically from the shell (`src/App.jsx`, public pages).
   CI reports the shell size on every PR.
