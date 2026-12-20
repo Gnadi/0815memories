@@ -487,11 +487,13 @@ export const purgeUnusedMedia = onSchedule(
  * Weekly inventory of the files from before the ledger — see
  * functions/mediaInventory.js. Counts the claimed ones into their families'
  * usage and reports the unclaimed ones in `mediaReports/<date>` and the log.
- * Deletes nothing.
+ * Deletes none of them. Runs every day: a run that does not get through the
+ * account carries on the next day, and a new inventory starts a week after
+ * the last one finished; on the other days it reads one document and stops.
  */
 export const reportLegacyMedia = onSchedule(
   {
-    schedule: '15 5 * * 1',
+    schedule: '15 5 * * *',
     timeZone: ANNIVERSARY_TIMEZONE,
     timeoutSeconds: 540,
     secrets: [CLOUDINARY_API_SECRET, CLOUDINARY_API_KEY],
@@ -502,16 +504,24 @@ export const reportLegacyMedia = onSchedule(
       console.warn('[media] CLOUDINARY_CLOUD_NAME is not set; no inventory')
       return
     }
+    const started = Date.now()
     const cloudinary = { fetch, cloudName, apiKey: CLOUDINARY_API_KEY.value(), secret: CLOUDINARY_API_SECRET.value() }
-    const { unclaimedSample, misfiledSample, ...counts } = await inventoryLegacyMedia({
+    const result = await inventoryLegacyMedia({
       db: getFirestore(),
       list: cloudinaryLister(cloudinary),
       // Files stored as another kind than their signature was for; deleted
       // under the same switch as the daily clean-up.
       destroy: cloudinaryDestroyer(cloudinary),
       dryRun: MEDIA_PURGE_DRY_RUN.value(),
+      // Two minutes of the nine left for a page in progress and the report.
+      deadline: started + 7 * 60 * 1000,
     })
+    if (result.skipped) return
+    const { unclaimedSample, misfiledSample, ...counts } = result
+    // A run that stopped short logs its counts so far; the report comes with
+    // the run that finishes.
     console.log(`[media] legacy inventory ${JSON.stringify(counts)}`)
+    if (!result.complete) return
     if (misfiledSample.length) {
       console.error('[media] files stored as another kind than signed, for example:', misfiledSample.map(loggable).join(' '))
     }

@@ -198,7 +198,7 @@ the top of `functions/index.js`.
 | `signUpload` | callable, admins | signs Cloudinary uploads, up to 20 per call, records each in `mediaAssets`, applies the upload limits; refuses a family whose deletion is due or has begun |
 | `trackMediaReferences` | any top-level document written | attaches files to the documents whose `mediaRefs` name them |
 | `purgeUnusedMedia` | schedule, 04:15 Europe/Berlin | looks up the sizes of new files, then deletes files no document has used for 30 days, or abandoned for 7, in two steps a night apart: the first run only reserves a file (`deleting`), a later one destroys it (a dry run until switched on) |
-| `reportLegacyMedia` | schedule, Mondays 05:15 Europe/Berlin | inventory of files from before the ledger: counts claimed ones, reports the rest, deletes none of them. Does delete files stored as another kind than their upload was signed for (below) |
+| `reportLegacyMedia` | schedule, daily 05:15 Europe/Berlin | weekly inventory of files from before the ledger: counts claimed ones, reports the rest, deletes none of them. A run that does not get through the account keeps its place in `mediaReports/inventory` and the next day's carries on; a new inventory starts a week after the last finished. Does delete files stored as another kind than their upload was signed for (below) |
 | `requestFamilyDeletion`, `cancelFamilyDeletion` | callable, the owner | set and clear the date a family is deleted on, 14 days out |
 | `deleteScheduledFamilies` | schedule, 02:45 Europe/Berlin | deletes the families whose date has come: documents, files, print files, the viewer identity, the owner's account, the family document |
 

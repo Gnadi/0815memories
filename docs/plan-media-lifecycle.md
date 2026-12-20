@@ -285,7 +285,7 @@ work is split between the families' browsers and a report for the operator.
   media is downloaded. A sealed capsule's letter and a closed chapter are
   refused by the rules and skipped. A run that gets through everything notes
   `mediaIndexedAt` on the family document.
-- `reportLegacyMedia` (weekly, Mondays 05:15), logic in
+- `reportLegacyMedia` (an inventory a week, run daily at 05:15 so one that does not finish carries on the next day), logic in
   `functions/mediaInventory.js`: lists every file under `kaydo/` through the
   Admin API, counts the size of each claimed old file into its family's usage
   once, and writes `mediaReports/<date>` (closed to clients) with the totals,
