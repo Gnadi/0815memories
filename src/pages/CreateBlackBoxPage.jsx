@@ -532,10 +532,8 @@ export default function CreateBlackBoxPage() {
             {/* Hero section */}
             <div className="relative rounded-3xl overflow-hidden bg-gradient-to-br from-stone-800 via-amber-950 to-stone-900 min-h-44 flex items-end p-6">
               <div>
-                <p className="text-2xl font-bold text-white">A gift for the future.</p>
-                <p className="text-sm text-white/60 mt-1">
-                  Your words will become the memories that sustain them tomorrow.
-                </p>
+                <p className="text-2xl font-bold text-white">{t('create.heroTitle')}</p>
+                <p className="text-sm text-white/60 mt-1">{t('create.heroSubtitle')}</p>
               </div>
             </div>
 
@@ -548,7 +546,7 @@ export default function CreateBlackBoxPage() {
                 className="w-full flex items-center justify-center gap-2 bg-kaydo text-white py-4 rounded-2xl text-sm font-bold hover:bg-kaydo/90 transition-colors disabled:opacity-50"
               >
                 <Lock className="w-4 h-4" />
-                {saving ? 'Sealing…' : 'Seal into The Black Box'}
+                {saving ? t('create.sealing') : t('create.seal')}
               </button>
             </div>
           </form>
@@ -564,7 +562,7 @@ export default function CreateBlackBoxPage() {
             className="w-full flex items-center justify-center gap-2 bg-kaydo text-white py-4 rounded-2xl text-sm font-bold hover:bg-kaydo/90 transition-colors disabled:opacity-50"
           >
             <Lock className="w-4 h-4" />
-            {saving ? 'Sealing…' : 'Seal into The Black Box'}
+            {saving ? t('create.sealing') : t('create.seal')}
           </button>
         </div>
 

@@ -584,7 +584,7 @@ export default function MomentViewer({ moments, initialIndex, onClose, isAdmin, 
                     onClick={(e) => { e.stopPropagation(); setShowMenu((v) => !v) }}
                     onPointerDown={(e) => e.stopPropagation()}
                     className="text-white/80 hover:text-white"
-                    aria-label="More options"
+                    aria-label={t('moment.aria.moreOptions')}
                   >
                     <MoreHorizontal className="w-6 h-6" />
                   </button>
@@ -613,7 +613,7 @@ export default function MomentViewer({ moments, initialIndex, onClose, isAdmin, 
                 onClick={(e) => { e.stopPropagation(); close() }}
                 onPointerDown={(e) => e.stopPropagation()}
                 className="text-white/80 hover:text-white"
-                aria-label="Close"
+                aria-label={t('moment.aria.close')}
               >
                 <X className="w-6 h-6" />
               </button>
@@ -628,7 +628,7 @@ export default function MomentViewer({ moments, initialIndex, onClose, isAdmin, 
           onPointerCancel={(e) => { e.stopPropagation(); handlePointerCancel() }}
           disabled={isAtStart}
           className="absolute left-0 top-0 bottom-48 w-1/3 z-10 touch-none disabled:cursor-default"
-          aria-label="Previous"
+          aria-label={t('moment.aria.previous')}
         />
         <button
           onPointerDown={(e) => { e.stopPropagation(); handlePointerDown(e) }}
@@ -636,7 +636,7 @@ export default function MomentViewer({ moments, initialIndex, onClose, isAdmin, 
           onPointerCancel={(e) => { e.stopPropagation(); handlePointerCancel() }}
           disabled={false}
           className="absolute right-0 top-0 bottom-48 w-1/3 z-10 touch-none disabled:cursor-default"
-          aria-label="Next"
+          aria-label={t('moment.aria.next')}
         />
 
         {/* Bottom info card — first media item only */}
@@ -647,7 +647,7 @@ export default function MomentViewer({ moments, initialIndex, onClose, isAdmin, 
                 onClick={(e) => { e.stopPropagation(); setInfoVisible(false) }}
                 onPointerDown={(e) => e.stopPropagation()}
                 className="absolute top-2 right-2 text-bark-muted hover:text-bark"
-                aria-label="Hide info"
+                aria-label={t('moment.aria.hideInfo')}
               >
                 <X className="w-4 h-4" />
               </button>
@@ -691,7 +691,7 @@ export default function MomentViewer({ moments, initialIndex, onClose, isAdmin, 
         onClick={goPrev}
         disabled={isAtStart}
         className="relative z-10 mr-4 w-10 h-10 rounded-full bg-white/20 hover:bg-white/40 flex items-center justify-center text-white disabled:opacity-30 disabled:cursor-not-allowed transition-colors flex-shrink-0"
-        aria-label="Previous"
+        aria-label={t('moment.aria.previous')}
       >
         <ChevronLeft className="w-6 h-6" />
       </button>
@@ -721,7 +721,7 @@ export default function MomentViewer({ moments, initialIndex, onClose, isAdmin, 
                 <button
                   onClick={() => setShowMenu((v) => !v)}
                   className="text-bark-muted hover:text-bark p-1"
-                  aria-label="More options"
+                  aria-label={t('moment.aria.moreOptions')}
                 >
                   <MoreHorizontal className="w-5 h-5" />
                 </button>
@@ -746,7 +746,7 @@ export default function MomentViewer({ moments, initialIndex, onClose, isAdmin, 
             <button
               onClick={close}
               className="text-bark-muted hover:text-bark p-1"
-              aria-label="Close"
+              aria-label={t('moment.aria.close')}
             >
               <X className="w-5 h-5" />
             </button>
@@ -779,7 +779,7 @@ export default function MomentViewer({ moments, initialIndex, onClose, isAdmin, 
               <button
                 onClick={() => setInfoVisible(false)}
                 className="absolute top-2 right-2 text-bark-muted hover:text-bark"
-                aria-label="Hide info"
+                aria-label={t('moment.aria.hideInfo')}
               >
                 <X className="w-4 h-4" />
               </button>
@@ -816,7 +816,7 @@ export default function MomentViewer({ moments, initialIndex, onClose, isAdmin, 
         onClick={goNext}
         disabled={false}
         className="relative z-10 ml-4 w-10 h-10 rounded-full bg-white/20 hover:bg-white/40 flex items-center justify-center text-white disabled:opacity-30 disabled:cursor-not-allowed transition-colors flex-shrink-0"
-        aria-label="Next"
+        aria-label={t('moment.aria.next')}
       >
         <ChevronRight className="w-6 h-6" />
       </button>

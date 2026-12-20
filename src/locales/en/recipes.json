@@ -71,6 +71,8 @@
   },
   "compare": {
     "eyebrow": "Recipe Fork",
+    "close": "Close",
+    "versus": "vs",
     "title": "Comparison View",
     "subtitle": "Tracing the culinary journey across {{count}} years of taste and tradition.",
     "originalBranch": "Original Branch",

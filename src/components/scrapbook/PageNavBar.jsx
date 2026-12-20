@@ -78,17 +78,18 @@ export default function PageNavBar({
                         : 'border-cream-dark bg-cream text-bark hover:border-kaydo'
                     }`}
                   >
-                    {i === 0 ? 'Cover' : `Page ${i + 1}`}
+                    {i === 0 ? t('pageNav.cover') : t('pageNav.pageThumb', { number: i + 1 })}
                   </button>
                   {pages.length > 1 && (
                     <button
                       type="button"
                       onClick={() => {
-                        if (confirm('Delete this page?')) onDeletePage(i)
+                        if (confirm(t('editor.deletePageConfirm'))) onDeletePage(i)
                       }}
+                      aria-label={t('editor.deletePage')}
                       className="absolute -top-2 -right-2 w-6 h-6 bg-white border border-cream-dark rounded-full flex items-center justify-center text-bark-muted hover:text-red-500 shadow"
                     >
-                      <Trash2 className="w-3 h-3" />
+                      <Trash2 className="w-3 h-3" aria-hidden="true" />
                     </button>
                   )}
                 </div>

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, beforeAll, afterAll } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
+import i18n from '../i18n'
 
 // ---------------------------------------------------------------------------
 // Mocks — must be declared before the module under test is imported
@@ -162,7 +163,7 @@ describe('SmartTimelinePage', () => {
     )
 
     fireEvent.click(screen.getByTestId('onthisday-toggle'))
-    expect(screen.getByText(/On this day/i)).toBeInTheDocument()
+    expect(screen.getByText(/· On this day ·/)).toBeInTheDocument()
   })
 
   // ---- URL param activation -----------------------------------------------
@@ -199,22 +200,37 @@ describe('SmartTimelinePage', () => {
     // Filter should be reset — page should not crash
     expect(screen.getByText('Smart Timeline')).toBeInTheDocument()
     // "On this day" stats label should be gone
-    expect(screen.queryByText(/On this day/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/· On this day ·/)).not.toBeInTheDocument()
   })
 
   // ---- empty state ---------------------------------------------------------
 
-  it('shows German empty-state message when no "On This Day" memories exist', async () => {
+  it('says so when no "On This Day" memories exist, in the language of the app', async () => {
     // Only memories on dates that are NOT April 16
     mockMemories = [jan01_2022, dec25_2020]
 
-    render(
+    const { unmount } = render(
       <MemoryRouter initialEntries={['/timeline?filter=onthisday']}>
         <SmartTimelinePage />
       </MemoryRouter>
     )
+    // It used to be German whatever the language, next to English around it.
+    expect(await screen.findByText(/No memories from .* in past years yet\./)).toBeInTheDocument()
+    unmount()
 
-    expect(await screen.findByText(/Noch keine Erinnerungen/i)).toBeInTheDocument()
+    await i18n.changeLanguage('de')
+    try {
+      render(
+        <MemoryRouter initialEntries={['/timeline?filter=onthisday']}>
+          <SmartTimelinePage />
+        </MemoryRouter>
+      )
+      expect(await screen.findByText(/Noch keine Erinnerungen vom .* aus vergangenen Jahren\./)).toBeInTheDocument()
+      expect(screen.getByText('Filter zurücksetzen')).toBeInTheDocument()
+      expect(screen.queryByText('Clear filters')).not.toBeInTheDocument()
+    } finally {
+      await i18n.changeLanguage('en')
+    }
   })
 
   // ---- loading state -------------------------------------------------------

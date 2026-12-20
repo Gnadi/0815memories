@@ -71,6 +71,8 @@
   },
   "compare": {
     "eyebrow": "Rezept-Fork",
+    "close": "Schließen",
+    "versus": "vs.",
     "title": "Vergleichsansicht",
     "subtitle": "Die kulinarische Reise über {{count}} Jahre Geschmack und Tradition nachverfolgt.",
     "originalBranch": "Ursprünglicher Zweig",

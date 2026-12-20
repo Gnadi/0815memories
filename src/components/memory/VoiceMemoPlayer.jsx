@@ -131,13 +131,14 @@ export function SingleMemoPlayer({ memo }) {
 }
 
 export default function VoiceMemoPlayer({ voiceMemos }) {
+  const { t } = useTranslation('memory')
   if (!voiceMemos?.length) return null
 
   return (
     <div className="mt-8">
       <h3 className="flex items-center gap-2 text-sm font-semibold text-bark mb-3">
-        <Mic className="w-4 h-4 text-kaydo" />
-        Voice Memos
+        <Mic className="w-4 h-4 text-kaydo" aria-hidden="true" />
+        {t('voiceMemos.heading')}
         <span className="text-bark-muted font-normal">({voiceMemos.length})</span>
       </h3>
       <div className="space-y-2">
