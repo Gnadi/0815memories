@@ -259,7 +259,7 @@
       },
       {
         "q": "Are my photos encrypted?",
-        "a": "Yes. Photos, videos, letters and Vault capsules are encrypted with AES-256 in your browser before they're uploaded. The family's key is kept in our database so every family device can open them, so Kaydo is not end-to-end encrypted: whoever runs its database could technically decrypt them. Not encrypted are dates, the family's name and a child's date of birth; the photo and design of your login page, which anyone with your family's link can see; and the print file of a book or poster you order, because a print shop can only print what it can read. Kaydo tells you before it makes a print file, keeps it to your family's admins and deletes it after 30 days."
+        "a": "Yes. Photos, videos, letters and Vault capsules are encrypted with AES-256 in your browser before they're uploaded. The family's key is kept in our database so every family device can open them, so Kaydo is not end-to-end encrypted: whoever runs its database could technically decrypt them. Not encrypted are dates, the family's name and a child's date of birth; the photo and design of your login page, which anyone who knows or guesses your address can see; and the print file of a book or poster you order, because a print shop can only print what it can read. Kaydo tells you before it makes a print file, keeps it to your family's admins and deletes it after 30 days."
       },
       {
         "q": "Is Kaydo a social network like Facebook?",

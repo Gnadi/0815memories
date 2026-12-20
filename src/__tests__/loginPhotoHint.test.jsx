@@ -23,7 +23,7 @@ vi.mock('../services/family', () => ({
 import LoginPhotoHint from '../components/home/LoginPhotoHint'
 
 const renderHint = () => render(<MemoryRouter><LoginPhotoHint /></MemoryRouter>)
-const TITLE = 'Give your login page a face'
+const TITLE = 'Give your login page a picture of its own'
 
 describe('the login photo hint', () => {
   beforeEach(() => {

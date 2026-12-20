@@ -87,8 +87,8 @@
   },
   "loginPhotoHint": {
     "eyebrow": "Tip for admins",
-    "title": "Give your login page a face",
-    "body": "Welcome your family there with a photo of you.",
+    "title": "Give your login page a picture of its own",
+    "body": "Welcome your family there with a picture you are happy to show, such as your home or a favourite place. Anyone who knows or guesses your address sees it without signing in.",
     "action": "Choose a photo",
     "notNow": "Not now"
   },
@@ -115,9 +115,9 @@
     "later": "Later",
     "design": {
       "title": "Make the login page yours",
-      "body": "This is the page your family sees before signing in. A family photo makes it feel like yours.",
+      "body": "This is the page your family sees before signing in. A picture of your own makes it feel like yours.",
       "photoLabel": "Photo on the login page",
-      "photoHint": "Everyone with the link sees this photo before signing in, so it is stored without encryption. Choose one you are happy to show.",
+      "photoHint": "Anyone who knows or guesses your address sees this picture and your family name without signing in, so it is stored without encryption. Choose one you would show a stranger, ideally without children in it.",
       "editorLabel": "Colours, text and layout",
       "editorHint": "Pick a theme or design the page yourself in the editor. You come back here afterwards.",
       "openEditor": "Open the editor",

@@ -167,7 +167,7 @@
         "paragraphs": [
           "We use technical and organizational measures designed to protect your data, including encryption in transit and access controls.",
           "Photos, videos, voice memos and the text of your content are encrypted with AES-256 in your browser before they are uploaded. We keep your family's key in our database, so that every device of the family can open the content. This is not end-to-end encryption: whoever operates the database could technically decrypt the content.",
-          "Not encrypted are: the family's name and address, dates, a child's date of birth, the admins' email addresses, the photo and design of the login page (visible to anyone with the family's link), feedback, and the print file of an ordered book or poster. Content from before it was encrypted is encrypted as soon as an admin opens the app.",
+          "Not encrypted are: the family's name and address, dates, a child's date of birth, the admins' email addresses, the photo and design of the login page (visible to anyone who knows or guesses the family's address), feedback, and the print file of an ordered book or poster. Content from before it was encrypted is encrypted as soon as an admin opens the app.",
           "Someone who leaves or is removed from a family loses access to the app. Media files whose addresses and key a former member already had can still be fetched and decrypted by them, because the key is not changed.",
           "While no system can be perfectly secure, we continuously work to safeguard your information."
         ]

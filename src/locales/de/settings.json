@@ -32,7 +32,7 @@
   },
   "loginImage": {
     "label": "Bild der Login-Seite",
-    "description": "Lade ein Foto hoch, das die Standard-Illustration auf deiner Login-Seite ersetzt. Jeder, der den Link eurer Familie öffnet, sieht es ohne Anmeldung, deshalb wird es unverschlüsselt gespeichert. Wähle ein Bild, das du auch Fremden zeigen würdest.",
+    "description": "Lade ein Foto hoch, das die Standard-Illustration auf deiner Login-Seite ersetzt. Jeder, der die Adresse eurer Familie kennt oder errät, sieht es ohne Anmeldung, deshalb wird es unverschlüsselt gespeichert. Wähle ein Bild, das du auch Fremden zeigen würdest, am besten ohne Kinder darauf.",
     "updated": "Login-Bild aktualisiert!",
     "removed": "Login-Bild entfernt.",
     "saveFailed": "Bild konnte nicht gespeichert werden"

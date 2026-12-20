@@ -259,7 +259,7 @@
       },
       {
         "q": "Sind meine Fotos verschlüsselt?",
-        "a": "Ja. Fotos, Videos, Briefe und Tresor-Zeitkapseln werden mit AES-256 direkt in deinem Browser verschlüsselt, bevor sie hochgeladen werden. Den Schlüssel der Familie verwahren wir in unserer Datenbank, damit jedes Gerät der Familie sie öffnen kann. Kaydo ist deshalb nicht Ende-zu-Ende-verschlüsselt: Wer die Datenbank betreibt, könnte sie technisch entschlüsseln. Nicht verschlüsselt sind Datumsangaben, der Name der Familie und das Geburtsdatum eines Kindes; Foto und Gestaltung eurer Login-Seite, die jeder mit dem Link eurer Familie sehen kann; und die Druckdatei eines Buchs oder Posters, das du bestellst, denn eine Druckerei kann nur drucken, was sie lesen kann. Kaydo sagt dir das, bevor die Druckdatei entsteht, gibt sie nur den Admins deiner Familie frei und löscht sie nach 30 Tagen."
+        "a": "Ja. Fotos, Videos, Briefe und Tresor-Zeitkapseln werden mit AES-256 direkt in deinem Browser verschlüsselt, bevor sie hochgeladen werden. Den Schlüssel der Familie verwahren wir in unserer Datenbank, damit jedes Gerät der Familie sie öffnen kann. Kaydo ist deshalb nicht Ende-zu-Ende-verschlüsselt: Wer die Datenbank betreibt, könnte sie technisch entschlüsseln. Nicht verschlüsselt sind Datumsangaben, der Name der Familie und das Geburtsdatum eines Kindes; Foto und Gestaltung eurer Login-Seite, die jeder sehen kann, der eure Adresse kennt oder errät; und die Druckdatei eines Buchs oder Posters, das du bestellst, denn eine Druckerei kann nur drucken, was sie lesen kann. Kaydo sagt dir das, bevor die Druckdatei entsteht, gibt sie nur den Admins deiner Familie frei und löscht sie nach 30 Tagen."
       },
       {
         "q": "Ist Kaydo ein soziales Netzwerk wie Facebook?",
