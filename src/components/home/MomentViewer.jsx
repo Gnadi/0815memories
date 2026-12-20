@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo, useCallback } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   X,
   ChevronLeft,
@@ -22,6 +22,7 @@ import { thumbAt, tinyPreviewAt } from '../../utils/mediaThumbs'
 import { focusStyleAt } from '../../utils/mediaFocus'
 import useMediaQuery from '../../hooks/useMediaQuery'
 import useCloseOnBack from '../../hooks/useCloseOnBack'
+import useDialogFocus from '../../hooks/useDialogFocus'
 
 // How long a photo stays up before the story moves on.
 const PHOTO_MS = 5000
@@ -420,6 +421,15 @@ export default function MomentViewer({ moments, initialIndex, onClose, isAdmin, 
     [authorName]
   )
 
+  const mobileRef = useRef(null)
+  const desktopRef = useRef(null)
+  // On the stack of open dialogs without an onEscape of its own: this viewer
+  // closes itself on Escape, and being on top keeps a dialog beneath it from
+  // closing in the same keystroke.
+  // The phone and desktop layouts are different elements; passing the ref of
+  // the one on screen re-runs the hook when a resize swaps them.
+  useDialogFocus(isDesktop ? desktopRef : mobileRef, Boolean(moment))
+
   if (!moment) return null
 
   // Progress bar segments — one per media item in the current moment, drawn
@@ -546,6 +556,10 @@ export default function MomentViewer({ moments, initialIndex, onClose, isAdmin, 
   if (!isDesktop) {
     return (
       <div
+        ref={mobileRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label={t('momentsPage.title')}
         className="fixed inset-0 z-50 bg-bark touch-none"
         onPointerDown={handlePointerDown}
         onPointerUp={(e) => handlePointerUp(e, null)}
@@ -682,7 +696,7 @@ export default function MomentViewer({ moments, initialIndex, onClose, isAdmin, 
 
   // ─── DESKTOP: centered card modal ───
   return (
-    <div className="flex fixed inset-0 z-50 items-center justify-center">
+    <div ref={desktopRef} role="dialog" aria-modal="true" aria-label={t('momentsPage.title')} className="flex fixed inset-0 z-50 items-center justify-center">
       {/* Dark backdrop */}
       <div className="absolute inset-0 bg-black/70" onClick={close} />
 

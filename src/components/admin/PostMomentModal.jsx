@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react'
+import { useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { X, Plus, Image as ImageIcon, Video, Camera } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
@@ -12,6 +12,7 @@ import SortableMediaTiles from './SortableMediaTiles'
 import FocusPicker from './FocusPicker'
 import DictationField from '../../components/DictationField'
 import { appendDictation } from '../../hooks/useDictation'
+import useDialogFocus from '../../hooks/useDialogFocus'
 
 function buildInitialImages(moment) {
   if (moment?.images?.length) {
@@ -90,6 +91,9 @@ export default function PostMomentModal({ moment, draft, converting, onClose, on
   })
   const [mediaError, setMediaError] = useState(false)
   const [saving, setSaving] = useState(false)
+  const dialogRef = useRef(null)
+  const titleId = useId()
+  useDialogFocus(dialogRef, true, undefined, { onEscape: saving ? undefined : onClose })
   const [saveError, setSaveError] = useState('')
   const [focusingId, setFocusingId] = useState(null)
   const fileInputRef = useRef(null)
@@ -168,10 +172,10 @@ export default function PostMomentModal({ moment, draft, converting, onClose, on
       <div className="absolute inset-0 bg-black/50" onClick={onClose} />
 
       {/* Modal */}
-      <div className="relative bg-warm-white rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto shadow-xl">
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} className="relative bg-warm-white rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto shadow-xl">
         {/* Header */}
         <div className="flex items-center justify-between p-5 border-b border-cream-dark sticky top-0 bg-warm-white rounded-t-2xl z-10">
-          <h2 className="text-lg font-bold text-bark">
+          <h2 id={titleId} className="text-lg font-bold text-bark">
             {isEditing ? t('postMoment.titleEdit') : t('postMoment.titleNew')}
           </h2>
           <button onClick={onClose} className="text-bark-muted hover:text-bark">

@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
@@ -6,6 +6,7 @@ import CrossfadeImage from '../media/CrossfadeImage'
 import { tinyPreviewAt } from '../../utils/mediaThumbs'
 import useSwipe from './useSwipe'
 import useCloseOnBack from '../../hooks/useCloseOnBack'
+import useDialogFocus from '../../hooks/useDialogFocus'
 
 /**
  * The fullscreen view of a memory's photos, shared by the detail page's hero
@@ -29,6 +30,11 @@ export default function PhotoLightbox({ images, thumbs = [], thumbsTiny, index, 
   const next = () => setIndex((i) => (i + 1) % count)
   const swipe = useSwipe(prev, next)
   const close = useCloseOnBack(onClose)
+  const dialogRef = useRef(null)
+  // On the stack of open dialogs without an onEscape of its own: this viewer
+  // closes itself on Escape, and being on top keeps a dialog beneath it from
+  // closing in the same keystroke.
+  useDialogFocus(dialogRef, true)
   // setIndex should be stable (a state setter), or this re-runs, and with it
   // the body scroll lock, on every render.
   useEffect(() => {
@@ -47,6 +53,7 @@ export default function PhotoLightbox({ images, thumbs = [], thumbsTiny, index, 
 
   return createPortal(
     <div
+      ref={dialogRef}
       className="fixed inset-0 z-50 bg-black flex items-center justify-center"
       role="dialog"
       aria-modal="true"

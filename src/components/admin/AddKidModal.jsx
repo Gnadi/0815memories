@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react'
+import { useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useReloadGuard } from '../../hooks/useReloadGuard'
 import { X, User } from 'lucide-react'
@@ -8,6 +8,7 @@ import { encryptAndUpload } from '../../utils/encryptedUpload'
 import EncryptedImage from '../media/EncryptedImage'
 import { devError } from '../../utils/devLog'
 import { dayFromStored, storedFromDay } from '../../utils/calendarDay'
+import useDialogFocus from '../../hooks/useDialogFocus'
 
 export default function AddKidModal({ kid, onClose, onSave }) {
   const { t } = useTranslation('journal')
@@ -22,6 +23,9 @@ export default function AddKidModal({ kid, onClose, onSave }) {
     kid?.profilePhoto ? { preview: kid.profilePhoto, url: kid.profilePhoto, uploading: false } : null
   )
   const [saving, setSaving] = useState(false)
+  const dialogRef = useRef(null)
+  const titleId = useId()
+  useDialogFocus(dialogRef, true, undefined, { onEscape: saving ? undefined : onClose })
   const [error, setError] = useState('')
   const fileInputRef = useRef(null)
 
@@ -70,9 +74,9 @@ export default function AddKidModal({ kid, onClose, onSave }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/50" onClick={onClose} />
-      <div className="relative bg-warm-white rounded-2xl w-full max-w-sm shadow-xl">
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} className="relative bg-warm-white rounded-2xl w-full max-w-sm shadow-xl">
         <div className="flex items-center justify-between p-5 border-b border-cream-dark">
-          <h2 className="text-lg font-bold text-bark">{kid ? t('kidModal.editTitle') : t('kidModal.addTitle')}</h2>
+          <h2 id={titleId} className="text-lg font-bold text-bark">{kid ? t('kidModal.editTitle') : t('kidModal.addTitle')}</h2>
           <button onClick={onClose} className="text-bark-muted hover:text-bark">
             <X className="w-5 h-5" />
           </button>

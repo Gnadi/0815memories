@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Loader2, ShieldCheck } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { devError } from '../../utils/devLog'
+import useDialogFocus from '../../hooks/useDialogFocus'
 
 // What Firebase answers for a password that does not match, by SDK version.
 const WRONG_PASSWORD = ['auth/wrong-password', 'auth/invalid-credential', 'auth/invalid-login-credentials']
@@ -23,6 +24,8 @@ export default function ReauthDialog({ title, description, confirmLabel, onConfi
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const dialogRef = useRef(null)
+  useDialogFocus(dialogRef, true, undefined, { onEscape: busy ? undefined : onCancel })
 
   const submit = async (e) => {
     e.preventDefault()
@@ -50,6 +53,7 @@ export default function ReauthDialog({ title, description, confirmLabel, onConfi
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-bark/40 px-4" role="presentation">
       <form
+        ref={dialogRef}
         onSubmit={submit}
         role="dialog"
         aria-modal="true"
@@ -70,7 +74,6 @@ export default function ReauthDialog({ title, description, confirmLabel, onConfi
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           autoComplete="current-password"
-          autoFocus
           className="w-full px-4 py-2.5 bg-cream rounded-xl text-sm text-bark outline-none focus:ring-2 focus:ring-red-300"
         />
         {error && <p className="text-sm text-rose-700 bg-rose-50 px-4 py-2 rounded-lg mt-3" role="alert">{error}</p>}

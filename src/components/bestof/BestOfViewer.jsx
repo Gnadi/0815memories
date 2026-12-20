@@ -32,6 +32,7 @@ import {
 import { CollageSlide } from './BestOfCollage'
 import { BookendsSlide, CalendarSlide, PlacesSlide, RhythmSlide, YearAgoSlide } from './BestOfCards'
 import './bestOf.css'
+import useDialogFocus from '../../hooks/useDialogFocus'
 
 const SLIDES = {
   intro: StyledIntro,
@@ -463,6 +464,12 @@ export default function BestOfViewer({ bestOf, onClose, onRemake }) {
     setHolding(false)
   }
 
+  const dialogRef = useRef(null)
+  // On the stack of open dialogs without an onEscape of its own: this viewer
+  // closes itself on Escape, and being on top keeps a dialog beneath it from
+  // closing in the same keystroke.
+  useDialogFocus(dialogRef, Boolean(slide))
+
   if (!slide) return null
 
   const ink = light ? 'text-[var(--bo-ink)]' : 'text-white'
@@ -514,6 +521,7 @@ export default function BestOfViewer({ bestOf, onClose, onRemake }) {
 
   return (
     <div
+      ref={dialogRef}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black"
       role="dialog"
       aria-modal="true"

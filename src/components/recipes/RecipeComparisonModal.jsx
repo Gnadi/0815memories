@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { X, ChefHat, GitFork, Copy, Share2 } from 'lucide-react'
 import EncryptedImage from '../media/EncryptedImage'
+import useDialogFocus from '../../hooks/useDialogFocus'
 
 function computeDiffTags(versA, versB) {
   // Map A ingredients by normalized name for O(1) lookup and full-text comparison
@@ -58,6 +59,9 @@ export default function RecipeComparisonModal({ versionA, versionB, allVersions,
   const [localA, setLocalA] = useState(versionA)
   const [localB, setLocalB] = useState(versionB)
   const [copied, setCopied] = useState(false)
+  const dialogRef = useRef(null)
+  const titleId = useId()
+  useDialogFocus(dialogRef, true, undefined, { onEscape: onClose })
 
   const { enrichedA, enrichedB } = computeDiffTags(localA, localB)
 
@@ -101,7 +105,7 @@ export default function RecipeComparisonModal({ versionA, versionB, allVersions,
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-sm">
       <div className="min-h-full flex items-start justify-center p-4 py-8">
-        <div className="w-full max-w-5xl bg-cream rounded-3xl shadow-2xl overflow-hidden">
+        <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} className="w-full max-w-5xl bg-cream rounded-3xl shadow-2xl overflow-hidden">
 
           {/* Header */}
           <div className="flex items-start justify-between p-5 border-b border-cream-dark">
@@ -109,7 +113,7 @@ export default function RecipeComparisonModal({ versionA, versionB, allVersions,
               <p className="text-xs font-bold uppercase tracking-widest text-kaydo mb-1">
                 {t('compare.eyebrow')}
               </p>
-              <h2 className="text-2xl font-bold text-bark">{t('compare.title')}</h2>
+              <h2 id={titleId} className="text-2xl font-bold text-bark">{t('compare.title')}</h2>
               <p className="text-sm text-bark-muted mt-1">
                 {t('compare.subtitle', { count: Math.abs((localB.year || 0) - (localA.year || 0)) })}
               </p>

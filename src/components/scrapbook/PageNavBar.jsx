@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ChevronLeft, ChevronRight, ChevronDown, Plus, Trash2 } from 'lucide-react'
+import useDialogFocus from '../../hooks/useDialogFocus'
 
 /**
  * Previous page · Page X · Next page — the row just under the canvas.
@@ -15,6 +16,9 @@ export default function PageNavBar({
 }) {
   const { t } = useTranslation('scrapbook')
   const [open, setOpen] = useState(false)
+  const sheetRef = useRef(null)
+  const titleId = useId()
+  useDialogFocus(sheetRef, open, undefined, { onEscape: () => setOpen(false) })
   const pageLabel = currentPageIndex === 0
     ? t('pageNav.coverLabel', { total: pages.length })
     : t('pageNav.pageLabel', { number: currentPageIndex + 1, total: pages.length })
@@ -53,17 +57,22 @@ export default function PageNavBar({
       {open && (
         <>
           <div className="fixed inset-0 z-40 bg-black/30" onClick={() => setOpen(false)} />
-          <div className="fixed z-50 bg-warm-white shadow-2xl flex flex-col
+          <div
+            ref={sheetRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={titleId}
+            className="fixed z-50 bg-warm-white shadow-2xl flex flex-col
             left-0 right-0 bottom-0 rounded-t-2xl max-h-[55vh]
             lg:left-1/2 lg:-translate-x-1/2 lg:right-auto lg:bottom-28 lg:w-[420px] lg:rounded-2xl">
             <div className="flex items-center justify-between px-4 pt-3 pb-2 border-b border-cream-dark">
-              <h3 className="text-sm font-semibold text-bark">{t('pageNav.pagesHeading')}</h3>
+              <h3 id={titleId} className="text-sm font-semibold text-bark">{t('pageNav.pagesHeading')}</h3>
               <button
                 type="button"
                 onClick={() => { onAddPage(); }}
                 className="flex items-center gap-1 text-xs font-medium text-kaydo hover:text-kaydo-dark"
               >
-                <Plus className="w-4 h-4" /> Add page
+                <Plus className="w-4 h-4" /> {t('pageNav.addPage')}
               </button>
             </div>
             <div className="flex-1 overflow-y-auto p-3 grid grid-cols-3 sm:grid-cols-4 gap-3">

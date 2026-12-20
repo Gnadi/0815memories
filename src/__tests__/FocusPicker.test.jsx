@@ -22,10 +22,10 @@ describe('FocusPicker', () => {
     render(<FocusPicker item={{ id: 'a', preview: 'blob:a', focus: '' }} onSave={onSave} onClose={() => {}} />)
 
     fireEvent.change(document.querySelector('input[type=range]'), { target: { value: '2' } })
-    fireEvent.pointerDown(screen.getByLabelText('focus.title'), { clientX: 40, clientY: 25 })
+    fireEvent.pointerDown(screen.getByRole('slider', { name: 'focus.title' }), { clientX: 40, clientY: 25 })
     expect(screen.getByText('2.0×')).toBeTruthy()
 
-    fireEvent.keyDown(screen.getByLabelText('focus.title'), { key: 'ArrowRight' })
+    fireEvent.keyDown(screen.getByRole('slider', { name: 'focus.title' }), { key: 'ArrowRight' })
     fireEvent.click(screen.getByText('focus.done'))
     expect(onSave).toHaveBeenCalledWith('25 25 2')
   })

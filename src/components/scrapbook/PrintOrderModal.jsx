@@ -10,6 +10,7 @@ import { uploadPrintFile } from '../../utils/printUpload'
 import { createPrintCheckout } from '../../utils/printCheckout'
 import { devError } from '../../utils/devLog'
 import { isDemoMode } from '../../demo/demoMode'
+import useDialogFocus from '../../hooks/useDialogFocus'
 
 /**
  * "Print" — order the scrapbook as a printed book from Peecho.
@@ -136,6 +137,9 @@ export default function PrintOrderModal({ familyId, title, sheets, onRender, onC
     onClose()
   }
 
+  const dialogRef = useRef(null)
+  useDialogFocus(dialogRef, true, undefined, { onEscape: busy ? undefined : handleClose })
+
   const renderedFraction = rendered.total > 0 ? rendered.done / rendered.total : 0
 
   return (
@@ -143,6 +147,7 @@ export default function PrintOrderModal({ familyId, title, sheets, onRender, onC
       <div className="absolute inset-0 bg-black/50" onClick={busy ? undefined : handleClose} />
 
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="print-order-title"

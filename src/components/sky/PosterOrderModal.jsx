@@ -7,6 +7,7 @@ import { uploadPrintFile } from '../../utils/printUpload'
 import { createPrintCheckout } from '../../utils/printCheckout'
 import { devError } from '../../utils/devLog'
 import { isDemoMode } from '../../demo/demoMode'
+import useDialogFocus from '../../hooks/useDialogFocus'
 
 /**
  * "Order as a wall print" — the birth sky poster, printed by Peecho.
@@ -120,11 +121,15 @@ export default function PosterOrderModal({ familyId, title, ready, onRender, onC
     onClose()
   }
 
+  const dialogRef = useRef(null)
+  useDialogFocus(dialogRef, true, undefined, { onEscape: busy ? undefined : handleClose })
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/50" onClick={busy ? undefined : handleClose} />
 
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="poster-order-title"

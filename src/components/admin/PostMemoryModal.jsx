@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { X, Plus, Image as ImageIcon, Mic, Video, Camera } from 'lucide-react'
 import { Timestamp } from '../../config/firestore'
@@ -23,6 +23,7 @@ import {
   richToPlainText,
   stripPendingMedia,
 } from '../../utils/richText'
+import useDialogFocus from '../../hooks/useDialogFocus'
 
 /**
  * Ceiling on the serialized description, checked before the write.
@@ -183,6 +184,9 @@ export default function PostMemoryModal({
   const [voiceMemos, setVoiceMemos] = useState(memory?.voiceMemos || [])
   const [showRecorder, setShowRecorder] = useState(false)
   const [saving, setSaving] = useState(false)
+  const dialogRef = useRef(null)
+  const titleId = useId()
+  useDialogFocus(dialogRef, true, undefined, { onEscape: saving ? undefined : onClose })
   const fileInputRef = useRef(null)
   const cameraInputRef = useRef(null)
   const videoFileInputRef = useRef(null)
@@ -291,10 +295,10 @@ export default function PostMemoryModal({
       <div className="absolute inset-0 bg-black/50" onClick={onClose} />
 
       {/* Modal */}
-      <div className="relative bg-warm-white rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-xl">
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} className="relative bg-warm-white rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-xl">
         {/* Header */}
         <div className="flex items-center justify-between p-5 border-b border-cream-dark sticky top-0 bg-warm-white rounded-t-2xl z-10">
-          <h2 className="text-lg font-bold text-bark">
+          <h2 id={titleId} className="text-lg font-bold text-bark">
             {memory ? t('postMemory.titleEdit') : t('postMemory.titleNew')}
           </h2>
           <button

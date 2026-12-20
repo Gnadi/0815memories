@@ -1,9 +1,11 @@
+import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Gift, MapPin, X } from 'lucide-react'
 import EncryptedImage from '../media/EncryptedImage'
 import { tinyPreviewAt } from '../../utils/mediaThumbs'
 import useCloseOnBack from '../../hooks/useCloseOnBack'
 import { yearsAgo } from '../../utils/advent'
+import useDialogFocus from '../../hooks/useDialogFocus'
 
 /**
  * What is behind an opened door, large: the photo, when and where, the
@@ -12,6 +14,8 @@ import { yearsAgo } from '../../utils/advent'
 export default function AdventDoorSheet({ door, year, formatDate, onClose, onOpenEntry }) {
   const { t } = useTranslation('advent')
   const close = useCloseOnBack(onClose)
+  const dialogRef = useRef(null)
+  useDialogFocus(dialogRef, true, undefined, { onEscape: close })
   const { day, entry, onThisDay } = door
   const doc = entry?.doc
   const photo = doc?.images?.[0] || doc?.imageUrl
@@ -21,6 +25,7 @@ export default function AdventDoorSheet({ door, year, formatDate, onClose, onOpe
 
   return (
     <div
+      ref={dialogRef}
       className="fixed inset-0 z-50 bg-black/60 flex items-end sm:items-center justify-center p-0 sm:p-6"
       role="dialog"
       aria-modal="true"

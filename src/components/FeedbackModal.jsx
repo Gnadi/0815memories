@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { useLocation } from 'react-router-dom'
@@ -15,6 +15,7 @@ import {
 import { devError } from '../utils/devLog'
 import DictationField from './DictationField'
 import { appendDictation } from '../hooks/useDictation'
+import useDialogFocus from '../hooks/useDialogFocus'
 
 /**
  * "How is the app treating you?" — a note to whoever runs Kaydo, not to the
@@ -43,6 +44,8 @@ export default function FeedbackModal({ onClose, onSent }) {
   const [sending, setSending] = useState(false)
   const [sent, setSent] = useState(false)
   const [error, setError] = useState('')
+  const dialogRef = useRef(null)
+  useDialogFocus(dialogRef, true, undefined, { onEscape: sending ? undefined : onClose })
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -83,6 +86,7 @@ export default function FeedbackModal({ onClose, onSent }) {
       <div className="absolute inset-0 bg-black/50" onClick={onClose} />
 
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-label={t('modal.title')}
