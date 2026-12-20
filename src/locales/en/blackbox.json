@@ -64,6 +64,7 @@
     "noContent": "Please add a message, photo, video, or voice note.",
     "milestoneNeedsBirthday": "Please select a child with a birthday to use a milestone trigger.",
     "incompleteDate": "Please fill in the complete unlock date (month, day, and year).",
+    "invalidDate": "This date does not exist. Please check the day and the month.",
     "noUnlockDate": "Please set an unlock date.",
     "sealFailed": "Failed to seal. Please try again.",
     "unlockDateInPast": "That date has already passed, so the capsule would open immediately. Pick a date in the future."

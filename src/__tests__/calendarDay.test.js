@@ -7,7 +7,7 @@
    Vitest runs each file in a forked process, so changing TZ here does not
    reach other files; it is put back after each test all the same. */
 import { describe, it, expect, afterEach, vi } from 'vitest'
-import { toCalendarDate, dayFromStored, storedFromDay, storedFromParts, localToday } from '../utils/calendarDay'
+import { isCalendarDay, toCalendarDate, dayFromStored, storedFromDay, storedFromParts, localToday } from '../utils/calendarDay'
 import { isOnThisDay } from '../utils/helpers'
 import { onThisDayRanges, yearRange } from '../services/timeline'
 import { entryDate } from '../utils/journalContent'
@@ -116,5 +116,22 @@ describe('localToday', () => {
     expect(localToday(new Date('2026-05-31T22:30:00Z'))).toBe('2026-06-01')
     env.TZ = 'America/Los_Angeles'
     expect(localToday(new Date('2026-06-01T03:00:00Z'))).toBe('2026-05-31')
+  })
+})
+
+describe('isCalendarDay', () => {
+  it('takes the days that exist and refuses the ones Date would roll over', () => {
+    expect(isCalendarDay(2041, 2, 28)).toBe(true)
+    expect(isCalendarDay(2040, 2, 29)).toBe(true)
+    expect(isCalendarDay(2041, 12, 31)).toBe(true)
+    // 30 February used to be sealed as 2 March without a word.
+    expect(isCalendarDay(2041, 2, 30)).toBe(false)
+    expect(isCalendarDay(2041, 2, 29)).toBe(false)
+    expect(isCalendarDay(2041, 4, 31)).toBe(false)
+    expect(isCalendarDay(2041, 13, 1)).toBe(false)
+    expect(isCalendarDay(2041, 0, 1)).toBe(false)
+    expect(isCalendarDay(2041, 1, 0)).toBe(false)
+    expect(isCalendarDay(2041, 1, 1.5)).toBe(false)
+    expect(isCalendarDay(NaN, 1, 1)).toBe(false)
   })
 })

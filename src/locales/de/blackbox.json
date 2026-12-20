@@ -64,6 +64,7 @@
     "noContent": "Bitte füge eine Nachricht, ein Foto, ein Video oder eine Sprachnotiz hinzu.",
     "milestoneNeedsBirthday": "Bitte wähle ein Kind mit Geburtstag, um einen Meilenstein-Auslöser zu nutzen.",
     "incompleteDate": "Bitte gib das vollständige Freischalt-Datum an (Monat, Tag und Jahr).",
+    "invalidDate": "Dieses Datum gibt es nicht. Bitte prüfe Tag und Monat.",
     "noUnlockDate": "Bitte lege ein Freischalt-Datum fest.",
     "sealFailed": "Versiegeln fehlgeschlagen. Bitte versuche es erneut.",
     "unlockDateInPast": "Dieses Datum liegt bereits in der Vergangenheit — die Kapsel würde sich sofort öffnen. Wähle ein Datum in der Zukunft."

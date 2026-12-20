@@ -10,7 +10,8 @@ import { useBlackBox, addMonths, LEGACY_GRACE_MONTHS } from '../hooks/useBlackBo
 import { useKids } from '../hooks/useKids'
 import { useMediaUploader, videoPosterFields } from '../hooks/useMediaUploader'
 import { devError } from '../utils/devLog'
-import { storedFromParts, toCalendarDate } from '../utils/calendarDay'
+import { isCalendarDay, storedFromParts, toCalendarDate } from '../utils/calendarDay'
+import { formatDateIn } from '../utils/dateFormat'
 import DictationField from '../components/DictationField'
 import { appendDictation } from '../hooks/useDictation'
 
@@ -28,7 +29,7 @@ function computeMilestoneDate(birthdate, milestone) {
 }
 
 export default function CreateBlackBoxPage() {
-  const { t } = useTranslation('blackbox')
+  const { t, i18n } = useTranslation('blackbox')
   const { isAdmin, familyId, encryptionKey } = useAuth()
   const navigate = useNavigate()
   const { kids, loading: kidsLoading } = useKids(familyId, encryptionKey)
@@ -93,16 +94,19 @@ export default function CreateBlackBoxPage() {
     }
     if (form.triggerType === 'specificDate') {
       const { specificYear, specificMonth, specificDay } = form
-      if (specificYear && specificMonth && specificDay) {
-        return storedFromParts(Number(specificYear), Number(specificMonth), Number(specificDay))
+      const parts = [specificYear, specificMonth, specificDay].map(Number)
+      if (specificYear && specificMonth && specificDay && isCalendarDay(...parts)) {
+        return storedFromParts(...parts)
       }
     }
     return null
   }
 
   const unlockDate = getUnlockDate()
+  // In the app's language: this is the date the confirmation reads out before
+  // the capsule is sealed for good.
   const unlockDateStr = unlockDate
-    ? toCalendarDate(unlockDate).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
+    ? formatDateIn(toCalendarDate(unlockDate), i18n.language, { year: 'numeric', month: 'long', day: 'numeric' })
     : null
 
   const handleImagePick = async (e, inputRef) => {
@@ -133,7 +137,8 @@ export default function CreateBlackBoxPage() {
       if (form.triggerType === 'milestone' && !selectedKid?.birthdate) {
         setSubmitError(t('errors.milestoneNeedsBirthday'))
       } else if (form.triggerType === 'specificDate') {
-        setSubmitError(t('errors.incompleteDate'))
+        const complete = form.specificYear && form.specificMonth && form.specificDay
+        setSubmitError(t(complete ? 'errors.invalidDate' : 'errors.incompleteDate'))
       } else {
         setSubmitError(t('errors.noUnlockDate'))
       }

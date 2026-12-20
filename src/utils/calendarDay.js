@@ -61,6 +61,19 @@ export function storedFromDay(day) {
 }
 
 /** The same, for a day given as numbers (month 1-12). */
+/**
+ * Whether year, month (1–12) and day name a day that exists. Date takes 30
+ * February without complaint and makes it 2 March, which a form would then
+ * show and store as if it had been typed.
+ */
+export function isCalendarDay(year, month, day) {
+  if (![year, month, day].every(Number.isInteger) || month < 1 || month > 12 || day < 1) return false
+  const d = new Date(0)
+  d.setUTCFullYear(year, month - 1, day)
+  // A day past the month's end rolls into the next month: 30 February is 2 March.
+  return d.getUTCMonth() === month - 1 && d.getUTCDate() === day
+}
+
 export function storedFromParts(year, month, day) {
   const d = new Date(0)
   d.setUTCFullYear(year, month - 1, day)
