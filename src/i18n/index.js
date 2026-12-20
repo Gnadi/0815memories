@@ -20,7 +20,7 @@
 import i18n from 'i18next'
 import { initReactI18next } from 'react-i18next'
 import LanguageDetector from 'i18next-browser-languagedetector'
-import { LANDING_PAGE_PATHS, pathLanguage } from '../seoRoutes'
+import { BIRTH_SKY_PATHS, LANDING_PAGE_PATHS, pathLanguage } from '../seoRoutes'
 
 import enCommon from '../locales/en/common.json'
 import enLanding from '../locales/en/landing.json'
@@ -60,6 +60,25 @@ export const SUPPORTED_LANGUAGES = ['en', 'de', 'ar', 'fr']
 // pages fall back to English until their namespaces exist (fallbackLng below).
 export const RTL_LANGUAGES = ['ar']
 export const isRtl = (lng) => RTL_LANGUAGES.includes((lng || '').split('-')[0])
+
+// The languages the whole app is in. The rest are shown only on the public
+// shell: the landing page, signing in or up, an invitation and the birth-sky
+// page; everywhere else the page falls back to English.
+export const APP_LANGUAGES = ['en', 'de']
+const SHELL_PATHS = new Set([
+  '/login', '/signup', '/invite',
+  ...Object.values(LANDING_PAGE_PATHS), ...Object.values(BIRTH_SKY_PATHS),
+])
+
+// The language a page is actually shown in, for <html lang> and dir. Setting
+// them from the chosen language had a screen reader read the English app in an
+// Arabic or French voice, and mirrored a layout not built for right to left.
+export function shownLanguage(lng, pathname = '/') {
+  const base = (lng || 'en').split('-')[0]
+  if (APP_LANGUAGES.includes(base)) return base
+  const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname
+  return SHELL_PATHS.has(path) || path.startsWith('/family/') ? base : 'en'
+}
 
 // The landing page's address in each language. Crawlers detect no language,
 // and most of them run no JavaScript, so a language reaches them only at an

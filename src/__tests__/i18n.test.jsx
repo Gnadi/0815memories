@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
-import i18n, { NAMESPACES, EAGER_NAMESPACES, PAGE_NAMESPACES, SUPPORTED_LANGUAGES, isRtl } from '../i18n'
+import i18n, { APP_LANGUAGES, NAMESPACES, EAGER_NAMESPACES, PAGE_NAMESPACES, SUPPORTED_LANGUAGES, isRtl, shownLanguage } from '../i18n'
 import LanguageSwitcher from '../components/LanguageSwitcher'
 
 // Read the locale files straight from disk rather than through the i18n module:
@@ -108,6 +108,38 @@ describe('language detection', () => {
     for (const path of ['/', '/demo', '/login']) {
       window.history.replaceState(null, '', path)
       expect(i18n.services.languageDetector.detect()).not.toContain('de')
+    }
+  })
+})
+
+describe('the language a page is shown in', () => {
+  it('is the chosen one wherever the app is translated into it', () => {
+    expect(shownLanguage('de', '/home')).toBe('de')
+    expect(shownLanguage('en-GB', '/settings')).toBe('en')
+  })
+
+  it('is English inside the app for a language only the public shell has', () => {
+    // <html lang="ar" dir="rtl"> over English text: read in an Arabic voice and mirrored.
+    expect(shownLanguage('ar', '/home')).toBe('en')
+    expect(shownLanguage('fr', '/memory/abc')).toBe('en')
+    expect(shownLanguage('ar', '/privacy-policy')).toBe('en')
+    expect(isRtl(shownLanguage('ar', '/home'))).toBe(false)
+  })
+
+  it('stays Arabic or French on the pages translated into them', () => {
+    for (const path of ['/', '/ar', '/fr/', '/login', '/signup', '/invite', '/family/smith', '/ar/sama-al-wilada']) {
+      expect(shownLanguage('ar', path)).toBe('ar')
+    }
+    expect(shownLanguage('fr', '/fr/ciel-de-naissance')).toBe('fr')
+  })
+
+  it('names as app languages only those with every namespace', () => {
+    for (const lng of APP_LANGUAGES) {
+      for (const ns of NAMESPACES) expect(resources[lng]?.[ns], `${lng}/${ns}`).toBeTruthy()
+    }
+    // And the shell's namespaces exist in every language it is offered in.
+    for (const lng of SUPPORTED_LANGUAGES) {
+      for (const ns of ['common', 'auth', 'landing', 'sky']) expect(resources[lng]?.[ns], `${lng}/${ns}`).toBeTruthy()
     }
   })
 })
