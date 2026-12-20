@@ -3,6 +3,8 @@
 // validated here before it becomes a style — a malformed doc must never
 // break the login page.
 
+import { isAllowedResource } from './loginResources'
+
 export const THEME_FONTS = {
   default: '',
   playful: "'Comic Sans MS', 'Comic Sans', 'Chalkboard SE', cursive",
@@ -67,11 +69,14 @@ function safeColor(value, fallback) {
   return typeof value === 'string' && HEX_COLOR.test(value) ? value : fallback
 }
 
+// An https picture from the app's own Cloudinary cloud, where the designer
+// uploads it. Any other host would learn the IP address of every visitor
+// (utils/loginResources.js).
 function safeUrl(value) {
   if (typeof value !== 'string') return ''
   try {
     const url = new URL(value)
-    return url.protocol === 'https:' ? url.href : ''
+    return url.protocol === 'https:' && isAllowedResource(url.href) ? url.href : ''
   } catch {
     return ''
   }

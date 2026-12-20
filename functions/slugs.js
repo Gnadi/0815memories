@@ -37,6 +37,10 @@ const isSlug = (value) => typeof value === 'string' && /^[a-z0-9-]{1,100}$/.test
 // these keeps it, so isSlug stays a format check and the block sits in
 // claimFamilySlug.
 export const RESERVED_SLUGS = ['www', 'api', 'app', 'admin', 'login', 'auth', 'support', 'help', 'mail', 'status', 'billing', 'account', 'security', 'kaydo', 'demo', 'static', 'assets', 'cdn']
+// And anything that starts like the service's name: `kaydo-help.kaydo.app`
+// reads as the service's own page just as well.
+export const RESERVED_SLUG_PREFIX = 'kaydo-'
+export const isReservedSlug = (slug) => RESERVED_SLUGS.includes(slug) || slug.startsWith(RESERVED_SLUG_PREFIX)
 
 // How long an address a family moved away from stays theirs, forwarding to the
 // new one. A year covers the birthday and holiday messages a link travels in.
@@ -91,7 +95,7 @@ export async function claimFamilySlug(db, familyId, slug) {
 
     const mirrors = await tx.get(db.collection('familyPublic').where('familySlug', '==', slug))
     if (mirrors.docs.some((doc) => doc.id !== familyId)) return false
-    if (RESERVED_SLUGS.includes(slug) && !mirrors.docs.some((doc) => doc.id === familyId)) return false
+    if (isReservedSlug(slug) && !mirrors.docs.some((doc) => doc.id === familyId)) return false
 
     tx.set(ref, { familyId, claimedAt: new Date() })
     return true
@@ -232,7 +236,7 @@ export async function mirrorFamily(db, familyId, fields) {
         if (registered.exists && !mayTake(registered.data(), familyId, now)) continue
         const mirrors = await tx.get(db.collection('familyPublic').where('familySlug', '==', candidate))
         if (mirrors.docs.some((doc) => doc.id !== familyId)) continue
-        if (RESERVED_SLUGS.includes(candidate) && !mirrors.docs.some((doc) => doc.id === familyId)) continue
+        if (isReservedSlug(candidate) && !mirrors.docs.some((doc) => doc.id === familyId)) continue
         slug = candidate
         register = candidate
         break

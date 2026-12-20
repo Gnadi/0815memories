@@ -100,7 +100,7 @@
     "htmlLabel": "HTML",
     "cssLabel": "CSS",
     "charCount": "{{used}} / {{max}} Zeichen",
-    "securityNote": "Skripte, Formulare und Einbettungen werden aus Sicherheitsgründen automatisch entfernt. Das Login-Feld bleibt immer oben auf deiner Seite.",
+    "securityNote": "Skripte, Formulare und Einbettungen werden aus Sicherheitsgründen automatisch entfernt. Links können nur auf Seiten von Kaydo führen, und Bilder, Videos und Schriften laden nur aus Bildern, die du hier hochlädst – so erfährt keine andere Website, wer eure Seite öffnet. Das Login-Feld bleibt immer oben auf deiner Seite.",
     "templatesLabel": "Startvorlagen",
     "templates": {
       "retro": "Retro-Web",

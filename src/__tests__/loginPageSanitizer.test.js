@@ -1,4 +1,9 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
+
+// The app's Cloudinary cloud: the one place besides the site itself a login
+// page may load pictures from (utils/loginResources.js).
+vi.mock('../config/cloudinary', () => ({ CLOUDINARY_CLOUD_NAME: 'x' }))
+
 import {
   sanitizeLoginHtml,
   sanitizeLoginCss,
@@ -74,7 +79,7 @@ describe('sanitizeLoginHtml', () => {
   })
 
   it('rewrites links to open safely in a new tab', () => {
-    const out = sanitizeLoginHtml('<a href="https://example.com">site</a>')
+    const out = sanitizeLoginHtml('<a href="/privacy-policy">site</a>')
     expect(out).toContain('target="_blank"')
     expect(out).toContain('rel="noopener noreferrer"')
   })
@@ -92,6 +97,95 @@ describe('sanitizeLoginHtml', () => {
     expect(sanitizeLoginHtml(null)).toBe('')
     expect(sanitizeLoginHtml(undefined)).toBe('')
     expect(sanitizeLoginHtml(42)).toBe('')
+  })
+})
+
+describe('what a login page may link to and load', () => {
+  // Anyone can found a family, and its login page is served on kaydo.app:
+  // links elsewhere made it a phishing page, and pictures from elsewhere told
+  // another host the IP address of every visitor.
+  it('keeps links within the site and drops the rest', () => {
+    const out = sanitizeLoginHtml(
+      '<a href="/family/x">home</a><a href="#top">up</a>' +
+      '<a href="https://evil.example/login">sign in again</a>' +
+      '<a href="//evil.example">a</a><a href="/\\evil.example">b</a><a href=" https://evil.example">c</a>' +
+      '<svg><a xlink:href="https://evil.example"><text>d</text></a></svg>'
+    )
+    expect(out).toContain('href="/family/x"')
+    expect(out).toContain('href="#top"')
+    expect(out).not.toContain('evil.example')
+    expect(out).toContain('sign in again')
+  })
+
+  it('loads pictures, video and sound only from the site, data: and the app\'s cloud', () => {
+    const out = sanitizeLoginHtml(
+      '<img src="https://res.cloudinary.com/x/image/upload/a.jpg">' +
+      '<img src="/login-art/a.webp"><img src="data:image/png;base64,AAAA">' +
+      '<img src="https://tracker.example/pixel.gif">' +
+      '<img src="https://res.cloudinary.com/someone-else/image/upload/b.jpg">' +
+      '<img srcset="/a.jpg 1x, https://tracker.example/b.jpg 2x">' +
+      '<video poster="https://tracker.example/p.jpg" src="https://tracker.example/v.mp4"></video>' +
+      '<svg><image href="https://tracker.example/i.png"></image><use href="https://tracker.example/s.svg#a"></use></svg>'
+    )
+    expect(out).toContain('res.cloudinary.com/x/image/upload/a.jpg')
+    expect(out).toContain('/login-art/a.webp')
+    expect(out).toContain('data:image/png')
+    expect(out).not.toContain('tracker.example')
+    expect(out).not.toContain('someone-else')
+  })
+
+  it('filters url() in inline styles and SVG attributes', () => {
+    const out = sanitizeLoginHtml(
+      '<p style="color:red;background:url(https://tracker.example/a.png)">x</p>' +
+      '<svg><rect fill="url(https://tracker.example/f.svg#g)"></rect><rect fill="url(#g)"></rect></svg>'
+    )
+    expect(out).not.toContain('tracker.example')
+    expect(out).toContain('color:red')
+    expect(out).toContain('url(#g)')
+  })
+
+  it('lets no animation write an address, and no link ping anyone', () => {
+    const out = sanitizeLoginHtml(
+      '<svg><a><animate attributeName="href" to="https://evil.example"></animate><text>x</text></a></svg>' +
+      '<a href="/x" ping="https://tracker.example">y</a>'
+    )
+    expect(out).not.toMatch(/attributename/i)
+    expect(out).not.toContain('tracker.example')
+  })
+})
+
+describe('what a login stylesheet may load', () => {
+  const blocked = (css) => expect(sanitizeLoginCss(css)).not.toMatch(/tracker\.example/)
+
+  it('keeps url()s to the site, data: and the app\'s cloud', () => {
+    const css = '.a{background:url(/login-art/a.webp)}.b{background:url("https://res.cloudinary.com/x/image/upload/b.jpg")}' +
+      ".c{background-image:url('data:image/svg+xml;utf8,<svg/>')}.d{fill:url(#g)}"
+    expect(sanitizeLoginCss(css)).toBe(css)
+  })
+
+  it('replaces any other with none', () => {
+    expect(sanitizeLoginCss('.a{background:url(https://tracker.example/a.png) no-repeat}'))
+      .toBe('.a{background:none no-repeat}')
+    blocked('@font-face{font-family:f;src:url("https://tracker.example/f.woff2")}')
+    blocked('.a{cursor:url(//tracker.example/c.png),auto}')
+    blocked('.a{background:image-set("https://tracker.example/a.png" 1x)}')
+    blocked('.a{background:-webkit-image-set(url(https://tracker.example/a.png) 1x)}')
+    blocked('.a{background:src("https://tracker.example/a.png")}')
+    blocked('.a{background:var(--x, url(https://tracker.example/a.png))}')
+  })
+
+  it('reads the address as the browser does: escapes, case, line breaks', () => {
+    blocked('.a{background:u\\72l(https://tracker.example/a.png)}')
+    blocked('.a{background:\\75 rl(https://tracker.example/a.png)}')
+    blocked('.a{background:URL(https://tracker.example/a.png)}')
+    blocked('.a{background:url(\\68ttps://tracker.example/a.png)}')
+    blocked('.a{background:url("http\\\ns://tracker.example/a.png")}')
+    blocked('.a{background:url("ht\ttps://tracker.example/a.png")}')
+  })
+
+  it('does not pass over a url() behind one it cannot read to the end', () => {
+    // A quote ends an unquoted url() for the browser, so the second url() is real.
+    blocked('.a{background:url(a.png"), url(https://tracker.example/b.png)}')
   })
 })
 

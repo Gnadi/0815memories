@@ -100,7 +100,7 @@
     "htmlLabel": "HTML",
     "cssLabel": "CSS",
     "charCount": "{{used}} / {{max}} characters",
-    "securityNote": "Scripts, forms, and embeds are automatically removed for safety. The login box always stays on top of your page.",
+    "securityNote": "Scripts, forms, and embeds are automatically removed for safety. Links can only lead to pages on Kaydo, and pictures, videos and fonts load only from images you upload here, so no other website learns who opens your page. The login box always stays on top of your page.",
     "templatesLabel": "Starter templates",
     "templates": {
       "retro": "Retro web",

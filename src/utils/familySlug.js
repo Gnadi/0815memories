@@ -17,7 +17,9 @@ export function generateSlug(name) {
 // test keeps the two equal. Here it only lets the signup form say so early.
 export const RESERVED_SLUGS = ['www', 'api', 'app', 'admin', 'login', 'auth', 'support', 'help', 'mail', 'status', 'billing', 'account', 'security', 'kaydo', 'demo', 'static', 'assets', 'cdn']
 
-export const isReservedSlug = (slug) => RESERVED_SLUGS.includes(slug)
+export const RESERVED_SLUG_PREFIX = 'kaydo-'
+
+export const isReservedSlug = (slug) => RESERVED_SLUGS.includes(slug) || slug.startsWith(RESERVED_SLUG_PREFIX)
 
 /**
  * Extract a family slug from the current hostname's subdomain.

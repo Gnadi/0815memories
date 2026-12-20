@@ -83,6 +83,8 @@ describe.skipIf(!EMULATOR)('family slugs', () => {
 
     it('gives no reserved address to a new claimant', async () => {
       for (const slug of RESERVED_SLUGS) expect(await claimFamilySlug(db, 'fam-a', slug)).toBe(false)
+      expect(await claimFamilySlug(db, 'fam-a', 'kaydo-help')).toBe(false)
+      expect(await holderOf('kaydo-help')).toBe(null)
       expect(await holderOf('login')).toBe(null)
       expect(await publicSlugFor(db, 'fam-a', 'admin', undefined)).toBe(null)
       expect(await holderOf('admin')).toBe(null)
