@@ -215,6 +215,7 @@ export default function InviteRedeemPage() {
       title={t('invite.joinFamily', { name: familyName })}
       subtitle={t('invite.subtitle')}
       badge={t('invite.boundBadge')}
+      footer
     >
       {stepContent()}
     </AuthPageLayout>

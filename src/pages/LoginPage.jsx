@@ -639,6 +639,14 @@ function CustomLoginCard({
           </Link>
         </p>
       )}
+
+      {/* A custom page has no footer, so the card carries its links: the
+          privacy policy is to be in reach where the password is asked for. */}
+      <p className={`mt-5 flex justify-center gap-4 text-xs ${dark ? 'text-cream/70' : 'text-bark-muted'}`}>
+        <Link to="/privacy-policy" className="hover:underline">{t('footer.privacy')}</Link>
+        <Link to="/terms" className="hover:underline">{t('footer.terms')}</Link>
+        <Link to="/contact" className="hover:underline">{t('footer.contact')}</Link>
+      </p>
     </div>
   )
 }

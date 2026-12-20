@@ -139,7 +139,7 @@ describe('login page accessibility', () => {
       expect(screen.getByText('link behind the dialog').closest('[inert]')).not.toBeNull()
 
       // Tab from the last control wraps to the first, and back again.
-      const controls = [...dialog.querySelectorAll('input, button')]
+      const controls = [...dialog.querySelectorAll('a[href], input, button')]
       controls.at(-1).focus()
       fireEvent.keyDown(document, { key: 'Tab' })
       expect(document.activeElement).toBe(controls[0])

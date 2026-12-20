@@ -2,6 +2,12 @@
   "page": {
     "title": "Settings"
   },
+  "legal": {
+    "title": "Legal",
+    "privacy": "Privacy policy",
+    "terms": "Terms of service",
+    "contact": "Contact"
+  },
   "personal": {
     "title": "Your settings",
     "description": "These apply to this device only."
