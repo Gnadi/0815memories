@@ -438,6 +438,7 @@ export const purgeUnusedMedia = onSchedule(
     secrets: [CLOUDINARY_API_SECRET, CLOUDINARY_API_KEY],
   },
   async () => {
+    const started = Date.now()
     const cloudName = CLOUDINARY_CLOUD_NAME.value()
     const dryRun = MEDIA_PURGE_DRY_RUN.value() || !cloudName
     if (!cloudName) {
@@ -468,11 +469,17 @@ export const purgeUnusedMedia = onSchedule(
         secret: CLOUDINARY_API_SECRET.value(),
       }),
       dryRun,
+      // A minute of the nine left for the rest; what is not done is read
+      // again the next night.
+      deadline: started + 8 * 60 * 1000,
     })
-    const { wouldDelete, ...counts } = stats
+    const { wouldDeleteIds, ...counts } = stats
     console.log(`[media] purge ${JSON.stringify(counts)}`)
     // Public ids name a family and a random file, nothing of what is in it.
-    if (wouldDelete?.length) console.log('[media] would delete:', wouldDelete.map(loggable).join(' '))
+    // In lines of a hundred, so no line comes near the log's size limit.
+    for (let i = 0; i < (wouldDeleteIds?.length ?? 0); i += 100) {
+      console.log('[media] would delete:', wouldDeleteIds.slice(i, i + 100).map(loggable).join(' '))
+    }
   },
 )
 

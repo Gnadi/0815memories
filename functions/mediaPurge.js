@@ -10,8 +10,10 @@
  * Deleting a family's photo cannot be undone, so the rules here lean the other
  * way at every step:
  *
- * - Only files signed into the ledger are touched. A file from before it is
- *   never deleted here, whether or not a document names it.
+ * - Only files the ledger can prove a family's are touched: those signed into
+ *   it, and those from before it in a family's own folder (isOwnedLegacy). An
+ *   older file, in a folder every family shared, is never deleted here,
+ *   whether or not a document names it.
  * - The ledger is not believed on its own. Before a family's file goes, the
  *   family's documents are read, and a file one of them names is kept
  *   (holdersOfFamily).
@@ -53,7 +55,7 @@
  * them.
  */
 import { MEDIA_ASSETS, MEDIA_USAGE } from './mediaSigning.js'
-import { MEDIA_COLLECTIONS, isOverCap, reconcileRef, refOfEntry, refsOf } from './mediaRefs.js'
+import { MEDIA_COLLECTIONS, isOverCap, isOwnedLegacy, reconcileRef, refOfEntry, refsOf } from './mediaRefs.js'
 
 const HOUR_MS = 60 * 60 * 1000
 const DAY_MS = 24 * HOUR_MS
@@ -106,8 +108,12 @@ export async function destroyUnderOtherTypes(destroy, resourceType, publicIds) {
   return uncleared
 }
 
-// Per state and run. What is left over waits for the next day.
+// Entries read at a time. A run reads page after page until its deadline;
+// what is left over waits for the next day.
 export const PURGE_PAGE = 500
+
+// How many public ids the dry run's report names. It counts all of them.
+export const REPORT_SAMPLE = 1000
 
 const millis = (value) => {
   if (value == null) return NaN
@@ -121,9 +127,9 @@ const millis = (value) => {
  * query's results and again inside the transaction before each delete.
  */
 export function isDue(entry, now) {
-  // A file from before the ledger is never the clean-up's to delete
-  // (functions/mediaRefs.js says why).
-  if (!entry || entry.legacy || (Array.isArray(entry.refs) && entry.refs.length > 0)) return false
+  // A file from before the ledger is not the clean-up's to delete, unless its
+  // folder proves whose it is (functions/mediaRefs.js says why).
+  if (!entry || (entry.legacy && !isOwnedLegacy(entry)) || (Array.isArray(entry.refs) && entry.refs.length > 0)) return false
   if (entry.state === 'pending') return millis(entry.createdAt) <= now - PENDING_GRACE_DAYS * DAY_MS
   if (entry.state === 'detached') return millis(entry.detachedAt) <= now - DETACHED_GRACE_DAYS * DAY_MS
   // `deleting`, `destroying` and `lost` are the clean-up's own states and are
@@ -158,29 +164,36 @@ export function cloudinaryDestroyer({ fetch, cloudName, apiKey, secret }) {
   }
 }
 
-const entriesOf = (snaps) => snaps.flatMap((snap) => snap.docs.map((doc) => ({ id: doc.id, ...doc.data() })))
-
-async function dueEntries(db, now) {
-  const pendingCutoff = new Date(now - PENDING_GRACE_DAYS * DAY_MS)
-  const detachedCutoff = new Date(now - DETACHED_GRACE_DAYS * DAY_MS)
-  const assets = db.collection(MEDIA_ASSETS)
-  const snaps = await Promise.all([
-    assets.where('state', '==', 'pending').where('createdAt', '<=', pendingCutoff).limit(PURGE_PAGE).get(),
-    assets.where('state', '==', 'detached').where('detachedAt', '<=', detachedCutoff).limit(PURGE_PAGE).get(),
-  ])
-  return entriesOf(snaps).filter((entry) => isDue(entry, now))
+/**
+ * The entries a query finds, a page at a time, until there are no more or the
+ * run is out of time; then `stats.complete` is false. Each page is handled
+ * before the next is read, so the entries a page changes have left the query
+ * by then, and the cursor carries on behind them.
+ */
+async function* pages(query, outOfTime, stats) {
+  let last = null
+  for (;;) {
+    if (outOfTime()) {
+      stats.complete = false
+      return
+    }
+    const snap = await (last ? query.startAfter(last) : query).limit(PURGE_PAGE).get()
+    if (snap.docs.length > 0) yield snap.docs.map((doc) => ({ id: doc.id, ...doc.data() }))
+    if (snap.docs.length < PURGE_PAGE) return
+    last = snap.docs[snap.docs.length - 1]
+  }
 }
 
-// Reservations that have stood long enough (a composite index on state and
-// deletingSince), and every entry whose destroy is not confirmed yet.
-async function destroyableEntries(db, now) {
-  const cutoff = new Date(now - RESERVATION_MS)
+// Pending files past their week, then detached ones past their month.
+async function* duePages(db, now, outOfTime, stats) {
   const assets = db.collection(MEDIA_ASSETS)
-  const [deleting, destroying] = await Promise.all([
-    assets.where('state', '==', 'deleting').where('deletingSince', '<=', cutoff).limit(PURGE_PAGE).get(),
-    assets.where('state', '==', 'destroying').limit(PURGE_PAGE).get(),
-  ])
-  return { deleting: entriesOf([deleting]), destroying: entriesOf([destroying]) }
+  const queries = [
+    assets.where('state', '==', 'pending').where('createdAt', '<=', new Date(now - PENDING_GRACE_DAYS * DAY_MS)),
+    assets.where('state', '==', 'detached').where('detachedAt', '<=', new Date(now - DETACHED_GRACE_DAYS * DAY_MS)),
+  ]
+  for (const query of queries) {
+    for await (const page of pages(query, outOfTime, stats)) yield page.filter((entry) => isDue(entry, now))
+  }
 }
 
 /**
@@ -401,28 +414,43 @@ async function destroyAndForget(db, destroy, entries, now, stats) {
 /**
  * One run of the clean-up: destroy what an earlier run reserved, then reserve
  * what is due now. In that order, so a file is never reserved and destroyed in
- * the same run.
+ * the same run. Both read page after page until `deadline`, so a day with more
+ * to do than one page is not left behind for good.
  *
- * @param {{ db: any, destroy: (resourceType: string, publicIds: string[]) => Promise<Set<string>>, dryRun: boolean, now?: () => number }} deps
- * @returns {Promise<{ due: number, reserved: number, deleted: number, kept: number, failed: number, raced: number, dryRun: boolean, wouldDelete?: string[], inFlight?: number }>}
+ * @param {{ db: any, destroy: (resourceType: string, publicIds: string[]) => Promise<Set<string>>, dryRun: boolean, now?: () => number, deadline?: number }} deps
+ * @returns {Promise<{ due: number, reserved: number, deleted: number, kept: number, failed: number, raced: number, dryRun: boolean, complete: boolean, wouldDelete?: number, wouldDeleteIds?: string[], inFlight?: number }>}
  */
-export async function purgeMedia({ db, destroy, dryRun, now = Date.now }) {
+export async function purgeMedia({ db, destroy, dryRun, now = Date.now, deadline = Infinity }) {
   const at = now()
-  const due = await dueEntries(db, at)
-  const stats = { due: due.length, reserved: 0, deleted: 0, kept: 0, failed: 0, raced: 0, dryRun }
+  const outOfTime = () => now() > deadline
+  const stats = { due: 0, reserved: 0, deleted: 0, kept: 0, failed: 0, raced: 0, dryRun, complete: true }
   const sweeps = new Map()
+  const assets = db.collection(MEDIA_ASSETS)
 
   if (dryRun) {
     // The same last look as a real run takes, so the report the switch to a
-    // real run is judged by does not list a file a document still shows.
-    stats.wouldDelete = []
-    for (const entry of due) {
-      if (await holderOf(db, entry, sweeps)) stats.kept++
-      else stats.wouldDelete.push(entry.publicId)
+    // real run is judged by does not list a file a document still shows. And
+    // every due entry, not the oldest page again and again, so an entry a
+    // later version of the app wrote is in the report before it is deleted.
+    stats.wouldDelete = 0
+    stats.wouldDeleteIds = []
+    for await (const page of duePages(db, at, outOfTime, stats)) {
+      for (const entry of page) {
+        if (outOfTime()) {
+          stats.complete = false
+          break
+        }
+        stats.due++
+        if (await holderOf(db, entry, sweeps)) {
+          stats.kept++
+          continue
+        }
+        stats.wouldDelete++
+        if (stats.wouldDeleteIds.length < REPORT_SAMPLE) stats.wouldDeleteIds.push(entry.publicId)
+      }
     }
     // Reservations and destroys an earlier real run left: a dry run neither
     // continues nor cancels them, it only says they are there.
-    const assets = db.collection(MEDIA_ASSETS)
     const [deleting, destroying] = await Promise.all([
       assets.where('state', '==', 'deleting').limit(PURGE_PAGE).get(),
       assets.where('state', '==', 'destroying').limit(PURGE_PAGE).get(),
@@ -431,18 +459,37 @@ export async function purgeMedia({ db, destroy, dryRun, now = Date.now }) {
     return stats
   }
 
-  const earlier = await destroyableEntries(db, at)
-  const destroying = [...earlier.destroying]
-  for (const entry of earlier.deleting) {
-    if (await commitToDestroy(db, entry, at, sweeps)) destroying.push(entry)
-    else stats.kept++
+  // Every entry whose destroy is not confirmed yet, then the reservations
+  // that have stood long enough (a composite index on state and
+  // deletingSince).
+  for await (const page of pages(assets.where('state', '==', 'destroying'), outOfTime, stats)) {
+    await destroyAndForget(db, destroy, page, at, stats)
   }
-  await destroyAndForget(db, destroy, destroying, at, stats)
+  const reserved = assets.where('state', '==', 'deleting').where('deletingSince', '<=', new Date(at - RESERVATION_MS))
+  for await (const page of pages(reserved, outOfTime, stats)) {
+    const destroying = []
+    for (const entry of page) {
+      if (outOfTime()) {
+        stats.complete = false
+        break
+      }
+      if (await commitToDestroy(db, entry, at, sweeps)) destroying.push(entry)
+      else stats.kept++
+    }
+    await destroyAndForget(db, destroy, destroying, at, stats)
+  }
 
-  for (const entry of due) {
-    if (typeof entry.publicId !== 'string' || !entry.resourceType) continue
-    if (await reserve(db, entry, at, sweeps)) stats.reserved++
-    else stats.kept++
+  for await (const page of duePages(db, at, outOfTime, stats)) {
+    for (const entry of page) {
+      if (outOfTime()) {
+        stats.complete = false
+        break
+      }
+      stats.due++
+      if (typeof entry.publicId !== 'string' || !entry.resourceType) continue
+      if (await reserve(db, entry, at, sweeps)) stats.reserved++
+      else stats.kept++
+    }
   }
   return stats
 }

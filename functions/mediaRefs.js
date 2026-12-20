@@ -65,7 +65,7 @@ const PUBLIC_ID = /^kaydo\/(?:public\/)?[A-Za-z0-9_-]{1,100}\/([0-9a-f]{32})$/
 // (`kaydo/f/<familyId>/{encrypted,videos,audio,public}`, the signer of 10 to 23
 // October 2026). Nothing else can be an old file, and a reference of any other
 // shape is one a family invented: it would open a ledger entry for a file that
-// does not exist, and legacy entries are never deleted.
+// does not exist, and a legacy entry in a shared folder is never deleted.
 const LEGACY_REF = /^legacy:(raw|image|video)\/(kaydo\/(?:(?:encrypted|videos|audio)\/|f\/[A-Za-z0-9_-]{1,100}\/(?:encrypted|videos|audio|public)\/)?[A-Za-z0-9]{16,24}(?:\.[A-Za-z0-9]{1,10})?)$/
 
 // How many files from before the ledger one family can add to it in a day
@@ -87,6 +87,28 @@ export const LEGACY_REFS_PER_DAY = 5000
 // family open a never-deleted entry for another family's file, so such a
 // reference is not one the ledger can hold.
 const SIGNED_ID = /^kaydo\/(?:public\/)?[A-Za-z0-9_-]{1,100}\/[0-9a-f]{32}$/
+
+// The family folder of the last two weeks before the ledger.
+const LEGACY_FAMILY_FOLDER = /^kaydo\/f\/([A-Za-z0-9_-]{1,100})\//
+
+/**
+ * The family whose folder an old file is in, or null for one in a folder all
+ * families shared. Only the signer of those two weeks wrote into a family's
+ * folder, and only for that family, so the folder proves whose the file is.
+ */
+export function legacyFolderFamily(publicId) {
+  return typeof publicId === 'string' ? LEGACY_FAMILY_FOLDER.exec(publicId)?.[1] ?? null : null
+}
+
+/**
+ * Is this the entry of an old file that provably belongs to its family? Such
+ * a file is let go and deleted like one from the ledger's time; an old file in
+ * a shared folder is not, because any family that found its address could
+ * have named it first.
+ */
+export function isOwnedLegacy(entry) {
+  return Boolean(entry?.legacy) && typeof entry.familyId === 'string' && legacyFolderFamily(entry.publicId) === entry.familyId
+}
 
 /** The resource type and public id of a file from before the ledger, or null. */
 export function parseLegacyRef(ref) {
@@ -204,7 +226,7 @@ function settle(tx, ref, entry, mediaRef, path, attach, familyId, now) {
   // it deletes anything (functions/mediaPurge.js).
   tx.update(ref, {
     refs: [],
-    state: entry.legacy ? 'unused' : 'detached',
+    state: entry.legacy && !isOwnedLegacy(entry) ? 'unused' : 'detached',
     detachedAt: new Date(now()),
     detachedFrom: path,
   })
@@ -224,11 +246,13 @@ function settle(tx, ref, entry, mediaRef, path, attach, familyId, now) {
  * run land on the same, current answer, whatever order they come in.
  *
  * A file from before the ledger has no entry until a document names it; the
- * first family to do so gets one, marked `legacy`. Those are counted, never
- * deleted: nothing proves which family uploaded them, so a family naming a URL
- * it found elsewhere must not be able to let another family's file go. When
- * no document holds one any more it becomes `unused`, a state the clean-up
- * does not look at.
+ * first family to do so gets one, marked `legacy`. Those in a shared folder
+ * are counted, never deleted: nothing proves which family uploaded them, so a
+ * family naming a URL it found elsewhere must not be able to let another
+ * family's file go. When no document holds one any more it becomes `unused`, a
+ * state the clean-up does not look at. One in a family's own folder
+ * (isOwnedLegacy) gets an entry for that family only, and is let go as
+ * `detached` like any other.
  *
  * @param {string} collection
  * @param {string} docId
@@ -250,6 +274,9 @@ export async function reconcileRef(db, now, mediaRef, collection, docId, written
 
     const entry = snap.exists ? snap.data() : null
     const legacy = parseLegacyRef(mediaRef)
+    // Another family's folder is not this family's to name.
+    const folder = legacy ? legacyFolderFamily(legacy.publicId) : null
+    if (!entry && legacy && attach && folder && folder !== familyId) return 'ignored'
     if (!entry && legacy && attach && familyId) {
       // The family's count of new old-file entries today, kept next to the
       // upload counters. Read before anything is written.

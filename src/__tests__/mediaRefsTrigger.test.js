@@ -9,7 +9,7 @@
  */
 import { describe, it, expect, vi } from 'vitest'
 import { MEDIA_ASSETS, MEDIA_RATES } from '../../functions/mediaSigning.js'
-import { ledgerIdOf, parseLegacyRef, refChanges, isOverCap, refsOf, trackMediaRefs, LEGACY_REFS_PER_DAY, MAX_MEDIA_REFS } from '../../functions/mediaRefs.js'
+import { isOwnedLegacy, ledgerIdOf, parseLegacyRef, refChanges, isOverCap, refsOf, trackMediaRefs, LEGACY_REFS_PER_DAY, MAX_MEDIA_REFS } from '../../functions/mediaRefs.js'
 import { fakeAdminFirestore } from './fakeAdminFirestore.js'
 
 const NOW = Date.parse('2026-10-23T10:00:00Z')
@@ -334,6 +334,24 @@ describe('files from before the ledger', () => {
     await run(db, { collection: 'memories', docId: 'm1', before: null, after: memory({ images: [LEGACY] }) })
     await run(db, { collection: 'memories', docId: 'm1', before: memory({ images: [LEGACY] }), after: null })
     expect(db.collectionData(MEDIA_ASSETS)[LEGACY_ID]).toMatchObject({ state: 'unused', refs: [] })
+  })
+
+  it('lets go of one in its own family\'s folder as detached, for the clean-up to delete', async () => {
+    const own = `legacy:raw/kaydo/f/fam-1/encrypted/${OLD}.dat`
+    const id = ledgerIdOf(own)
+    const db = ledger([])
+    await run(db, { collection: 'memories', docId: 'm1', before: null, after: memory({ images: [own] }) })
+    await run(db, { collection: 'memories', docId: 'm1', before: memory({ images: [own] }), after: null })
+    expect(db.collectionData(MEDIA_ASSETS)[id]).toMatchObject({ legacy: true, state: 'detached', refs: [], detachedFrom: 'memories/m1' })
+    expect(isOwnedLegacy(db.collectionData(MEDIA_ASSETS)[id])).toBe(true)
+  })
+
+  it('opens no entry for a file in another family\'s folder', async () => {
+    const theirs = `legacy:raw/kaydo/f/fam-2/encrypted/${OLD}.dat`
+    const db = ledger([])
+    const stats = await run(db, { collection: 'memories', docId: 'm1', before: null, after: memory({ images: [theirs] }) })
+    expect(stats).toMatchObject({ attached: 0, ignored: 1 })
+    expect(Object.keys(db.collectionData(MEDIA_ASSETS) ?? {})).toEqual([])
   })
 
   it('leaves one another family named first to that family', async () => {

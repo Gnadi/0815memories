@@ -16,10 +16,12 @@
  * on it cannot be taken back, and it is found again even once the family
  * document is gone.
  *
- * Files from before the media ledger are the one thing left behind. Nothing
- * proves which family uploaded one (functions/mediaRefs.js), so deleting the
- * files a family merely named would let it delete another family's. Their
- * ledger entries go; the files are counted in the log for the operator.
+ * Files from before the media ledger in a folder every family shared are the
+ * one thing left behind. Nothing proves which family uploaded one
+ * (functions/mediaRefs.js), so deleting the files a family merely named would
+ * let it delete another family's. Their ledger entries go; the files are
+ * counted in the log for the operator. An old file in the family's own folder
+ * (isOwnedLegacy) is the family's, and goes like the others.
  *
  * Nothing here imports firebase-admin or firebase-functions: Firestore, the
  * bucket, Auth, the Cloudinary call and the clock come in as arguments, so the
@@ -27,6 +29,7 @@
  */
 import { MEDIA_ASSETS, MEDIA_RATES, MEDIA_USAGE, SIGNATURE_MARGIN_MS, SIGNATURE_VALID_MS } from './mediaSigning.js'
 import { DESTROY_BATCH, destroyUnderOtherTypes } from './mediaPurge.js'
+import { isOwnedLegacy } from './mediaRefs.js'
 import { PRINT_FILES_PREFIX } from './printFiles.js'
 import { releaseFamilySlug } from './slugs.js'
 import { DEVICES, safeKey } from './viewerLogin.js'
@@ -245,8 +248,9 @@ async function deleteFamilyMedia(db, familyId, destroy, outOfTime, stats, now) {
         young++
         continue
       }
-      if (entry.legacy || typeof entry.publicId !== 'string' || !entry.resourceType) {
-        if (entry.legacy) stats.legacyFilesKept++
+      const shared = entry.legacy && !isOwnedLegacy(entry)
+      if (shared || typeof entry.publicId !== 'string' || !entry.resourceType) {
+        if (shared) stats.legacyFilesKept++
         forget.push(snap)
         continue
       }

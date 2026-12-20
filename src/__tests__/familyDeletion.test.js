@@ -326,6 +326,20 @@ describe('deleteFamily', () => {
     expect(db.docs.has('mediaAssets/legacy~raw~x')).toBe(false)
   })
 
+  it('deletes a file from before the ledger in the family\'s own folder, but not in another\'s', async () => {
+    const own = 'kaydo/f/fam-1/encrypted/abcdefghijklmnopqrst.dat'
+    const theirs = 'kaydo/f/fam-2/encrypted/abcdefghijklmnopqrst.dat'
+    const db = seeded()
+    db.docs.set('mediaAssets/legacy~raw~own', { familyId: 'fam-1', legacy: true, publicId: own, resourceType: 'raw' })
+    db.docs.set('mediaAssets/legacy~raw~theirs', { familyId: 'fam-1', legacy: true, publicId: theirs, resourceType: 'raw' })
+    const d = deps(db)
+    const stats = await deleteFamily(d, 'fam-1')
+    expect(stats).toMatchObject({ outcome: 'deleted', legacyFilesKept: 1 })
+    const destroyed = d.destroy.mock.calls.flatMap(([, ids]) => ids)
+    expect(destroyed).toContain(own)
+    expect(destroyed).not.toContain(theirs)
+  })
+
   it('deletes entries the daily clean-up has reserved, begun to destroy or given up on, once each', async () => {
     const db = seeded()
     db.docs.set(...asset('d', { state: 'deleting', refs: [], deletingSince: new Date(NOW - 20 * 60 * 60 * 1000), deletingFrom: 'detached' }))

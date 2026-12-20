@@ -217,16 +217,21 @@ a signature issued just before still works for an hour. Until then the run
 reports `incomplete` and the next day's run carries on. Entries in any state
 are deleted the same way, including the ones the daily clean-up has reserved
 (`deleting`), begun to destroy (`destroying`) or given up on (`lost`). Entries
-of files from before the ledger (`legacy`) go, the files stay: nothing proves
-which family an old file belongs to, so the run only counts them
-(`legacyFilesKept`) and the deletion dialog says so.
+of files from before the ledger (`legacy`) go. The files in a folder every
+family shared stay: nothing proves which family such a file belongs to, so the
+run only counts them (`legacyFilesKept`) and the deletion dialog says so. A
+file in the family's own folder (`kaydo/f/<familyId>/…`) is provably the
+family's and goes with it.
 
 The trigger gives a file from before the ledger an entry only for the shapes
 old uploads had (the shared folders `kaydo/encrypted`, `kaydo/videos`,
 `kaydo/audio` and `kaydo`, and from 10 to 23 October 2026 a folder per family,
 `kaydo/f/<familyId>/…`, each with Cloudinary's random id), and at most
 `MEDIA_LEGACY_REFS_PER_DAY` new ones per family and day, counted in
-`mediaRates/legacy~<familyId>`.
+`mediaRates/legacy~<familyId>`. A file in a family's folder gets an entry for
+that family only, and once no document holds it, it is `detached` and the
+daily clean-up deletes it like a file from the ledger's time; a file in a
+shared folder becomes `unused`, which the clean-up never looks at.
 
 Logic worth testing lives in its own module (`viewerLogin.js`, `slugs.js`,
 `anniversary.js`, `bestOf.js`, `push.js`), and `src/__tests__/` imports it directly.

@@ -14,6 +14,8 @@ import {
   purgeMedia,
   DETACHED_GRACE_DAYS,
   PENDING_GRACE_DAYS,
+  PURGE_PAGE,
+  REPORT_SAMPLE,
   RESERVATION_MS,
 } from '../../functions/mediaPurge.js'
 import { MEDIA_ASSETS, MEDIA_USAGE } from '../../functions/mediaSigning.js'
@@ -67,8 +69,18 @@ describe('isDue', () => {
     expect(isDue(detached('a', 90, { state: 'attached' })[1], NOW)).toBe(false)
     expect(isDue(pending('a', 90, { createdAt: undefined })[1], NOW)).toBe(false)
     expect(isDue(null, NOW)).toBe(false)
-    // A file from before the ledger, whatever state it is in.
+    // A file from before the ledger in a folder every family shared,
+    // whatever state it is in.
+    expect(isDue(detached('a', 90, { legacy: true, publicId: 'kaydo/encrypted/abcdefghijklmnopqrst.bin' })[1], NOW)).toBe(false)
     expect(isDue(detached('a', 90, { legacy: true })[1], NOW)).toBe(false)
+  })
+
+  it('takes a file from before the ledger whose folder is its family\'s', () => {
+    const owned = { legacy: true, publicId: 'kaydo/f/fam-1/encrypted/abcdefghijklmnopqrst.bin' }
+    expect(isDue(detached('a', 90, owned)[1], NOW)).toBe(true)
+    expect(isDue(detached('a', 90, { ...owned, state: 'unused' })[1], NOW)).toBe(false)
+    // The folder of another family proves nothing for this one.
+    expect(isDue(detached('a', 90, { ...owned, publicId: 'kaydo/f/fam-2/encrypted/abcdefghijklmnopqrst.bin' })[1], NOW)).toBe(false)
   })
 
   it('does not take a file the clean-up has reserved, is destroying or has lost', () => {
@@ -84,12 +96,65 @@ describe('purgeMedia', () => {
     const destroy = destroyAll()
     const stats = await run(db, destroy, true)
     expect(stats).toMatchObject({ due: 2, reserved: 0, deleted: 0, dryRun: true, inFlight: 0 })
-    expect(stats.wouldDelete.sort()).toEqual([`kaydo/fam-1/${hex('a')}`, `kaydo/fam-1/${hex('b')}`])
+    expect(stats.wouldDelete).toBe(2)
+    expect(stats.wouldDeleteIds.sort()).toEqual([`kaydo/fam-1/${hex('a')}`, `kaydo/fam-1/${hex('b')}`])
     expect(destroy).not.toHaveBeenCalled()
     expect(Object.keys(ledger(db))).toHaveLength(2)
     // A dry run changes nothing in the ledger, not even a reservation.
     expect(ledger(db)[hex('a')].state).toBe('pending')
     expect(ledger(db)[hex('b')].state).toBe('detached')
+  })
+
+  it('reads past the first page, in a real run and in the dry run', async () => {
+    const many = (n) => Array.from({ length: n }, (_, i) => {
+      const id = i.toString(16).padStart(32, '0')
+      return [`${MEDIA_ASSETS}/${id}`, { ...pending('a', 10)[1], publicId: `kaydo/fam-1/${id}` }]
+    })
+    const count = PURGE_PAGE + 2
+    const dryDb = fakeAdminFirestore(Object.fromEntries(many(count)))
+    const dry = await run(dryDb, destroyAll(), true)
+    expect(dry).toMatchObject({ due: count, wouldDelete: count, complete: true })
+
+    const db = fakeAdminFirestore(Object.fromEntries(many(count)))
+    const stats = await run(db, vi.fn())
+    expect(stats).toMatchObject({ due: count, reserved: count, complete: true })
+    const second = await run(db, destroyAll(), false, NEXT)
+    expect(second).toMatchObject({ deleted: count, complete: true })
+    expect(ledger(db)).toEqual({})
+  })
+
+  it('names only a sample in the dry run\'s report, and counts the rest', async () => {
+    const entries = Array.from({ length: REPORT_SAMPLE + 3 }, (_, i) => {
+      const id = i.toString(16).padStart(32, '0')
+      return [`${MEDIA_ASSETS}/${id}`, { ...pending('a', 10)[1], publicId: `kaydo/fam-1/${id}` }]
+    })
+    const stats = await run(fakeAdminFirestore(Object.fromEntries(entries)), destroyAll(), true)
+    expect(stats.wouldDelete).toBe(REPORT_SAMPLE + 3)
+    expect(stats.wouldDeleteIds).toHaveLength(REPORT_SAMPLE)
+  })
+
+  it('stops at its deadline, says so, and leaves the rest for the next run', async () => {
+    const db = fakeAdminFirestore(Object.fromEntries([pending('a', 10), pending('b', 10), pending('c', 10)]))
+    let clock = NOW
+    const stats = await purgeMedia({ db, destroy: vi.fn(), dryRun: false, now: () => clock++, deadline: NOW + 2 })
+    expect(stats.complete).toBe(false)
+    expect(stats.reserved).toBeLessThan(3)
+    const next = await run(db, vi.fn())
+    expect(stats.reserved + next.reserved).toBe(3)
+  })
+
+  it('deletes a file from before the ledger once its own family let it go', async () => {
+    const publicId = 'kaydo/f/fam-1/encrypted/abcdefghijklmnopqrst.bin'
+    const id = `legacy~raw~${encodeURIComponent(publicId)}`
+    const db = fakeAdminFirestore({
+      [`${MEDIA_ASSETS}/${id}`]: { ...detached('a', 40)[1], legacy: true, kind: 'legacy', publicId },
+      [`${MEDIA_ASSETS}/shared`]: { ...detached('b', 40)[1], legacy: true, kind: 'legacy', publicId: 'kaydo/encrypted/abcdefghijklmnopqrst.bin' },
+    })
+    const destroy = destroyAll()
+    const { second } = await twice(db, destroy)
+    expect(second.deleted).toBe(1)
+    expect(destroy).toHaveBeenCalledWith('raw', [publicId])
+    expect(Object.keys(ledger(db))).toEqual(['shared'])
   })
 
   it('reports reservations and destroys of earlier runs as in flight, and leaves them alone', async () => {
@@ -100,7 +165,7 @@ describe('purgeMedia', () => {
     ]))
     const destroy = destroyAll()
     const stats = await run(db, destroy, true, NEXT)
-    expect(stats).toMatchObject({ due: 0, inFlight: 2, wouldDelete: [] })
+    expect(stats).toMatchObject({ due: 0, inFlight: 2, wouldDelete: 0, wouldDeleteIds: [] })
     expect(destroy).not.toHaveBeenCalled()
     expect(ledger(db)[hex('a')].state).toBe('deleting')
     expect(ledger(db)[hex('b')].state).toBe('destroying')
@@ -221,7 +286,7 @@ describe('purgeMedia', () => {
       ['memories/m2', { familyId: 'fam-1', mediaRefs: { images: [] } }],
     ]))
     const stats = await run(db, destroyAll(), true)
-    expect(stats).toMatchObject({ due: 2, kept: 1, wouldDelete: [`kaydo/fam-1/${hex('b')}`] })
+    expect(stats).toMatchObject({ due: 2, kept: 1, wouldDelete: 1, wouldDeleteIds: [`kaydo/fam-1/${hex('b')}`] })
   })
 
   it('keeps a file whose source document is over the reference cap, in a real run and in the dry run', async () => {
@@ -233,7 +298,7 @@ describe('purgeMedia', () => {
       ['memories/m1', { familyId: 'fam-1', mediaRefs: { images: many } }],
     ]))
     const dry = await run(db, destroyAll(), true)
-    expect(dry).toMatchObject({ due: 1, kept: 1, wouldDelete: [] })
+    expect(dry).toMatchObject({ due: 1, kept: 1, wouldDelete: 0 })
     const destroy = destroyAll()
     const stats = await run(db, destroy)
     expect(stats).toMatchObject({ due: 1, kept: 1, deleted: 0 })
@@ -287,7 +352,7 @@ describe('purgeMedia', () => {
       ['families/fam-1', { mediaRefs: { loginHeaderImage: [`kaydo/fam-1/${hex('a')}`] } }],
     ]))
     const dry = await run(db, destroyAll(), true)
-    expect(dry).toMatchObject({ due: 1, kept: 1, wouldDelete: [] })
+    expect(dry).toMatchObject({ due: 1, kept: 1, wouldDelete: 0 })
   })
 
   it('does not keep a file only another family\'s document names', async () => {
