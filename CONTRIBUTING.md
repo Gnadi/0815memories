@@ -15,7 +15,7 @@ Everyone taking part is expected to follow the [Code of Conduct](CODE_OF_CONDUCT
 
 ## Set up
 
-You need Node 22 (`.nvmrc`) and Java 11+ for the Firestore emulator — or open
+You need Node 24 (`.nvmrc`) and Java 11+ for the Firestore emulator — or open
 the repository in GitHub Codespaces or a VS Code Dev Container, which bring
 both.
 

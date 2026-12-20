@@ -180,7 +180,12 @@ from CI on every push to `main` (`.github/workflows/firebase-firestore.yml`).
 ## Cloud Functions (`functions/`)
 
 All functions are v2 and run in `europe-west3`, set in `setGlobalOptions` at
-the top of `functions/index.js`.
+the top of `functions/index.js`. They run on Node 22, the runtime that
+`engines` in `functions/package.json` names and their dependencies support.
+The rest of the repository, CI, the tests and the build included, runs on
+Node 24 (`.nvmrc`, and `engines` in the root `package.json`), which the
+Firebase web SDK requires since version 13; the functions' code is tested
+there too, so it must not use what Node 22 lacks.
 
 | Function | Trigger | Does |
 | --- | --- | --- |

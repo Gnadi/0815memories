@@ -118,7 +118,7 @@ npm run dev:local
 
 That starts the Firebase emulators (Auth, Firestore, Functions, Storage; UI on
 http://127.0.0.1:4000), seeds a demo family and opens the app on
-http://localhost:5173. Needs Node 22 and Java 11+ for the Firestore emulator —
+http://localhost:5173. Needs Node 24 and Java 11+ for the Firestore emulator —
 or open the repository in GitHub Codespaces / a VS Code Dev Container
 (`.devcontainer/`), which brings both.
 
@@ -217,7 +217,8 @@ Every pull request and every push to `main` runs:
 The actions are pinned to commit SHAs rather than tags, since a tag can be
 moved. Dependabot (`.github/dependabot.yml`) opens a weekly pull request that
 moves the pins, and one per lockfile for npm minor and patch updates; major
-updates come one at a time. The Node version for all of it is in `.nvmrc`.
+updates come one at a time. The Node version for all of it is in `.nvmrc`;
+the deployed functions run on Node 22 (see Cloud Functions).
 
 ## Cloud Functions
 
