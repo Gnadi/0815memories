@@ -115,9 +115,21 @@ export function useMoments(familyId, encryptionKey, pageSize = DEFAULT_MOMENTS_L
 
 const DEFAULT_ALL_MOMENTS_LIMIT = 200
 
+/**
+ * Every moment of the family, newest first, a page more at a time.
+ *
+ * It used to be the newest 200 and nothing else: a family posting daily
+ * lost its oldest moment from the app every day after about seven months,
+ * with no way left to see, edit or delete it — the timeline reads memories
+ * only. `loadMore` widens the one live subscription by a page, so the whole
+ * list stays live; `hasMore` is true while the last answer filled the limit.
+ */
 export function useAllMoments(familyId, encryptionKey, pageSize = DEFAULT_ALL_MOMENTS_LIMIT) {
-  const { moments, loading, error } = useMomentsSubscription(familyId, encryptionKey, pageSize)
+  const [limit, setLimit] = useState(pageSize)
+  const { moments, loading, error } = useMomentsSubscription(familyId, encryptionKey, limit)
   const { updateMoment } = useMomentWriter(familyId, encryptionKey)
+  const hasMore = moments.length >= limit
+  const loadMore = () => setLimit((current) => current + pageSize)
 
-  return { moments, loading, error, updateMoment, deleteMoment }
+  return { moments, loading, error, hasMore, loadMore, updateMoment, deleteMoment }
 }

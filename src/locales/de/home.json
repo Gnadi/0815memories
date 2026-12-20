@@ -57,7 +57,8 @@
   "momentsPage": {
     "title": "Tägliche Momente",
     "back": "Zurück",
-    "empty": "Noch keine Momente"
+    "empty": "Noch keine Momente",
+    "showMore": "Ältere Momente anzeigen"
   },
   "deleteMemoryConfirm": "Möchtest du diese Erinnerung wirklich löschen?",
   "verifyEmail": {

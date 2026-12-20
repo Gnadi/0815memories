@@ -54,7 +54,7 @@ export default function MomentsAllPage() {
   const navigate = useNavigate()
   const { t } = useTranslation('home')
   const { familyId, isAdmin, encryptionKey } = useAuth()
-  const { moments, loading, updateMoment, deleteMoment } = useAllMoments(familyId, encryptionKey)
+  const { moments, loading, hasMore, loadMore, updateMoment, deleteMoment } = useAllMoments(familyId, encryptionKey)
   const { bestOfs } = useBestOfs(familyId, encryptionKey)
   const [viewingMomentIndex, setViewingMomentIndex] = useState(null)
   const [editingMoment, setEditingMoment] = useState(null)
@@ -121,6 +121,13 @@ export default function MomentsAllPage() {
               onOpen={setViewingMomentIndex}
             />
           ))}
+        </div>
+      )}
+      {moments.length > 0 && hasMore && (
+        <div className="flex justify-center pb-6">
+          <button type="button" onClick={loadMore} className="px-5 py-2.5 rounded-full border border-cream-dark bg-warm-white text-sm font-semibold text-bark hover:border-kaydo transition-colors">
+            {t('momentsPage.showMore')}
+          </button>
         </div>
       )}
 
