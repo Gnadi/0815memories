@@ -1,4 +1,12 @@
 {
+  "loadError": {
+    "title": "Impossible de charger ce contenu",
+    "body": "Vérifiez votre connexion et réessayez. Rien n'a été supprimé.",
+    "refusedTitle": "Vous n'y avez pas accès pour le moment",
+    "refusedBody": "Votre session a peut-être expiré, ou un admin a modifié les membres de la famille. Veuillez vous reconnecter.",
+    "retry": "Réessayer",
+    "signInAgain": "Se reconnecter"
+  },
   "brand": {
     "livingRoom": "Le Salon",
     "privateSpace": "Notre espace privé"

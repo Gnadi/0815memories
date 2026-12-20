@@ -1,4 +1,12 @@
 {
+  "loadError": {
+    "title": "This could not be loaded",
+    "body": "Check your connection and try again. Nothing has been deleted.",
+    "refusedTitle": "You have no access to this right now",
+    "refusedBody": "Your session may have ended, or an admin has changed who belongs to the family. Please sign in again.",
+    "retry": "Try again",
+    "signInAgain": "Sign in again"
+  },
   "brand": {
     "livingRoom": "The Living Room",
     "privateSpace": "Our Private Space"

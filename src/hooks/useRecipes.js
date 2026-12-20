@@ -5,6 +5,7 @@ import { addRecipe, deleteRecipe, getRecipeLineage, setRecipeViewerVisible, subs
 export function useRecipes(familyId, encryptionKey, { viewer = false } = {}) {
   const [recipes, setRecipes] = useState([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
 
   useEffect(() => {
     if (!familyId || !db) {
@@ -14,9 +15,11 @@ export function useRecipes(familyId, encryptionKey, { viewer = false } = {}) {
 
     return subscribeRecipes(familyId, encryptionKey, (list) => {
       setRecipes(list)
+      setError(null)
       setLoading(false)
     }, (err) => {
       if (import.meta.env.DEV) console.error('useRecipes snapshot error:', err)
+      setError(err)
       setLoading(false)
     }, { viewer })
   }, [familyId, encryptionKey, viewer])
@@ -24,6 +27,7 @@ export function useRecipes(familyId, encryptionKey, { viewer = false } = {}) {
   return {
     recipes,
     loading,
+    error,
     addRecipe: (data) => addRecipe(familyId, encryptionKey, data),
     updateRecipe: (id, data) => updateRecipe(encryptionKey, id, data),
     deleteRecipe: (id) => deleteRecipe(familyId, id),

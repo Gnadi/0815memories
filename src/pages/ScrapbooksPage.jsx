@@ -11,6 +11,7 @@ import MobileHeader from '../components/layout/MobileHeader'
 import { LAYOUT_PRESETS } from '../components/scrapbook/layoutPresets'
 import { devError } from '../utils/devLog'
 import { COVER_SCHEMES } from '../utils/autoScrapbook'
+import LoadError from '../components/LoadError'
 
 function makeCoverPage() {
   const currentYear = new Date().getFullYear().toString()
@@ -41,7 +42,7 @@ export default function ScrapbooksPage() {
   const { t } = useTranslation('scrapbook')
   const navigate = useNavigate()
   const { familyId, encryptionKey } = useAuth()
-  const { scrapbooks, loading, addScrapbook, deleteScrapbook } = useScrapbooks(familyId, encryptionKey)
+  const { scrapbooks, loading, error: loadError, addScrapbook, deleteScrapbook } = useScrapbooks(familyId, encryptionKey)
   const [creating, setCreating] = useState(false)
   const [error, setError] = useState(null)
   const [autoOpen, setAutoOpen] = useState(false)
@@ -124,6 +125,8 @@ export default function ScrapbooksPage() {
             <div className="flex items-center justify-center py-20">
               <Loader2 className="w-8 h-8 animate-spin text-kaydo" />
             </div>
+          ) : scrapbooks.length === 0 && loadError ? (
+            <LoadError error={loadError} />
           ) : scrapbooks.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-20 text-center">
               <div className="w-20 h-20 bg-cream-dark rounded-full flex items-center justify-center mb-4">

@@ -1,4 +1,12 @@
 {
+  "loadError": {
+    "title": "Das konnte nicht geladen werden",
+    "body": "Prüfe deine Verbindung und versuche es noch einmal. Gelöscht wurde nichts.",
+    "refusedTitle": "Du hast gerade keinen Zugriff darauf",
+    "refusedBody": "Vielleicht ist deine Sitzung abgelaufen, oder ein Admin hat geändert, wer zur Familie gehört. Bitte melde dich neu an.",
+    "retry": "Erneut versuchen",
+    "signInAgain": "Neu anmelden"
+  },
   "brand": {
     "livingRoom": "Das Wohnzimmer",
     "privateSpace": "Unser privater Raum"

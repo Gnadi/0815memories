@@ -12,6 +12,7 @@ import { thumbAt, tinyPreviewAt } from '../utils/mediaThumbs'
 import { focusStyleAt } from '../utils/mediaFocus'
 import { useBestOfs } from '../hooks/useBestOf'
 import BestOfRow from '../components/bestof/BestOfRow'
+import LoadError from '../components/LoadError'
 
 const MomentCard = memo(function MomentCard({ moment, onOpen }) {
   return (
@@ -54,7 +55,7 @@ export default function MomentsAllPage() {
   const navigate = useNavigate()
   const { t } = useTranslation('home')
   const { familyId, isAdmin, encryptionKey } = useAuth()
-  const { moments, loading, hasMore, loadMore, updateMoment, deleteMoment } = useAllMoments(familyId, encryptionKey)
+  const { moments, loading, error, hasMore, loadMore, updateMoment, deleteMoment } = useAllMoments(familyId, encryptionKey)
   const { bestOfs } = useBestOfs(familyId, encryptionKey)
   const [viewingMomentIndex, setViewingMomentIndex] = useState(null)
   const [editingMoment, setEditingMoment] = useState(null)
@@ -106,7 +107,9 @@ export default function MomentsAllPage() {
       <BestOfRow bestOfs={bestOfs} onOpen={(month) => navigate(`/best-of/${month}`)} />
 
       {/* Grid */}
-      {moments.length === 0 ? (
+      {moments.length === 0 && error ? (
+        <LoadError error={error} className="m-3" />
+      ) : moments.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-24 gap-4 text-bark-muted">
           <Camera className="w-12 h-12 opacity-40" />
           <p className="text-sm font-medium">{t('momentsPage.empty')}</p>
