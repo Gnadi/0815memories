@@ -210,7 +210,9 @@ export const dailyAnniversaryCheck = onSchedule(
  * already, and the notification opens straight onto the story.
  */
 export const monthlyBestOfCheck = onSchedule(
-  { schedule: '0 18 1 * *', timeZone: ANNIVERSARY_TIMEZONE, timeoutSeconds: 300 },
+  // The month is read a page at a time (countMonthMedia); the memory is room
+  // for the counts of every family and a page.
+  { schedule: '0 18 1 * *', timeZone: ANNIVERSARY_TIMEZONE, timeoutSeconds: 300, memory: '512MiB' },
   async () => {
     const window = previousMonthWindow(new Date(), ANNIVERSARY_TIMEZONE)
     const families = familiesWithBestOf(await countMonthMedia(getFirestore(), window))

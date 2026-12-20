@@ -50,9 +50,15 @@ function mediaOf(doc) {
   }
 }
 
+// Documents read at a time. Each holds its URL arrays, a few kilobytes with
+// the snapshot around them, and a page is counted and let go before the next
+// is read: the whole month at once, every family's, ran the instance out of
+// memory once there were enough families, and no family was told.
+export const MONTH_PAGE = 1000
+
 /**
  * How many photos and clips each family posted in `window`, memories and
- * moments together, from one query per collection.
+ * moments together, a page at a time.
  *
  * Like countAnniversaryMemories, a range on `date` that the automatic
  * single-field index serves, reading only the month's documents and only the
@@ -65,18 +71,24 @@ function mediaOf(doc) {
 export async function countMonthMedia(db, window) {
   const counts = new Map()
   for (const collection of ['memories', 'moments']) {
-    const snapshot = await db
+    const query = db
       .collection(collection)
       .where('date', '>=', window.start)
       .where('date', '<', window.end)
+      .orderBy('date')
       .select('familyId', 'images', 'imageUrl', 'videos')
-      .get()
-    for (const doc of snapshot.docs) {
-      const familyId = doc.get('familyId')
-      const media = mediaOf(doc)
-      if (typeof familyId !== 'string' || !familyId || media.photos + media.videos === 0) continue
-      const count = counts.get(familyId) ?? { photos: 0, videos: 0 }
-      counts.set(familyId, { photos: count.photos + media.photos, videos: count.videos + media.videos })
+    let last = null
+    for (;;) {
+      const snapshot = await (last ? query.startAfter(last) : query).limit(MONTH_PAGE).get()
+      for (const doc of snapshot.docs) {
+        const familyId = doc.get('familyId')
+        const media = mediaOf(doc)
+        if (typeof familyId !== 'string' || !familyId || media.photos + media.videos === 0) continue
+        const count = counts.get(familyId) ?? { photos: 0, videos: 0 }
+        counts.set(familyId, { photos: count.photos + media.photos, videos: count.videos + media.videos })
+      }
+      if (snapshot.docs.length < MONTH_PAGE) break
+      last = snapshot.docs[snapshot.docs.length - 1]
     }
   }
   return counts
