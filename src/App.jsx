@@ -397,7 +397,7 @@ export const routes = [
       { path: 'journal/:childId/new', element: protectAdmin(<JournalEntryPage />) },
       { path: 'journal/:childId/edit/:entryId', element: protectAdmin(<JournalEntryPage />) },
       { path: 'journal/:childId/view/:entryId', element: protectAdmin(<JournalDetailPage />) },
-      { path: 'blackbox', element: protectAdmin(<BlackBoxPage />) },
+      { path: 'blackbox', element: protect(<BlackBoxPage />) },
       { path: 'blackbox/new', element: protectAdmin(<CreateBlackBoxPage />) },
       // Recipes are read by viewers too, the ones an admin has shared; writing
       // one stays with the admins.

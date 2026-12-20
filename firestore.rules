@@ -580,10 +580,29 @@ service cloud.firestore {
       return encryptedOk(d, 'title');
     }
 
+    // Who may check in on a legacy capsule, and so keep it closed: the admin
+    // who sealed it. Any admin could, and "after I am gone" meant "once no
+    // admin of the family checks in any more" — a partner who is still here
+    // kept the other's capsule closed for good. A capsule from before
+    // `createdBy` was recorded keeps the old rule.
+    function mayMoveUnlockDate() {
+      return request.resource.data.get('unlockDate', null) == resource.data.get('unlockDate', null)
+        || resource.data.get('createdBy', null) == null
+        || resource.data.createdBy == request.auth.uid;
+    }
+
     match /blackbox/{boxId} {
+      // Admins read every capsule; viewers read those that have opened. A
+      // capsule is written for a child or for the whole family, who sign in as
+      // viewers, and they never saw one: an opened capsule reached only the
+      // admins, who in a family with one admin are gone by the time a legacy
+      // capsule opens. A viewer's query asks for opened capsules only
+      // (services/blackbox.js), so no sealed one is ever denied in it.
       allow read: if request.auth != null
                     && resource.data.familyId != null
-                    && isFamilyAdmin(resource.data.familyId);
+                    && (isFamilyAdmin(resource.data.familyId)
+                        || (isFamilyViewer(resource.data.familyId)
+                            && resource.data.unlockDate <= request.time));
       // Not over a letter that already exists. The metadata is what
       // capsuleIsOpen() reads, so deleting it and recreating it under the same
       // id with yesterday's date would otherwise open a sealed letter. addBox
@@ -594,6 +613,7 @@ service cloud.firestore {
                     && exists(/databases/$(database)/documents/families/$(request.resource.data.familyId))
                     && isFamilyAdmin(request.resource.data.familyId)
                     && !exists(/databases/$(database)/documents/blackboxContent/$(boxId))
+                    && request.resource.data.get('createdBy', null) == request.auth.uid
                     && boxEncryptedOk();
       // The unlock date may only ever move further away. That is what makes the
       // legacy check-in safe to expose — a capsule's deadline can be pushed
@@ -604,7 +624,9 @@ service cloud.firestore {
                     && resource.data.familyId != null
                     && isFamilyAdmin(resource.data.familyId)
                     && request.resource.data.familyId == resource.data.familyId
+                    && request.resource.data.get('createdBy', null) == resource.data.get('createdBy', null)
                     && unlockDateOnlyMovesForward()
+                    && mayMoveUnlockDate()
                     && boxEncryptedOk();
       allow delete: if request.auth != null
                     && resource.data.familyId != null
@@ -620,7 +642,7 @@ service cloud.firestore {
       allow read: if request.auth != null
                     && resource != null
                     && resource.data.familyId != null
-                    && isFamilyAdmin(resource.data.familyId)
+                    && isFamilyMember(resource.data.familyId)
                     && capsuleIsOpen(boxId);
       // Only together with its metadata, in addBox's batch, and for the same
       // family. Not for a capsule that already exists: its letter can be

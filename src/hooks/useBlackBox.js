@@ -6,6 +6,7 @@ import {
   getBoxContent,
   setUnlockDate,
   subscribeBoxes,
+  subscribeOpenBoxes,
   updateBox,
 } from '../services/blackbox'
 
@@ -26,7 +27,11 @@ export function addMonths(date, months) {
   return d
 }
 
-export function useBlackBox(familyId, encryptionKey) {
+/**
+ * The family's capsules. An admin gets all of them; a viewer (`openOnly`) the
+ * ones that have opened, which is all the rules let a viewer read.
+ */
+export function useBlackBox(familyId, encryptionKey, { openOnly = false } = {}) {
   const [boxes, setBoxes] = useState([])
   const [loading, setLoading] = useState(true)
 
@@ -36,14 +41,15 @@ export function useBlackBox(familyId, encryptionKey) {
       return
     }
 
-    return subscribeBoxes(familyId, encryptionKey, (list) => {
+    const subscribe = openOnly ? subscribeOpenBoxes : subscribeBoxes
+    return subscribe(familyId, encryptionKey, (list) => {
       setBoxes(list)
       setLoading(false)
     }, (err) => {
       if (import.meta.env.DEV) console.error('useBlackBox snapshot error:', err)
       setLoading(false)
     })
-  }, [familyId, encryptionKey])
+  }, [familyId, encryptionKey, openOnly])
 
   const fetchContent = useCallback(
     async (box) => (db ? getBoxContent(encryptionKey, box) : null),
@@ -86,6 +92,15 @@ export function useBlackBox(familyId, encryptionKey) {
  * legacy capsule needs no special case any more: it is a capsule whose date
  * keeps being pushed forward, so when the pushing stops, the date arrives.
  */
+/**
+ * May this person check in on the capsule? Only who sealed it; anyone among
+ * the admins for a capsule from before that was recorded. firestore.rules
+ * holds the same line.
+ */
+export function mayCheckIn(box, uid) {
+  return !box.createdBy || box.createdBy === uid
+}
+
 export function isUnlocked(box) {
   if (!box.unlockDate) return false
   const unlock = box.unlockDate.toDate ? box.unlockDate.toDate() : new Date(box.unlockDate)

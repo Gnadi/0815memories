@@ -110,7 +110,8 @@ export default function BlackBoxCard({ box, kidName, onDelete, onFetchContent, o
           </p>
         </div>
 
-        {/* Menu */}
+        {/* Menu — admins only; a viewer reads an opened capsule and nothing more */}
+        {onDelete && (
         <div className="relative flex-shrink-0">
           <button
             onClick={() => setMenuOpen((v) => !v)}
@@ -129,6 +130,7 @@ export default function BlackBoxCard({ box, kidName, onDelete, onFetchContent, o
             </div>
           )}
         </div>
+        )}
       </div>
 
       {/* Status bar */}
@@ -161,6 +163,13 @@ export default function BlackBoxCard({ box, kidName, onDelete, onFetchContent, o
                 {t('card.checkInAction', { months: LEGACY_GRACE_MONTHS })}
               </button>
             </div>
+          )}
+          {/* Another admin's legacy capsule: checking in would keep it closed
+              although its author is no longer checking in. */}
+          {box.triggerType === 'legacy' && !onCheckIn && (
+            <p className="bg-white/5 rounded-xl px-3 py-2.5 text-xs text-white/70 leading-relaxed">
+              {t('card.checkInByAuthor')}
+            </p>
           )}
         </div>
       ) : (

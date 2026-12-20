@@ -4,8 +4,9 @@
  * A capsule is two documents.
  *
  * `blackbox/{id}` holds the metadata the sealed card is built from — title,
- * trigger, unlock date — and admins can read it whenever. `blackboxContent/{id}`
- * holds the letter, and firestore.rules hands it to nobody before the date. The
+ * trigger, unlock date — and admins can read it whenever; viewers once the
+ * date has passed. `blackboxContent/{id}` holds the letter, and
+ * firestore.rules hands it to nobody before the date. The
  * seal is enforced by the database, not by isUnlocked() in hooks/useBlackBox.js.
  *
  * The split is forced by the query: `blackbox` is listed by familyId, and one
@@ -25,7 +26,7 @@ import {
   where,
   writeBatch,
 } from '../config/firestore'
-import { db } from '../config/firebase'
+import { auth, db } from '../config/firebase'
 import { decryptFields, encryptFields } from '../utils/encryption'
 import { devError } from '../utils/devLog'
 import { subscribeDecrypted } from './decrypted'
@@ -90,6 +91,27 @@ export function subscribeBoxes(familyId, key, onData, onError) {
   )
 }
 
+/**
+ * The capsules that have opened, most recently opened first: what a viewer
+ * sees. The rules let a viewer read a capsule only once its date has passed,
+ * and a list query must not touch one it may not read, so the date is part of
+ * the query. A capsule that opens while the page is open shows on the next
+ * visit.
+ */
+export function subscribeOpenBoxes(familyId, key, onData, onError) {
+  return subscribeDecrypted(
+    query(
+      collection(db, BLACKBOX),
+      where('familyId', '==', familyId),
+      where('unlockDate', '<=', Timestamp.now()),
+      orderBy('unlockDate', 'desc'),
+    ),
+    (docs) => Promise.all(docs.map((d) => decryptBoxMetadata(key, d))),
+    onData,
+    onError,
+  )
+}
+
 export async function addBox(familyId, key, box) {
   const { metadata, content } = splitCapsule(box)
 
@@ -109,6 +131,8 @@ export async function addBox(familyId, key, box) {
     ...encryptedMetadata,
     ...mediaRefsForCreate(metadata),
     familyId,
+    // Who may check in on it: only they keep a legacy capsule closed.
+    createdBy: auth?.currentUser?.uid ?? null,
     isSealed: true,
     sealedAt: serverTimestamp(),
     createdAt: serverTimestamp(),

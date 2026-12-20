@@ -119,6 +119,8 @@ describe.skipIf(!EMULATOR)('Black Box security rules', () => {
   })
 
   const as = (uid) => testEnv.authenticatedContext(uid).firestore()
+  const asViewer = () =>
+    testEnv.authenticatedContext(`viewer:${FAMILY}`, { familyId: FAMILY, role: 'viewer' }).firestore()
 
   describe('the seal', () => {
     it('withholds a sealed letter from the family admin who wrote it', async () => {
@@ -298,6 +300,7 @@ describe.skipIf(!EMULATOR)('Black Box security rules', () => {
         title: CIPHERTEXT,
         unlockDate: future(),
         isSealed: true,
+        createdBy: ADMIN,
       })
       batch.set(doc(db, 'blackboxContent', 'new'), { familyId: FAMILY, message: CIPHERTEXT })
       await assertSucceeds(batch.commit())
@@ -336,6 +339,89 @@ describe.skipIf(!EMULATOR)('Black Box security rules', () => {
       })
       const db = as(ADMIN)
       await assertFails(updateDoc(doc(db, 'blackboxContent', OPEN), { familyId: 'family-2' }))
+    })
+  })
+
+  // "Release after my passing" meant "once no admin checks in": a partner
+  // who is still here kept the other's capsule closed by checking in.
+  describe('a legacy capsule and its author', () => {
+    beforeEach(async () => {
+      await testEnv.withSecurityRulesDisabled(async (context) => {
+        await setDoc(doc(context.firestore(), 'blackbox', 'legacy-1'), {
+          familyId: FAMILY,
+          title: CIPHERTEXT,
+          triggerType: 'legacy',
+          unlockDate: future(),
+          isSealed: true,
+          createdAt: past(),
+          createdBy: ADMIN,
+        })
+      })
+    })
+
+    const later = () => Timestamp.fromDate(new Date(Date.now() + 730 * 86_400_000))
+
+    it('is checked in on by whoever sealed it', async () => {
+      await assertSucceeds(updateDoc(doc(as(ADMIN), 'blackbox', 'legacy-1'), { unlockDate: later() }))
+    })
+
+    it('cannot be kept closed by another admin', async () => {
+      await assertFails(updateDoc(doc(as(OTHER_ADMIN), 'blackbox', 'legacy-1'), { unlockDate: later() }))
+      // Everything else stays theirs to edit.
+      await assertSucceeds(updateDoc(doc(as(OTHER_ADMIN), 'blackbox', 'legacy-1'), { title: sealed('t') }))
+    })
+
+    it('keeps its author', async () => {
+      await assertFails(updateDoc(doc(as(OTHER_ADMIN), 'blackbox', 'legacy-1'), { createdBy: OTHER_ADMIN }))
+      await assertFails(updateDoc(doc(as(OTHER_ADMIN), 'blackbox', 'legacy-1'), { createdBy: deleteField() }))
+    })
+
+    it('from before the author was recorded is checked in on by any admin, as it was', async () => {
+      await assertSucceeds(updateDoc(doc(as(OTHER_ADMIN), 'blackbox', SEALED), { unlockDate: later() }))
+    })
+
+    it('is sealed only under the name of whoever seals it', async () => {
+      const db = as(OTHER_ADMIN)
+      for (const createdBy of [undefined, ADMIN]) {
+        const batch = writeBatch(db)
+        const meta = { familyId: FAMILY, title: CIPHERTEXT, unlockDate: future(), isSealed: true }
+        batch.set(doc(db, 'blackbox', 'new-2'), createdBy ? { ...meta, createdBy } : meta)
+        batch.set(doc(db, 'blackboxContent', 'new-2'), { familyId: FAMILY, message: CIPHERTEXT })
+        await assertFails(batch.commit())
+      }
+    })
+  })
+
+  // A capsule is written for a child or the whole family, who sign in as
+  // viewers; an opened one reached only the admins.
+  describe('a viewer', () => {
+    const opened = (db) => query(
+      collection(db, 'blackbox'),
+      where('familyId', '==', FAMILY),
+      where('unlockDate', '<=', Timestamp.now()),
+      orderBy('unlockDate', 'desc'),
+    )
+
+    it('lists the capsules that have opened, and only those', async () => {
+      const snap = await assertSucceeds(getDocs(opened(asViewer())))
+      expect(snap.docs.map((d) => d.id)).toEqual([OPEN])
+    })
+
+    it('reads the letter of an opened capsule', async () => {
+      await assertSucceeds(getDoc(doc(asViewer(), 'blackbox', OPEN)))
+      await assertSucceeds(getDoc(doc(asViewer(), 'blackboxContent', OPEN)))
+    })
+
+    it('reads nothing of a sealed one', async () => {
+      await assertFails(getDoc(doc(asViewer(), 'blackbox', SEALED)))
+      await assertFails(getDoc(doc(asViewer(), 'blackboxContent', SEALED)))
+      await assertFails(getDocs(query(collection(asViewer(), 'blackbox'), where('familyId', '==', FAMILY))))
+    })
+
+    it('changes nothing', async () => {
+      await assertFails(updateDoc(doc(asViewer(), 'blackbox', OPEN), { title: sealed('t') }))
+      await assertFails(updateDoc(doc(asViewer(), 'blackboxContent', OPEN), { message: sealed('m') }))
+      await assertFails(deleteDoc(doc(asViewer(), 'blackbox', OPEN)))
     })
   })
 })

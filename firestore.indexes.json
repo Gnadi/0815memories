@@ -58,6 +58,14 @@
       ]
     },
     {
+      "collectionGroup": "blackbox",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "familyId", "order": "ASCENDING" },
+        { "fieldPath": "unlockDate", "order": "DESCENDING" }
+      ]
+    },
+    {
       "collectionGroup": "bestOf",
       "queryScope": "COLLECTION",
       "fields": [

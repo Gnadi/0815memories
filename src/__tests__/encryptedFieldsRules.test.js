@@ -48,7 +48,7 @@ const COLLECTIONS = {
   scrapbooks: { base: () => ({ familyId: FAMILY }), fields: ['title', 'pages'] },
   collages: { base: () => ({ familyId: FAMILY }), fields: ['title', 'doc'] },
   highlights: { base: () => ({ familyId: FAMILY }), fields: ['title', 'doc'] },
-  blackbox: { base: () => ({ familyId: FAMILY, unlockDate: future() }), fields: ['title'] },
+  blackbox: { base: () => ({ familyId: FAMILY, unlockDate: future(), createdBy: ADMIN }), fields: ['title'] },
   ourYearRituals: { base: () => ({ familyId: FAMILY, participantUids: [ADMIN, PARTNER] }), fields: ['occasionLabel', 'partners'] },
   ourYearChapters: {
     base: () => ({ familyId: FAMILY, participantUids: [ADMIN, PARTNER] }),
@@ -170,7 +170,7 @@ describe.skipIf(!EMULATOR)('Encrypted fields in the security rules', () => {
     const write = (message) => {
       const db = asAdmin()
       const batch = writeBatch(db)
-      batch.set(doc(db, 'blackbox', 'box'), { familyId: FAMILY, title: ciphertext, unlockDate: future() })
+      batch.set(doc(db, 'blackbox', 'box'), { familyId: FAMILY, title: ciphertext, unlockDate: future(), createdBy: ADMIN })
       batch.set(doc(db, 'blackboxContent', 'box'), { familyId: FAMILY, message })
       return batch.commit()
     }
