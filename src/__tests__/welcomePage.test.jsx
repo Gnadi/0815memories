@@ -11,12 +11,15 @@ import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom'
 const setSharedPassword = vi.hoisted(() => vi.fn())
 const updateFamily = vi.hoisted(() => vi.fn())
 const skyDraft = vi.hoisted(() => ({ current: null }))
+// The address the family holds in the registry, which is what the link uses.
+const held = vi.hoisted(() => ({ address: 'the-millers' }))
 
 vi.mock('vite-react-ssg', () => ({ Head: () => null }))
 vi.mock('../config/firebase', () => ({ db: { type: 'test' }, auth: null, functions: null }))
 vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ familyId: 'fam1', isAdmin: true, isDemo: false }) }))
 vi.mock('../services/family', () => ({
   getFamily: async () => ({ familyName: 'The Millers', familySlug: 'the-millers' }),
+  getFamilyAddress: async () => held.address,
   updateFamily,
 }))
 vi.mock('../services/sharedPassword', () => ({ MIN_SHARED_PASSWORD_LENGTH: 8, setSharedPassword }))
@@ -46,6 +49,7 @@ const next = () => fireEvent.click(screen.getByRole('button', { name: 'Next' }))
 describe('the welcome steps', () => {
   beforeEach(() => {
     skyDraft.current = null
+    held.address = 'the-millers'
     setSharedPassword.mockReset().mockResolvedValue()
     updateFamily.mockReset().mockResolvedValue()
   })
@@ -88,6 +92,17 @@ describe('the welcome steps', () => {
     // The password never goes into the wa.me address.
     expect(whatsapp.getAttribute('href')).not.toContain('sunny')
     expect(screen.getByText('sunny garden 42')).toBeInTheDocument()
+  })
+
+  it('shares the address the family holds, not the one it asked for', async () => {
+    // Another family signing up at the same moment won "the-millers"; this one
+    // kept no address, and a link to "the-millers" would lead to the other.
+    held.address = null
+    renderPage('/welcome?step=password')
+    fireEvent.click(screen.getByRole('button', { name: 'Later' }))
+    const whatsapp = await screen.findByRole('link', { name: 'Share the link on WhatsApp' })
+    await waitFor(() => expect(whatsapp.getAttribute('href')).toContain(encodeURIComponent('/?family=fam1')))
+    expect(whatsapp.getAttribute('href')).not.toContain('the-millers')
   })
 
   it('keeps going without a password, and says one is still needed', async () => {

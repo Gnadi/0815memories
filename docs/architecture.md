@@ -77,6 +77,12 @@ slugs unique, and `familyPublic/{familyId}`, the family name and the
 login-page design, mirrored there by `mirrorFamilyPublic` from a fixed
 allowlist. Nobody without an account can list the families.
 
+The slug is set from the family name at signup and changes only when an
+admin changes the address in the settings; renaming the family leaves it.
+An address a family moves away from stays its own for a year, marked
+`retiredAt` in `familySlugs`, and the login page forwards it to the current
+one; only then can another family claim it (`functions/slugs.js`).
+
 ## Encryption
 
 Each family has one AES-256-GCM key, generated in the browser at signup and
@@ -152,7 +158,7 @@ family.
 | `families/{id}/admins` | what the settings show about each admin | the membership functions only |
 | `families/{id}/invites` | co-admin invite links; minted and revoked by admins, redeemed by `redeemFamilyInvite` | admins |
 | `familyPublic/{id}` | the public login-page subset | `mirrorFamilyPublic` function only |
-| `familySlugs/{slug}` | slug → family | functions only |
+| `familySlugs/{slug}` | slug → family; `retiredAt` on an address the family moved away from, which forwards for a year | functions only |
 | `memories`, `moments`, `albums` | the feed | admins |
 | `children`, `journals` | children (birth time and place for the birth sky, encrypted) and their journal entries and letters | admins |
 | `blackbox`, `blackboxContent` | the Vault; time-locked capsules open by `request.time` | admins; viewers once a capsule has opened |

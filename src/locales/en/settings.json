@@ -130,6 +130,19 @@
     "copy": "Copy",
     "copied": "Copied!"
   },
+  "address": {
+    "change": "Change the address",
+    "label": "New address",
+    "description": "Only change the address if you really need to: everyone in the family will need the new link. Old links keep working for a year and lead to the new address; after that, another family can take the old one.",
+    "preview": "New link: {{url}}",
+    "save": "Change address",
+    "invalid": "This address doesn't work — please use letters or numbers",
+    "taken": "This address is already taken — please choose another",
+    "confirm": "Change your family's address to “{{next}}”?\n\nLinks to “{{previous}}” will lead to the new address for a year. After that, another family can take “{{previous}}”, and old links will no longer reach you.",
+    "updated": "Address changed! Share the new link with your family.",
+    "notYet": "The new address is not active yet — another family may have taken it a moment ago. Reload the page shortly to see the address in use.",
+    "updateFailed": "The address could not be changed"
+  },
   "password": {
     "label": "Change Shared Password (Private Key)",
     "description": "This is the password family and friends use to access the site.",
@@ -142,10 +155,9 @@
   },
   "familyName": {
     "label": "Family Name",
+    "description": "Shown on your login page and in the app. Changing it keeps your family's address and links as they are.",
     "placeholder": "e.g., The Millers",
-    "invalidUrl": "Family name produces an invalid URL — please use letters or numbers",
-    "taken": "This family name is already taken — please choose another",
-    "updated": "Family name updated!",
+    "updated": "Family name updated! Your family's address stays the same.",
     "updateFailed": "Failed to update name"
   },
   "cardStyle": {

@@ -130,6 +130,19 @@
     "copy": "Kopieren",
     "copied": "Kopiert!"
   },
+  "address": {
+    "change": "Adresse ändern",
+    "label": "Neue Adresse",
+    "description": "Ändere die Adresse nur, wenn es wirklich nötig ist: Alle in der Familie brauchen dann den neuen Link. Alte Links funktionieren noch ein Jahr lang und führen zur neuen Adresse; danach kann eine andere Familie die alte übernehmen.",
+    "preview": "Neuer Link: {{url}}",
+    "save": "Adresse ändern",
+    "invalid": "Diese Adresse funktioniert nicht — bitte verwende Buchstaben oder Zahlen",
+    "taken": "Diese Adresse ist bereits vergeben — bitte wähle eine andere",
+    "confirm": "Die Adresse eurer Familie in „{{next}}“ ändern?\n\nLinks auf „{{previous}}“ führen noch ein Jahr lang zur neuen Adresse. Danach kann eine andere Familie „{{previous}}“ übernehmen, und alte Links erreichen euch nicht mehr.",
+    "updated": "Adresse geändert! Teile den neuen Link mit deiner Familie.",
+    "notYet": "Die neue Adresse ist noch nicht aktiv — vielleicht hat eine andere Familie sie gerade übernommen. Lade die Seite gleich neu, um die aktuelle Adresse zu sehen.",
+    "updateFailed": "Die Adresse konnte nicht geändert werden"
+  },
   "password": {
     "label": "Geteiltes Passwort ändern (privater Schlüssel)",
     "description": "Das ist das Passwort, mit dem Familie und Freunde auf die Seite zugreifen.",
@@ -142,10 +155,9 @@
   },
   "familyName": {
     "label": "Familienname",
+    "description": "Wird auf eurer Login-Seite und in der App angezeigt. Eine Änderung lässt die Adresse und die Links eurer Familie, wie sie sind.",
     "placeholder": "z. B. Die Müllers",
-    "invalidUrl": "Der Familienname ergibt eine ungültige URL — bitte verwende Buchstaben oder Zahlen",
-    "taken": "Dieser Familienname ist bereits vergeben — bitte wähle einen anderen",
-    "updated": "Familienname aktualisiert!",
+    "updated": "Familienname aktualisiert! Die Adresse eurer Familie bleibt gleich.",
     "updateFailed": "Name konnte nicht aktualisiert werden"
   },
   "cardStyle": {

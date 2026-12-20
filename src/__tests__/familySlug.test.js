@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
-import { generateSlug, getSubdomainSlug, RESERVED_SLUGS, isReservedSlug } from '../utils/familySlug'
+import { generateSlug, getSubdomainSlug, RESERVED_SLUGS, isReservedSlug, subdomainUrl } from '../utils/familySlug'
 import { RESERVED_SLUGS as FUNCTIONS_RESERVED_SLUGS } from '../../functions/slugs.js'
 
 // familySlug pulls `db` from ../config/firebase, which eagerly tries to call
@@ -93,5 +93,13 @@ describe('reserved slugs', () => {
       expect(isReservedSlug(name)).toBe(true)
     }
     expect(isReservedSlug('the-millers')).toBe(false)
+  })
+})
+
+describe('subdomainUrl', () => {
+  it('puts the same page on another family address, port and all', () => {
+    const at = (href) => new URL(href)
+    expect(subdomainUrl('the-miller-clan', at('https://the-millers.kaydo.app/?admin=1#x'))).toBe('https://the-miller-clan.kaydo.app/?admin=1#x')
+    expect(subdomainUrl('b', at('http://a.example.test:5173/login'))).toBe('http://b.example.test:5173/login')
   })
 })

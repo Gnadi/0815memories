@@ -7,7 +7,7 @@ import { db, functions } from '../../config/firebase'
 import { useAuth } from '../../context/AuthContext'
 import { Settings, Save, Copy, Check, Link, Image as ImageIcon, HardDrive, Camera, Palette } from 'lucide-react'
 import { generateSlug } from '../../utils/familySlug'
-import { getFamily, isSlugAvailable, updateFamily } from '../../services/family'
+import { getFamily, getFamilyAddress, isSlugAvailable, updateFamily, waitForFamilyAddress } from '../../services/family'
 import UploadWidget from './UploadWidget'
 import NasExportButton from './NasExportButton'
 import OptimizePhotosPanel from './OptimizePhotosPanel'
@@ -23,7 +23,9 @@ export default function SettingsPanel() {
   const { hash } = useLocation()
   const [newPassword, setNewPassword] = useState('')
   const [familyName, setFamilyName] = useState('')
+  // The address the family holds, not the one its document asks for.
   const [familySlug, setFamilySlug] = useState('')
+  const [addressDraft, setAddressDraft] = useState('')
   const [loginHeaderImage, setLoginHeaderImage] = useState('')
   const [memoryCardStyle, setMemoryCardStyle] = useState('modern')
   const [loginPageMode, setLoginPageMode] = useState('classic')
@@ -43,7 +45,9 @@ export default function SettingsPanel() {
       const data = await getFamily(familyId)
       if (data) {
         setFamilyName(data.familyName || '')
-        setFamilySlug(data.familySlug || '')
+        const address = (await getFamilyAddress(familyId, data.familySlug)) || ''
+        setFamilySlug(address)
+        setAddressDraft(address)
         setLoginHeaderImage(data.loginHeaderImage || '')
         const style = data.memoryCardStyle
         setMemoryCardStyle(style === 'classic' || style === 'polaroid' ? style : 'modern')
@@ -106,30 +110,57 @@ export default function SettingsPanel() {
     }
   }
 
+  // The name only. It used to set the address too, so fixing a typo moved the
+  // family to a new address and broke every link the family had passed on.
   const handleSaveFamilyName = async () => {
     if (!familyName || !familyId) return
     setSaving(true)
     try {
-      const newSlug = generateSlug(familyName)
-      if (!newSlug) {
-        setMessage(t('familyName.invalidUrl'))
-        setSaving(false)
-        return
-      }
-
-      const available = await isSlugAvailable(newSlug, familyId)
-      if (!available) {
-        setMessage(t('familyName.taken'))
-        setSaving(false)
-        return
-      }
-
-      await updateFamily(familyId, { familyName, familySlug: newSlug })
-      setFamilySlug(newSlug)
+      await updateFamily(familyId, { familyName })
       setMessage(t('familyName.updated'))
       setTimeout(() => setMessage(''), 3000)
     } catch {
       setMessage(t('familyName.updateFailed'))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  // Moving to a new address is its own step, asked for and confirmed. The old
+  // one forwards for a year (functions/slugs.js).
+  const handleSaveAddress = async (e) => {
+    e.preventDefault()
+    if (!familyId || saving) return
+    // No Cloud Function claims addresses in the demo.
+    if (isDemo) {
+      setMessage(t('demo:unavailable'))
+      return
+    }
+    const next = generateSlug(addressDraft)
+    if (!next) {
+      setMessage(t('address.invalid'))
+      return
+    }
+    if (next === familySlug) return
+
+    setSaving(true)
+    try {
+      if (!(await isSlugAvailable(next, familyId))) {
+        setMessage(t('address.taken'))
+        return
+      }
+      if (familySlug && !confirm(t('address.confirm', { next, previous: familySlug }))) return
+      await updateFamily(familyId, { familySlug: next })
+      const address = await waitForFamilyAddress(familyId, next)
+      if (address === next) {
+        setFamilySlug(next)
+        setAddressDraft(next)
+        setMessage(t('address.updated'))
+      } else {
+        setMessage(t('address.notYet'))
+      }
+    } catch {
+      setMessage(t('address.updateFailed'))
     } finally {
       setSaving(false)
     }
@@ -272,6 +303,34 @@ export default function SettingsPanel() {
               {copied ? t('shareLink.copied') : t('shareLink.copy')}
             </button>
           </div>
+          <details className="mt-3">
+            <summary className="text-sm text-kaydo cursor-pointer">{t('address.change')}</summary>
+            <form onSubmit={handleSaveAddress} className="mt-2">
+              <p className="text-xs text-bark-muted mb-2">{t('address.description')}</p>
+              <label htmlFor="family-address" className="block text-sm font-medium text-bark mb-1.5">
+                {t('address.label')}
+              </label>
+              <div className="flex gap-2">
+                <input
+                  id="family-address"
+                  type="text"
+                  value={addressDraft}
+                  onChange={(e) => setAddressDraft(e.target.value)}
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  className="flex-1 min-w-0 px-4 py-2.5 bg-cream-dark rounded-xl text-bark text-base outline-none focus:ring-2 focus:ring-kaydo/30"
+                />
+                <button type="submit" disabled={saving} className="btn-kaydo text-sm px-4">
+                  {t('address.save')}
+                </button>
+              </div>
+              {generateSlug(addressDraft) && generateSlug(addressDraft) !== familySlug && (
+                <p className="text-xs text-bark-muted mt-2 break-all">
+                  {t('address.preview', { url: `${window.location.origin}/family/${generateSlug(addressDraft)}` })}
+                </p>
+              )}
+            </form>
+          </details>
         </div>
       )}
 
@@ -304,11 +363,13 @@ export default function SettingsPanel() {
 
       {/* Family name */}
       <div>
-        <label className="block text-sm font-medium text-bark mb-1.5">
+        <label htmlFor="family-name" className="block text-sm font-medium text-bark mb-1.5">
           {t('familyName.label')}
         </label>
+        <p className="text-xs text-bark-muted mb-3">{t('familyName.description')}</p>
         <div className="flex gap-2">
           <input
+            id="family-name"
             type="text"
             value={familyName}
             onChange={(e) => setFamilyName(e.target.value)}

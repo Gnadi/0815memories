@@ -15,7 +15,7 @@ import CustomLoginCanvas from '../components/CustomLoginCanvas'
 import LoginDecorations from '../components/LoginDecorations'
 import { themeToStyles, themeDecorationEmojis, themeText } from '../utils/loginTheme'
 import { normalizeLoginCard, CARD_STYLES } from '../utils/loginCard'
-import { getSubdomainSlug } from '../utils/familySlug'
+import { getSubdomainSlug, subdomainUrl } from '../utils/familySlug'
 import { getFamilyPublic, resolveFamilyBySlug } from '../services/family'
 import useDialogFocus from '../hooks/useDialogFocus'
 import { usePictureRoom } from '../hooks/usePictureRoom'
@@ -178,6 +178,14 @@ function LoginPageContent() {
 
     resolveFamilyBySlug(slug)
       .then((family) => {
+        // An address the family has moved away from: on to the new one, so a
+        // bookmark gets updated and the family's link is the one passed on.
+        if (family?.movedTo) {
+          if (routeSlug) navigate(`/family/${family.movedTo}${window.location.search}`, { replace: true })
+          else window.location.replace(subdomainUrl(family.movedTo))
+          // Still resolving: the new address takes it from here.
+          return true
+        }
         if (family) {
           const resolved = toResolvedFamily(family)
           setResolvedFamilyId(family.id)
@@ -186,10 +194,11 @@ function LoginPageContent() {
         } else {
           setError(t('login.errors.familyNotFound'))
         }
+        return false
       })
       .catch(() => setError(t('login.errors.couldNotLoadFamily')))
-      .finally(() => setResolving(false))
-  }, [routeSlug, t])
+      .then((moved) => { if (!moved) setResolving(false) })
+  }, [routeSlug, navigate, t])
 
   // Load customization for families accessed via ?family= query param, or
   // remembered by this device (no slug)

@@ -8,11 +8,12 @@
  * of the security review, plus the address handling that moved with them.
  */
 import { describe, it, expect } from 'vitest'
-import { mirrorFamily, DELETION_MARKERS, SLUGS } from '../../functions/slugs.js'
+import { mirrorFamily, DELETION_MARKERS, RETIRED_SLUG_DAYS, SLUGS } from '../../functions/slugs.js'
 import { FAMILY_DELETIONS } from '../../functions/familyDeletion.js'
 import { fakeAdminFirestore } from './fakeAdminFirestore.js'
 
 const FIELDS = ['familySlug', 'familyName', 'loginHeaderImage', 'loginTheme']
+const DAY = 24 * 60 * 60 * 1000
 
 describe('mirrorFamily', () => {
   it('uses the marker collection the deletion writes', () => {
@@ -88,8 +89,65 @@ describe('mirrorFamily', () => {
     db.docs.set('families/fam-1', { familySlug: 'the-miller-clan' })
     await mirrorFamily(db, 'fam-1', FIELDS)
     expect(db.docs.get('familyPublic/fam-1')).toEqual({ familySlug: 'the-miller-clan' })
-    expect(db.docs.has('familySlugs/the-millers')).toBe(false)
     expect(db.docs.get('familySlugs/the-miller-clan')).toMatchObject({ familyId: 'fam-1' })
+    // The old address stays the family's, retired, so its links forward and
+    // nobody else can take it.
+    expect(db.docs.get('familySlugs/the-millers')).toMatchObject({ familyId: 'fam-1', retiredAt: expect.any(Date) })
+    expect(db.docs.get('familySlugs/the-miller-clan').retiredAt).toBeUndefined()
+  })
+
+  it('takes back a retired address when the family asks for it again', async () => {
+    const db = fakeAdminFirestore({
+      'families/fam-1': { familySlug: 'the-millers' },
+      'familySlugs/the-millers': { familyId: 'fam-1', retiredAt: new Date(Date.now() - DAY) },
+      'familySlugs/the-miller-clan': { familyId: 'fam-1' },
+      'familyPublic/fam-1': { familySlug: 'the-miller-clan' },
+    })
+    await mirrorFamily(db, 'fam-1', FIELDS)
+    expect(db.docs.get('familyPublic/fam-1')).toEqual({ familySlug: 'the-millers' })
+    expect(db.docs.get('familySlugs/the-millers').retiredAt).toBeUndefined()
+    expect(db.docs.get('familySlugs/the-miller-clan')).toMatchObject({ familyId: 'fam-1', retiredAt: expect.any(Date) })
+  })
+
+  it('does not fall back to a retired address when a rename is refused', async () => {
+    const db = fakeAdminFirestore({
+      'families/fam-1': { familySlug: 'the-smiths' },
+      'familySlugs/the-millers': { familyId: 'fam-1', retiredAt: new Date(Date.now() - DAY) },
+      'familySlugs/the-miller-clan': { familyId: 'fam-1' },
+      'familySlugs/the-smiths': { familyId: 'fam-2' },
+      'familyPublic/fam-1': { familySlug: 'the-miller-clan' },
+    })
+    await mirrorFamily(db, 'fam-1', FIELDS)
+    expect(db.docs.get('familyPublic/fam-1')).toEqual({ familySlug: 'the-miller-clan' })
+    expect(db.docs.get('familySlugs/the-millers').retiredAt).toEqual(expect.any(Date))
+  })
+
+  it('keeps a retired address from other families for a year, then lets one have it', async () => {
+    const fresh = fakeAdminFirestore({
+      'families/fam-2': { familySlug: 'the-millers' },
+      'familySlugs/the-millers': { familyId: 'fam-1', retiredAt: new Date(Date.now() - (RETIRED_SLUG_DAYS - 1) * DAY) },
+    })
+    await mirrorFamily(fresh, 'fam-2', FIELDS)
+    expect(fresh.docs.get('familyPublic/fam-2')).toEqual({})
+    expect(fresh.docs.get('familySlugs/the-millers')).toMatchObject({ familyId: 'fam-1' })
+
+    const expired = fakeAdminFirestore({
+      'families/fam-2': { familySlug: 'the-millers' },
+      'familySlugs/the-millers': { familyId: 'fam-1', retiredAt: new Date(Date.now() - (RETIRED_SLUG_DAYS + 1) * DAY) },
+    })
+    await mirrorFamily(expired, 'fam-2', FIELDS)
+    expect(expired.docs.get('familyPublic/fam-2')).toEqual({ familySlug: 'the-millers' })
+    expect(expired.docs.get('familySlugs/the-millers')).toEqual({ familyId: 'fam-2', claimedAt: expect.any(Date) })
+  })
+
+  it('gives back an address retired for over a year on the next write', async () => {
+    const db = fakeAdminFirestore({
+      'families/fam-1': { familySlug: 'the-miller-clan' },
+      'familySlugs/the-miller-clan': { familyId: 'fam-1' },
+      'familySlugs/the-millers': { familyId: 'fam-1', retiredAt: new Date(Date.now() - (RETIRED_SLUG_DAYS + 1) * DAY) },
+    })
+    await mirrorFamily(db, 'fam-1', FIELDS)
+    expect(db.docs.has('familySlugs/the-millers')).toBe(false)
   })
 
   it('gives a reserved address to nobody new, but lets its holder keep it', async () => {
@@ -106,13 +164,13 @@ describe('mirrorFamily', () => {
     expect(legacy.docs.get('familyPublic/fam-1')).toEqual({ familySlug: 'support' })
   })
 
-  it('releases the address when the family stops having one', async () => {
+  it('retires the address when the family stops having one', async () => {
     const db = fakeAdminFirestore({
       'families/fam-1': { familyName: 'Hartmann' },
       'familySlugs/hartmann': { familyId: 'fam-1' },
     })
     await mirrorFamily(db, 'fam-1', FIELDS)
-    expect(db.docs.has('familySlugs/hartmann')).toBe(false)
+    expect(db.docs.get('familySlugs/hartmann')).toMatchObject({ familyId: 'fam-1', retiredAt: expect.any(Date) })
     expect(db.docs.get('familyPublic/fam-1')).toEqual({ familyName: 'Hartmann' })
   })
 })

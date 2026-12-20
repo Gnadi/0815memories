@@ -18,7 +18,7 @@ import { collection, doc, getDoc, getDocs, query, setDoc, where } from 'firebase
 import { initializeApp, deleteApp } from 'firebase-admin/app'
 import { getFirestore } from 'firebase-admin/firestore'
 import { readFileSync } from 'node:fs'
-import { claimFamilySlug, mirrorFamily, publicSlugFor, RESERVED_SLUGS, SLUGS } from '../../functions/slugs.js'
+import { claimFamilySlug, mirrorFamily, publicSlugFor, RESERVED_SLUGS, RETIRED_SLUG_DAYS, SLUGS } from '../../functions/slugs.js'
 
 // Set by `firebase emulators:exec`; absent during a plain `npm test`.
 const EMULATOR = globalThis.process?.env?.FIRESTORE_EMULATOR_HOST
@@ -28,6 +28,7 @@ let adminApp
 let db
 
 const holderOf = async (slug) => (await db.collection(SLUGS).doc(slug).get()).data()?.familyId ?? null
+const retiredOf = async (slug) => Boolean((await db.collection(SLUGS).doc(slug).get()).data()?.retiredAt)
 
 describe.skipIf(!EMULATOR)('family slugs', () => {
   beforeAll(async () => {
@@ -98,9 +99,9 @@ describe.skipIf(!EMULATOR)('family slugs', () => {
       expect(await claimFamilySlug(db, '0000', 'help')).toBe(false)
       expect(await claimFamilySlug(db, 'fam-legacy', 'help')).toBe(true)
       expect(await holderOf('help')).toBe('fam-legacy')
-      // Giving one up is always possible.
+      // Giving one up is always possible; it is retired like any other.
       expect(await publicSlugFor(db, 'fam-a', 'the-millers', 'support')).toBe('the-millers')
-      expect(await holderOf('support')).toBe(null)
+      expect(await retiredOf('support')).toBe(true)
     })
 
     it('refuses anything generateSlug() would not have produced', async () => {
@@ -111,11 +112,26 @@ describe.skipIf(!EMULATOR)('family slugs', () => {
   })
 
   describe('the slug the public mirror carries', () => {
-    it('follows a rename and gives the old slug back', async () => {
+    it('follows a change of address and keeps the old one for the family, retired', async () => {
       await claimFamilySlug(db, 'fam-a', 'the-millers')
       expect(await publicSlugFor(db, 'fam-a', 'the-miller-clan', 'the-millers')).toBe('the-miller-clan')
-      expect(await holderOf('the-millers')).toBe(null)
+      expect(await holderOf('the-millers')).toBe('fam-a')
+      expect(await retiredOf('the-millers')).toBe(true)
       expect(await holderOf('the-miller-clan')).toBe('fam-a')
+      expect(await retiredOf('the-miller-clan')).toBe(false)
+      // Nobody else gets the old one while links to it are still around…
+      expect(await claimFamilySlug(db, '0000', 'the-millers')).toBe(false)
+      // …and the family can move back to it.
+      expect(await claimFamilySlug(db, 'fam-a', 'the-millers')).toBe(true)
+      expect(await retiredOf('the-millers')).toBe(false)
+    })
+
+    it('lets another family have an address retired for over a year', async () => {
+      const longAgo = new Date(Date.now() - (RETIRED_SLUG_DAYS + 1) * 24 * 60 * 60 * 1000)
+      await db.collection(SLUGS).doc('the-millers').set({ familyId: 'fam-a', retiredAt: longAgo })
+      expect(await claimFamilySlug(db, 'fam-b', 'the-millers')).toBe(true)
+      expect(await holderOf('the-millers')).toBe('fam-b')
+      expect(await retiredOf('the-millers')).toBe(false)
     })
 
     it('keeps the current address when a rename is refused', async () => {
@@ -130,10 +146,11 @@ describe.skipIf(!EMULATOR)('family slugs', () => {
       expect(await publicSlugFor(db, '0000', 'the-millers', undefined)).toBe(null)
     })
 
-    it('releases the slug when it is cleared', async () => {
+    it('retires the slug when it is cleared', async () => {
       await claimFamilySlug(db, 'fam-a', 'the-millers')
       expect(await publicSlugFor(db, 'fam-a', undefined, 'the-millers')).toBe(null)
-      expect(await holderOf('the-millers')).toBe(null)
+      expect(await holderOf('the-millers')).toBe('fam-a')
+      expect(await retiredOf('the-millers')).toBe(true)
     })
   })
 
@@ -151,6 +168,16 @@ describe.skipIf(!EMULATOR)('family slugs', () => {
       expect(claim.data().familyId).toBe('fam-a')
       const found = await assertSucceeds(getDoc(doc(anon, 'familyPublic', claim.data().familyId)))
       expect(found.data().familyName).toBe('The Millers')
+    })
+
+    it('finds the family\'s new address through an address it moved away from', async () => {
+      await publicSlugFor(db, 'fam-a', 'the-miller-clan', 'the-millers')
+      await db.doc('familyPublic/fam-a').set({ familySlug: 'the-miller-clan', familyName: 'The Millers' })
+      const anon = testEnv.unauthenticatedContext().firestore()
+      const claim = await assertSucceeds(getDoc(doc(anon, SLUGS, 'the-millers')))
+      expect(claim.data()).toMatchObject({ familyId: 'fam-a', retiredAt: expect.anything() })
+      const found = await assertSucceeds(getDoc(doc(anon, 'familyPublic', claim.data().familyId)))
+      expect(found.data().familySlug).toBe('the-miller-clan')
     })
 
     it('cannot list the families of the project', async () => {
