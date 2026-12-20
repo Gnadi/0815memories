@@ -9,7 +9,6 @@
  * which the mirrorFamilyPublic function copies from a fixed allowlist.
  */
 import {
-  addDoc,
   collection,
   doc,
   getDoc,
@@ -19,10 +18,12 @@ import {
   serverTimestamp,
   setDoc,
   where,
+  writeBatch,
 } from '../config/firestore'
 import { db } from '../config/firebase'
 import { mediaRefsForMerge } from './mediaRefs'
 import { isReservedSlug } from '../utils/familySlug'
+import { MAX_FOUNDED_FAMILIES } from '../constants/families'
 
 const FAMILIES = 'families'
 const FAMILY_PUBLIC = 'familyPublic'
@@ -50,9 +51,26 @@ export async function updateFamily(familyId, fields) {
   await setDoc(doc(db, FAMILIES, familyId), { ...fields, ...mediaRefsForMerge(fields) }, { merge: true })
 }
 
-/** A new family, with its key: the rules refuse one without (hasEncryptionKey). */
+const FOUNDERS = 'founders'
+
+/**
+ * A new family, with its key: the rules refuse one without (hasEncryptionKey).
+ *
+ * Written in one batch with the account's count of founded families, which
+ * the rules require to go up by one with it. An account at the limit gets an
+ * error with the code 'too-many-families' instead.
+ */
 export async function createFamily({ uid, name, slug, encryptionKeyJwk }) {
-  const ref = await addDoc(collection(db, FAMILIES), {
+  const ref = doc(collection(db, FAMILIES))
+  const founderRef = doc(db, FOUNDERS, uid)
+  const founder = await getDoc(founderRef)
+  const count = founder.exists() ? Number(founder.data().count) || 0 : 0
+  if (count >= MAX_FOUNDED_FAMILIES) {
+    throw Object.assign(new Error('This account has founded as many families as it may'), { code: 'too-many-families' })
+  }
+
+  const batch = writeBatch(db)
+  batch.set(ref, {
     adminUid: uid,
     adminUids: [uid],
     familyName: name,
@@ -63,6 +81,8 @@ export async function createFamily({ uid, name, slug, encryptionKeyJwk }) {
     needsSharedPassword: true,
     createdAt: serverTimestamp(),
   })
+  batch.set(founderRef, { count: count + 1, lastFamilyId: ref.id })
+  await batch.commit()
   return ref.id
 }
 

@@ -77,6 +77,7 @@ export const OTHER_COLLECTIONS = {
   families: 'the family document, deleted last',
   familyPublic: 'deleted with the family document',
   familySlugs: 'released with the family document',
+  founders: 'named after the owner, counted down by one, or deleted with the owner\'s account',
   mediaAssets: 'deleted with the files they stand for',
   mediaUsage: 'named after the family, deleted',
   mediaRates: 'named after an admin, deleted for the owner; `legacy~<familyId>` counts the family\'s old-file entries, deleted',
@@ -85,6 +86,9 @@ export const OTHER_COLLECTIONS = {
   notificationsQueue: 'retired and closed',
   [FAMILY_DELETIONS]: 'the marker of this very run',
 }
+
+// Each account's count of the families it has founded (firestore.rules).
+export const FOUNDERS = 'founders'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 const FAMILY_ID = /^[A-Za-z0-9_-]{1,100}$/
@@ -288,16 +292,36 @@ async function deletePrintFiles(bucket, familyId, stats) {
 const isMissingUser = (error) => error?.code === 'auth/user-not-found'
 
 /**
+ * The family no longer counts towards the families its owner may found
+ * (firestore.rules, foundingCounted). Once per deletion: the marker remembers
+ * it, so a run that stops after this and starts again does not count it off
+ * twice.
+ */
+async function releaseFounding(db, markerRef, ownerUid) {
+  const founderRef = db.collection(FOUNDERS).doc(ownerUid)
+  await db.runTransaction(async (tx) => {
+    const [marker, founder] = await Promise.all([tx.get(markerRef), tx.get(founderRef)])
+    if (!marker.exists || marker.data().foundingReleased) return
+    if (founder.exists) {
+      const count = Math.max(0, (Number(founder.data().count) || 0) - 1)
+      tx.set(founderRef, { ...founder.data(), count })
+    }
+    tx.set(markerRef, { ...marker.data(), foundingReleased: true })
+  })
+}
+
+/**
  * Delete the owner's account, unless it is an admin of another family: the
  * account is how they sign in there. The co-admins keep theirs. They did not
  * ask for this, and syncAdminClaims takes their claim when the family
  * document goes.
  */
-async function deleteAccounts(db, auth, familyId, ownerUid, stats) {
+async function deleteAccounts(db, auth, familyId, ownerUid, markerRef, stats) {
   await auth.deleteUser(`viewer:${familyId}`).catch((error) => {
     if (!isMissingUser(error)) throw error
   })
   if (!ownerUid) return
+  await releaseFounding(db, markerRef, ownerUid)
   const others = await db.collection('families').where('adminUids', 'array-contains', ownerUid).limit(1).get()
   if (others.docs.length > 0) return
   await db.collection(MEDIA_RATES).doc(ownerUid).delete()
@@ -307,6 +331,9 @@ async function deleteAccounts(db, auth, familyId, ownerUid, stats) {
       if (!isMissingUser(error)) throw error
     },
   )
+  // After the account, not before: an account whose deletion failed keeps
+  // its count, or it could found three families more.
+  await db.collection(FOUNDERS).doc(ownerUid).delete()
 }
 
 /**
@@ -373,7 +400,7 @@ export async function deleteFamily(deps, familyId) {
   // catches what an admin's open tab saved while the run was going.
   if (!(await deleteFamilyDocuments(db, familyId, outOfTime, stats))) return stats
 
-  await deleteAccounts(db, auth, familyId, marker.ownerUid, stats)
+  await deleteAccounts(db, auth, familyId, marker.ownerUid, markerRef, stats)
   await markerRef.delete()
   return { ...stats, outcome: 'deleted' }
 }

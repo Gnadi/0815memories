@@ -23,6 +23,9 @@ const FAMILY_ID = /^[A-Za-z0-9_-]{1,100}$/
 const INVITE_TOKEN = /^[A-Za-z0-9_-]{1,200}$/
 // Firebase Auth uids, and the room its custom ones have.
 const UID = /^[A-Za-z0-9:_-]{1,128}$/
+// The count of families an account founded (firestore.rules). The name is
+// repeated from functions/familyDeletion.js; a test keeps the two equal.
+export const FOUNDERS = 'founders'
 
 export class MembershipError extends Error {
   /** @param {'unauthenticated'|'invalid-argument'|'permission-denied'|'failed-precondition'} code */
@@ -222,8 +225,11 @@ export async function deleteMyAccount({ db, deleteUser }, caller) {
   for (const snap of member.docs) {
     await removeAdmin({ db }, uid, { familyId: snap.id, uid })
   }
-
   await deleteUser(uid)
+  // The count of families it founded (firestore.rules): with no family of
+  // its own left, nothing more than a number about an account that is gone.
+  // Only after the account, or one whose deletion failed could found anew.
+  await db.collection(FOUNDERS).doc(uid).delete()
   return { ok: true }
 }
 

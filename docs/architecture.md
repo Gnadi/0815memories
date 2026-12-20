@@ -159,6 +159,7 @@ family.
 | `families/{id}/invites` | co-admin invite links; minted and revoked by admins, redeemed by `redeemFamilyInvite` | admins |
 | `familyPublic/{id}` | the public login-page subset | `mirrorFamilyPublic` function only |
 | `familySlugs/{slug}` | slug → family; `retiredAt` on an address the family moved away from, which forwards for a year | functions only |
+| `founders/{uid}` | how many families an account has founded and not deleted (at most 3, checked by the rules on every new family); counted down by the family deletion, deleted with the account | the account itself, in the batch that creates a family |
 | `memories`, `moments`, `albums` | the feed | admins |
 | `children`, `journals` | children (birth time and place for the birth sky, encrypted) and their journal entries and letters | admins |
 | `blackbox`, `blackboxContent` | the Vault; time-locked capsules open by `request.time` | admins; viewers once a capsule has opened |

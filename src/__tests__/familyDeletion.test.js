@@ -14,7 +14,9 @@ import {
   requestDeletion,
   DELETION_GRACE_DAYS,
   FAMILY_DELETIONS,
+  FOUNDERS,
 } from '../../functions/familyDeletion.js'
+import { FOUNDERS as MEMBERSHIP_FOUNDERS } from '../../functions/membership.js'
 import { fakeAdminFirestore } from './fakeAdminFirestore.js'
 
 const NOW = Date.parse('2026-11-09T03:45:00Z')
@@ -271,6 +273,40 @@ describe('deleteFamily', () => {
     expect(stats).toMatchObject({ outcome: 'deleted', ownerAccountDeleted: false })
     expect(d.auth.deleteUser.mock.calls.map(([uid]) => uid)).toEqual(['viewer:fam-1'])
     expect(db.docs.has('mediaRates/owner-1')).toBe(true)
+  })
+
+  it('gives the owner back the family they founded, and keeps the count while they stay', async () => {
+    const db = seeded()
+    db.docs.set('families/fam-2', { adminUid: 'owner-9', adminUids: ['owner-9', OWNER] })
+    db.docs.set(`${FOUNDERS}/${OWNER}`, { count: 2, lastFamilyId: 'fam-1' })
+    await deleteFamily(deps(db), 'fam-1')
+    expect(db.docs.get(`${FOUNDERS}/${OWNER}`)).toEqual({ count: 1, lastFamilyId: 'fam-1' })
+  })
+
+  it('counts a family off once when the run fails after it and starts again', async () => {
+    const db = seeded()
+    db.docs.set(`${FOUNDERS}/${OWNER}`, { count: 3, lastFamilyId: 'fam-1' })
+    const failing = deps(db, { auth: { deleteUser: vi.fn(async (uid) => { if (uid === OWNER) throw new Error('unavailable') }) } })
+    await expect(deleteFamily(failing, 'fam-1')).rejects.toThrow('unavailable')
+    // The account is still there, so its count is as well.
+    expect(db.docs.get(`${FOUNDERS}/${OWNER}`).count).toBe(2)
+
+    db.docs.set('families/fam-2', { adminUid: 'owner-9', adminUids: ['owner-9', OWNER] })
+    await deleteFamily(deps(db), 'fam-1')
+    expect(db.docs.get(`${FOUNDERS}/${OWNER}`).count).toBe(2)
+    expect(db.docs.has(`${FAMILY_DELETIONS}/fam-1`)).toBe(false)
+  })
+
+  it('deletes the count with the owner\'s account', async () => {
+    const db = seeded()
+    db.docs.set(`${FOUNDERS}/${OWNER}`, { count: 1, lastFamilyId: 'fam-1' })
+    const stats = await deleteFamily(deps(db), 'fam-1')
+    expect(stats.ownerAccountDeleted).toBe(true)
+    expect(db.docs.has(`${FOUNDERS}/${OWNER}`)).toBe(false)
+  })
+
+  it('names the founders collection as membership.js does', () => {
+    expect(MEMBERSHIP_FOUNDERS).toBe(FOUNDERS)
   })
 
   it('never deletes a co-admin\'s account', async () => {

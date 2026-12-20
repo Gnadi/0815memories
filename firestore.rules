@@ -209,6 +209,27 @@ service cloud.firestore {
           && request.resource.data.encryptionKeyJwk.k is string;
     }
 
+    // How many families an account may found. Each family has its own storage
+    // and print quota, and any account with a confirmed email can found one;
+    // with no limit, one account could found families until the shared
+    // Cloudinary plan and storage bucket were full. The app founds a family
+    // only for an account that has none, so the limit is met only by scripts.
+    // Mirrored as MAX_FOUNDED_FAMILIES in src/services/family.js.
+    //
+    // `founders/{uid}` counts the families the account has founded and not
+    // deleted (functions/familyDeletion.js counts a deleted one off). The
+    // count goes up by one in the very batch that creates the family, which
+    // each rule checks of the other, so a family is never created without it
+    // and two at once cannot both take the last place.
+    function foundingCounted(familyId) {
+      let path = /databases/$(database)/documents/founders/$(request.auth.uid);
+      let before = exists(path) ? get(path).data.count : 0;
+      let after = getAfter(path).data;
+      return after.count == before + 1
+          && after.count <= 3
+          && after.lastFamilyId == familyId;
+    }
+
     // Families — readable by the family only. The password check that used to
     // need a public read now happens in the viewerLogin Cloud Function.
     // A client updates the family's own fields and nothing else: the admin
@@ -240,7 +261,8 @@ service cloud.firestore {
                     && !('deletion' in request.resource.data)
                     && needsSharedPasswordOnCreate()
                     && familyShapeOk(true)
-                    && loginCustomOk();
+                    && loginCustomOk()
+                    && foundingCounted(familyId);
       allow update: if request.auth != null
                     && request.resource.data.adminUid == resource.data.adminUid
                     && familyShapeOk(false)
@@ -286,6 +308,28 @@ service cloud.firestore {
     match /familySlugs/{slug} {
       allow get: if true;
       allow list, write: if false;
+    }
+
+    // The count of families an account has founded (foundingCounted above).
+    // Its own account reads it, and raises it by one in the batch that creates
+    // a family; nothing else writes it but the Cloud Functions.
+    match /founders/{uid} {
+      function foundsInThisBatch() {
+        let familyPath = /databases/$(database)/documents/families/$(request.resource.data.lastFamilyId);
+        return request.resource.data.keys().hasOnly(['count', 'lastFamilyId'])
+            && request.resource.data.lastFamilyId is string
+            && !exists(familyPath)
+            && existsAfter(familyPath);
+      }
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow create: if request.auth != null && request.auth.uid == uid
+                    && request.resource.data.count == 1
+                    && foundsInThisBatch();
+      allow update: if request.auth != null && request.auth.uid == uid
+                    && request.resource.data.count == resource.data.count + 1
+                    && request.resource.data.count <= 3
+                    && foundsInThisBatch();
+      allow list, delete: if false;
     }
 
     // Every file uploaded to Cloudinary: which family and admin it belongs to,

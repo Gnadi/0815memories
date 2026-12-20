@@ -204,6 +204,18 @@ describe('deleteMyAccount', () => {
     expect(deleteUser).toHaveBeenCalledExactlyOnceWith(ADMIN)
   })
 
+  it('deletes the count of families the account founded, after the account', async () => {
+    const db = seeded()
+    db.docs.set('founders/uid-admin', { count: 1, lastFamilyId: 'fam-9' })
+    await deleteAccount(db)
+    expect(db.docs.has('founders/uid-admin')).toBe(false)
+
+    db.docs.set('founders/uid-admin', { count: 1, lastFamilyId: 'fam-9' })
+    const failing = vi.fn(async () => { throw new Error('unavailable') })
+    await expect(deleteAccount(db, { uid: ADMIN }, failing)).rejects.toThrow('unavailable')
+    expect(db.docs.has('founders/uid-admin')).toBe(true)
+  })
+
   it('deletes an account that is in no family', async () => {
     const db = seeded()
     const { deleteUser } = await deleteAccount(db, { uid: 'uid-loner' })
