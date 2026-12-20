@@ -386,6 +386,65 @@ describe('moving between slides', () => {
   })
 })
 
+describe('pausing without a pointer', () => {
+  // WCAG 2.2.2: a story that moves on by itself needs a way to stop it, and
+  // holding a pointer down is not one for a keyboard or a screen reader.
+  const paused = () => document.querySelector('[data-testid="story-paused"]')
+
+  it('pauses and resumes on the space bar and on k', () => {
+    render(<MomentViewer moments={[moment('a', 2)]} initialIndex={0} onClose={noop} />)
+    settle()
+
+    act(() => { fireEvent.keyDown(window, { key: ' ' }) })
+    expect(fills()[0].style.animationPlayState).toBe('paused')
+    expect(paused().textContent).toBe('Paused')
+
+    act(() => { fireEvent.keyDown(window, { key: ' ' }) })
+    expect(fills()[0].style.animationPlayState).toBe('running')
+    expect(paused()).toBeNull()
+
+    act(() => { fireEvent.keyDown(window, { key: 'k' }) })
+    expect(fills()[0].style.animationPlayState).toBe('paused')
+  })
+
+  it('pauses from a named button, which then offers to play', () => {
+    render(<MomentViewer moments={[moment('a', 2)]} initialIndex={0} onClose={noop} />)
+    settle()
+    const button = () => document.querySelector('[data-testid="moment-pause"]')
+
+    expect(button().getAttribute('aria-label')).toBe('Pause')
+    fireEvent.click(button())
+    expect(fills()[0].style.animationPlayState).toBe('paused')
+    expect(button().getAttribute('aria-label')).toBe('Play')
+    fireEvent.click(button())
+    expect(fills()[0].style.animationPlayState).toBe('running')
+  })
+
+  it('stays paused while stepping through by hand', () => {
+    render(<MomentViewer moments={[moment('a', 2)]} initialIndex={0} onClose={noop} />)
+    settle()
+    act(() => { fireEvent.keyDown(window, { key: ' ' }) })
+    next()
+    settle()
+    expect(onScreen()).toBe('https://cdn/a-1.enc')
+    expect(fills()[1].style.animationPlayState).toBe('paused')
+  })
+
+  it('steps on a click with no pointer before it, as Enter or a switch sends', () => {
+    render(<MomentViewer moments={[moment('a', 3)]} initialIndex={0} onClose={noop} />)
+    const zone = document.querySelector('button[aria-label="Next"]')
+
+    fireEvent.click(zone)
+    expect(onScreen()).toBe('https://cdn/a-1.enc')
+
+    // A tap: pointerup steps, and the click that follows it does not again.
+    fireEvent.pointerDown(zone, { clientX: 10, clientY: 10 })
+    fireEvent.pointerUp(zone, { clientX: 10, clientY: 10 })
+    fireEvent.click(zone)
+    expect(onScreen()).toBe('https://cdn/a-2.enc')
+  })
+})
+
 describe('what the story viewer warms next', () => {
   const warmed = () => prefetchDecryptedMedia.mock.calls.map(([url]) => url)
 

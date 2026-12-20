@@ -51,7 +51,9 @@
       "close": "Schließen",
       "previous": "Zurück",
       "next": "Weiter",
-      "hideInfo": "Info ausblenden"
+      "hideInfo": "Info ausblenden",
+      "pause": "Anhalten",
+      "resume": "Weiter abspielen"
     }
   },
   "momentsPage": {

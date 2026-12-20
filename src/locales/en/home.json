@@ -51,7 +51,9 @@
       "close": "Close",
       "previous": "Previous",
       "next": "Next",
-      "hideInfo": "Hide info"
+      "hideInfo": "Hide info",
+      "pause": "Pause",
+      "resume": "Play"
     }
   },
   "momentsPage": {

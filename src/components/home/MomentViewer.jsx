@@ -7,6 +7,7 @@ import {
   MapPin,
   MoreHorizontal,
   Pause,
+  Play,
   Pencil,
   Trash2,
   Volume2,
@@ -80,6 +81,12 @@ export default function MomentViewer({ moments, initialIndex, onClose, isAdmin, 
   const [currentMediaIndex, setCurrentMediaIndex] = useState(0)
   const [clipShare, setClipShare] = useState(0) // 0–1, how much of the current clip has played
   const [paused, setPaused] = useState(false)
+  // Paused with the pause button, the space bar or k, until resumed the same
+  // way. Holding the story pauses it only while held, and five seconds were
+  // too short to have a caption read out, with no way to stop the clock but a
+  // pointer held down.
+  const [userPaused, setUserPaused] = useState(false)
+  const stopped = paused || userPaused
   const [infoVisible, setInfoVisible] = useState(true)
   const [showMenu, setShowMenu] = useState(false)
   // Clips play with their sound. The switch is for this viewing only, so the
@@ -237,6 +244,7 @@ export default function MomentViewer({ moments, initialIndex, onClose, isAdmin, 
     const start = pointerStart.current
     pointerStart.current = null
     if (!start) return
+    tapByPointer.current = true
     const dx = e.clientX - start.x
     const dy = e.clientY - start.y
     if (Math.abs(dx) > SWIPE_THRESHOLD && Math.abs(dx) > Math.abs(dy)) {
@@ -249,6 +257,15 @@ export default function MomentViewer({ moments, initialIndex, onClose, isAdmin, 
   const handlePointerCancel = () => {
     setPaused(false)
     pointerStart.current = null
+  }
+  // The tap zones act on pointerup, which tells a tap from a swipe. Enter, a
+  // switch or a screen reader's activation sends only a click, so a click
+  // that no pointerup came before acts too.
+  const tapByPointer = useRef(false)
+  const handleTapClick = (e, tapAction) => {
+    e.stopPropagation()
+    if (tapByPointer.current) tapByPointer.current = false
+    else tapAction()
   }
 
   useEffect(() => {
@@ -305,10 +322,10 @@ export default function MomentViewer({ moments, initialIndex, onClose, isAdmin, 
   // Clips are started from here rather than with autoplay: an autoplay the
   // browser refuses for its sound fails silently, and the story would sit on a
   // clip that never starts. A refused play() can be retried muted.
-  const pausedRef = useRef(paused)
+  const pausedRef = useRef(stopped)
   useEffect(() => {
-    pausedRef.current = paused
-  }, [paused])
+    pausedRef.current = stopped
+  }, [stopped])
   const playClip = useCallback((el) => {
     if (!el || pausedRef.current) return
     el.play()?.catch?.((err) => {
@@ -338,17 +355,17 @@ export default function MomentViewer({ moments, initialIndex, onClose, isAdmin, 
       setHeld(false)
     }
   }, [paused])
-  const showPaused = paused && held
+  const showPaused = (paused && held) || userPaused
 
   // Holding the story pauses the clip, letting go resumes it.
   useEffect(() => {
     if (!isVideo) return
     const vid = videoRef.current
     if (!vid) return
-    if (paused) vid.pause()
+    if (stopped) vid.pause()
     // A clip without a frame yet is started by its loadeddata instead.
     else if (vid.readyState >= 2) playClip(vid)
-  }, [isVideo, paused, playClip])
+  }, [isVideo, stopped, playClip])
 
   // In the tap's own handler, where the browser lets sound begin, and on the
   // element as well as in state: the muted property must change before the
@@ -376,12 +393,32 @@ export default function MomentViewer({ moments, initialIndex, onClose, isAdmin, 
     </button>
   )
 
-  // Keyboard navigation (registered once; delegates through refs to stay fresh)
+  const renderPauseButton = (className, iconClassName) => (
+    <button
+      type="button"
+      onClick={(e) => { e.stopPropagation(); setUserPaused((p) => !p) }}
+      onPointerDown={(e) => e.stopPropagation()}
+      className={className}
+      aria-label={userPaused ? t('moment.aria.resume') : t('moment.aria.pause')}
+      data-testid="moment-pause"
+    >
+      {userPaused ? <Play className={iconClassName} /> : <Pause className={iconClassName} />}
+    </button>
+  )
+
+  // Keyboard navigation (registered once; delegates through refs to stay fresh).
+  // Space and k pause and resume, as in the monthly review; space is left to a
+  // clip's own controls and to a field being typed in.
   useEffect(() => {
     const handleKey = (e) => {
       if (e.key === 'ArrowRight') goNextRef.current?.()
       else if (e.key === 'ArrowLeft') goPrevRef.current?.()
       else if (e.key === 'Escape') onCloseRef.current?.()
+      else if (e.key === ' ' || e.key === 'k') {
+        if (e.target instanceof Element && e.target.closest('input, textarea, select, video, [contenteditable="true"]')) return
+        e.preventDefault()
+        setUserPaused((p) => !p)
+      }
     }
     window.addEventListener('keydown', handleKey)
     return () => window.removeEventListener('keydown', handleKey)
@@ -446,7 +483,7 @@ export default function MomentViewer({ moments, initialIndex, onClose, isAdmin, 
   // pill, as in the monthly review. It folds rather than unmounting: its fill
   // is the photo's clock, and a remount would start it over. The row keeps the
   // bar's height and lets the pill hang over it, so nothing below moves.
-  const clockRunning = !paused && imageSettled
+  const clockRunning = !stopped && imageSettled
   const renderProgressBar = (track, fill, pill) => (
     <div className="flex items-center gap-[3px] h-[3px] w-full" aria-hidden="true">
       {mediaItems.map((_, i) => {
@@ -591,6 +628,7 @@ export default function MomentViewer({ moments, initialIndex, onClose, isAdmin, 
               </div>
             </div>
             <div className="flex items-center gap-2">
+              {renderPauseButton('text-white/80 hover:text-white', 'w-6 h-6')}
               {renderSoundButton('text-white/80 hover:text-white', 'w-6 h-6')}
               {isAdmin && (
                 <div className="relative">
@@ -639,6 +677,7 @@ export default function MomentViewer({ moments, initialIndex, onClose, isAdmin, 
         <button
           onPointerDown={(e) => { e.stopPropagation(); handlePointerDown(e) }}
           onPointerUp={(e) => { e.stopPropagation(); handlePointerUp(e, goPrev) }}
+          onClick={(e) => handleTapClick(e, goPrev)}
           onPointerCancel={(e) => { e.stopPropagation(); handlePointerCancel() }}
           disabled={isAtStart}
           className="absolute left-0 top-0 bottom-48 w-1/3 z-10 touch-none disabled:cursor-default"
@@ -647,6 +686,7 @@ export default function MomentViewer({ moments, initialIndex, onClose, isAdmin, 
         <button
           onPointerDown={(e) => { e.stopPropagation(); handlePointerDown(e) }}
           onPointerUp={(e) => { e.stopPropagation(); handlePointerUp(e, goNext) }}
+          onClick={(e) => handleTapClick(e, goNext)}
           onPointerCancel={(e) => { e.stopPropagation(); handlePointerCancel() }}
           disabled={false}
           className="absolute right-0 top-0 bottom-48 w-1/3 z-10 touch-none disabled:cursor-default"
@@ -729,6 +769,7 @@ export default function MomentViewer({ moments, initialIndex, onClose, isAdmin, 
             </div>
           </div>
           <div className="flex items-center gap-1">
+            {renderPauseButton('text-bark-muted hover:text-bark p-1', 'w-5 h-5')}
             {renderSoundButton('text-bark-muted hover:text-bark p-1', 'w-5 h-5')}
             {isAdmin && (
               <div className="relative">
