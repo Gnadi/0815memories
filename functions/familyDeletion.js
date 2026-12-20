@@ -33,12 +33,13 @@ import { isOwnedLegacy } from './mediaRefs.js'
 import { PRINT_FILES_PREFIX } from './printFiles.js'
 import { releaseFamilySlug } from './slugs.js'
 import { DEVICES, safeKey } from './viewerLogin.js'
+import { FAMILY_DELETIONS } from './familyDeletionMarkers.js'
 
 /** Mirrored by DELETION_GRACE_DAYS in src/services/familyDeletion.js, which tells the owner. */
 export const DELETION_GRACE_DAYS = 14
 
 /** One document per deletion that has begun, named after the family. Admin SDK only. */
-export const FAMILY_DELETIONS = 'familyDeletions'
+export { FAMILY_DELETIONS }
 
 /**
  * Every top-level collection whose documents carry a `familyId`.

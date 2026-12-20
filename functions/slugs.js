@@ -23,6 +23,7 @@
  * Nothing here imports firebase-admin: the Firestore instance is passed in, so
  * the test suite can run this against the emulator with its own copy.
  */
+import { FAMILY_DELETIONS } from './familyDeletionMarkers.js'
 
 export const SLUGS = 'familySlugs'
 
@@ -157,10 +158,8 @@ export async function publicSlugFor(db, familyId, wanted, previous) {
   return null
 }
 
-// The marker functions/familyDeletion.js writes when a deletion has begun. That
-// module imports this one, so the name is repeated here; a test keeps the two
-// equal.
-export const DELETION_MARKERS = 'familyDeletions'
+// The marker functions/familyDeletion.js writes when a deletion has begun.
+export const DELETION_MARKERS = FAMILY_DELETIONS
 
 /**
  * Bring `familyPublic/{familyId}` and the slug registry in step with the family

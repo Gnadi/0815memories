@@ -46,10 +46,10 @@
  */
 import { MEDIA_ASSETS, MEDIA_USAGE } from './mediaSigning.js'
 import { ledgerIdOf } from './mediaRefs.js'
+import { SIGNED_ID } from './mediaIds.js'
 import { DESTROY_BATCH, RESOURCE_TYPES } from './mediaPurge.js'
 
 export const MEDIA_REPORTS = 'mediaReports'
-const SIGNED_ID = /^kaydo\/(?:public\/)?[A-Za-z0-9_-]{1,100}\/([0-9a-f]{32})$/
 
 // How many unclaimed public ids the report lists by name. The counts cover
 // all of them.
