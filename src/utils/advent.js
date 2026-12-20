@@ -14,6 +14,8 @@
  * text. The 24th gets a featured memory when its own day has nothing.
  */
 
+import { toCalendarDate } from './calendarDay'
+
 export const ADVENT_DOORS = 24
 
 // The calendar shows up on the home page a week before the first door, and
@@ -22,12 +24,12 @@ export const ADVENT_DOORS = 24
 const TEASER_FROM_DAY = 24 // 24 November
 const SEASON_UNTIL_DAY = 6 // 6 January
 
-/** A Firestore Timestamp, a Date or anything Date takes, as a Date. */
-export function toDate(value) {
-  if (!value) return null
-  const date = typeof value.toDate === 'function' ? value.toDate() : new Date(value)
-  return Number.isNaN(date.getTime()) ? null : date
-}
+/**
+ * A Firestore Timestamp, a Date or anything Date takes, as a Date — a stored
+ * calendar day as that day (utils/calendarDay.js), so a memory of 1 December
+ * stays behind the first door west of UTC.
+ */
+export const toDate = toCalendarDate
 
 /**
  * The year whose calendar `now` belongs to: December's own year, and in

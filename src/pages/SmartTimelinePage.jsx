@@ -8,6 +8,7 @@ import MobileHeader from '../components/layout/MobileHeader'
 import EncryptedImage from '../components/media/EncryptedImage'
 import { thumbAt, tinyPreviewAt } from '../utils/mediaThumbs'
 import { formatDateIn } from '../utils/dateFormat'
+import { toCalendarDate } from '../utils/calendarDay'
 
 const SEASONS = [
   { name: 'Winter', icon: Snowflake, months: [12, 1, 2] },
@@ -24,12 +25,9 @@ function getSeason(date) {
   return 'Autumn'
 }
 
-function toDate(ts) {
-  if (!ts) return new Date()
-  if (ts.toDate) return ts.toDate()
-  if (ts instanceof Date) return ts
-  return new Date(ts)
-}
+// A memory's date names a day (utils/calendarDay.js); one without a date sits
+// at today, as it always did.
+const toDate = (ts) => toCalendarDate(ts) ?? new Date()
 
 function formatOverlayDate(date) {
   return formatDateIn(date, 'en-US', { month: 'long', day: 'numeric', year: 'numeric' })

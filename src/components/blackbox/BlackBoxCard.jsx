@@ -7,6 +7,7 @@ import VideoOnTap from '../media/VideoOnTap'
 import EncryptedAudio from '../media/EncryptedAudio'
 import { formatDateIn } from '../../utils/dateFormat'
 import { photoThumbsFor } from '../../utils/mediaThumbs'
+import { toCalendarDate } from '../../utils/calendarDay'
 
 // A legacy capsule this close to opening is worth mentioning on the card.
 const CHECK_IN_NUDGE_DAYS = 60
@@ -52,7 +53,7 @@ export default function BlackBoxCard({ box, kidName, onDelete, onFetchContent, o
     // date. They have one now — a deadline that check-ins push back — so showing
     // it is both honest and more useful than a euphemism.
     if (!box.unlockDate) return t('card.unknownDate')
-    const d = box.unlockDate.toDate ? box.unlockDate.toDate() : new Date(box.unlockDate)
+    const d = toCalendarDate(box.unlockDate)
     return formatDateIn(d, 'en-US', { year: 'numeric', month: 'long', day: 'numeric' })
   }
 

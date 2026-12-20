@@ -11,6 +11,7 @@ import PolaroidBorderEditor from './PolaroidBorderEditor'
 import RichTextEditorLazy, { EditorSkeleton } from './RichTextEditorLazy'
 import { resolvePolaroidBorder } from '../home/polaroidBorder'
 import { thumbsFor, buildThumbs, tinyPreviewsUpdate } from '../../utils/mediaThumbs'
+import { dayFromStored, localToday, storedFromDay } from '../../utils/calendarDay'
 import { memoryFormToMomentDraft } from '../../utils/entryConversion'
 import EntryTypeSwitch from './EntryTypeSwitch'
 import SortableMediaTiles from './SortableMediaTiles'
@@ -118,11 +119,9 @@ export default function PostMemoryModal({
     authorName: memory?.authorName || '',
     featured: memory?.featured || false,
     polaroidBorder: resolvePolaroidBorder(memory?.polaroidBorder),
-    date: seed?.date
-      ? new Date(seed.date.seconds ? seed.date.seconds * 1000 : seed.date)
-          .toISOString()
-          .split('T')[0]
-      : new Date().toISOString().split('T')[0],
+    // The day as this device sees it: toISOString() gave the UTC day, so just
+    // after midnight in Europe a new memory defaulted to yesterday.
+    date: dayFromStored(seed?.date) || localToday(),
   })
 
   // The description document, and whether it has been decrypted yet.
@@ -267,7 +266,7 @@ export default function PostMemoryModal({
         // data URLs carried on the document rather than uploaded assets.
         ...tinyPreviewsUpdate(readyImages, memory?.id ? memory.images || [] : null),
         imageUrl: imageUrls[0] || '',
-        date: Timestamp.fromDate(new Date(form.date)),
+        date: Timestamp.fromDate(storedFromDay(form.date)),
         voiceMemos,
         videos: readyVideos.map((v) => ({ url: v.url, publicId: v.publicId, title: v.title, ...videoPosterFields(v) })),
       }

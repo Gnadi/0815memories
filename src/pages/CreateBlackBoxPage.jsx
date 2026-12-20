@@ -10,21 +10,21 @@ import { useBlackBox, addMonths, LEGACY_GRACE_MONTHS } from '../hooks/useBlackBo
 import { useKids } from '../hooks/useKids'
 import { useMediaUploader, videoPosterFields } from '../hooks/useMediaUploader'
 import { devError } from '../utils/devLog'
+import { storedFromParts, toCalendarDate } from '../utils/calendarDay'
 import DictationField from '../components/DictationField'
 import { appendDictation } from '../hooks/useDictation'
 
 const MILESTONES = ['18thBirthday', '21stBirthday', 'graduation', 'wedding', 'firstJob']
 
+const MILESTONE_YEARS = { '18thBirthday': 18, '21stBirthday': 21, graduation: 22, wedding: 25, firstJob: 22 }
+
+// The birthday is a calendar day, and so is the day the capsule opens: both
+// are stored at midnight UTC (utils/calendarDay.js). Counting the years on the
+// local reading would carry the time zone into the stored date.
 function computeMilestoneDate(birthdate, milestone) {
-  if (!birthdate) return null
-  const bd = birthdate.toDate ? birthdate.toDate() : new Date(birthdate)
-  const d = new Date(bd)
-  if (milestone === '18thBirthday') d.setFullYear(d.getFullYear() + 18)
-  else if (milestone === '21stBirthday') d.setFullYear(d.getFullYear() + 21)
-  else if (milestone === 'graduation') d.setFullYear(d.getFullYear() + 22)
-  else if (milestone === 'wedding') d.setFullYear(d.getFullYear() + 25)
-  else if (milestone === 'firstJob') d.setFullYear(d.getFullYear() + 22)
-  return d
+  const bd = toCalendarDate(birthdate)
+  if (!bd) return null
+  return storedFromParts(bd.getFullYear() + (MILESTONE_YEARS[milestone] ?? 0), bd.getMonth() + 1, bd.getDate())
 }
 
 export default function CreateBlackBoxPage() {
@@ -94,7 +94,7 @@ export default function CreateBlackBoxPage() {
     if (form.triggerType === 'specificDate') {
       const { specificYear, specificMonth, specificDay } = form
       if (specificYear && specificMonth && specificDay) {
-        return new Date(`${specificYear}-${String(specificMonth).padStart(2, '0')}-${String(specificDay).padStart(2, '0')}`)
+        return storedFromParts(Number(specificYear), Number(specificMonth), Number(specificDay))
       }
     }
     return null
@@ -102,7 +102,7 @@ export default function CreateBlackBoxPage() {
 
   const unlockDate = getUnlockDate()
   const unlockDateStr = unlockDate
-    ? unlockDate.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
+    ? toCalendarDate(unlockDate).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
     : null
 
   const handleImagePick = async (e, inputRef) => {

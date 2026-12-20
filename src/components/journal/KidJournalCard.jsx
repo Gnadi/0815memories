@@ -2,12 +2,13 @@ import { useTranslation } from 'react-i18next'
 import { User, BookOpen, Sparkles, ChevronRight, Pencil, PenLine, Trash2 } from 'lucide-react'
 import EncryptedImage from '../media/EncryptedImage'
 import { formatDateIn } from '../../utils/dateFormat'
+import { toCalendarDate } from '../../utils/calendarDay'
 
 const ICON_BUTTON = 'w-11 h-11 rounded-full flex items-center justify-center transition-colors'
 
 export default function KidJournalCard({ kid, journalCount, lastEntryDate, onViewArchive, onViewSky, onEdit, onDelete }) {
   const { t, i18n } = useTranslation('journal')
-  const birthdate = kid.birthdate?.toDate ? kid.birthdate.toDate() : new Date(kid.birthdate)
+  const birthdate = toCalendarDate(kid.birthdate)
   const validBirth = !Number.isNaN(birthdate.getTime())
   const age = validBirth ? Math.floor((new Date() - birthdate) / (365.25 * 24 * 60 * 60 * 1000)) : -1
   const formattedBirth = validBirth

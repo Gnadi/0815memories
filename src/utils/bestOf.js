@@ -24,6 +24,7 @@
  */
 import { thumbAt, tinyPreviewAt } from './mediaThumbs'
 import { MOTIONS, styleAt, styleOf } from './bestOfStyle'
+import { storedFromParts, toCalendarDate } from './calendarDay'
 
 export { MOTIONS }
 
@@ -107,6 +108,16 @@ export function monthRange(key) {
   return [new Date(year, month, 1), new Date(year, month + 1, 1)]
 }
 
+/**
+ * [start, end) of the month as memories' dates are stored: a memory's date is
+ * a calendar day at midnight UTC (utils/calendarDay.js), and the local range
+ * left a memory of the 1st out of its month west of UTC.
+ */
+export function storedMonthRange(key) {
+  const { year, month } = parseMonthKey(key)
+  return [storedFromParts(year, month + 1, 1), storedFromParts(year, month + 2, 1)]
+}
+
 /** The first day of the month, for formatting its name. */
 export function monthDate(key) {
   return monthRange(key)[0]
@@ -122,11 +133,9 @@ export function currentBestOfMonth(now = new Date()) {
 
 export const dayKey = (date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 
-function toDate(value) {
-  if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value
-  if (value && typeof value.toDate === 'function') return value.toDate()
-  return null
-}
+// A memory's date names a day (utils/calendarDay.js); read as a moment, it
+// put a memory of the 1st into the month before west of UTC.
+const toDate = toCalendarDate
 
 // ── The month's media ───────────────────────────────────────────────────────
 

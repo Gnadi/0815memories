@@ -19,6 +19,7 @@ import {
   isMonthKey,
   monthKey,
   monthRange,
+  storedMonthRange,
   parseMonthKey,
   sameMonthLastYear,
   scorePhoto,
@@ -27,7 +28,10 @@ import {
 import { STYLES, STYLE_ORDER } from '../utils/bestOfStyle'
 import { BEST_OF_MIN_MEDIA, familiesWithBestOf } from '../../functions/bestOf.js'
 
-const day = (d, h = 12) => new Date(2026, 8, d, h) // September 2026
+// September 2026. One minute past the hour, so that no zone the suite is run
+// in puts it at exactly midnight UTC — which is how a memory's day is stored,
+// and would read as the start of that day (utils/calendarDay.js).
+const day = (d, h = 12) => new Date(2026, 8, d, h, 1)
 
 function memory(id, d, images, extra = {}) {
   return { id, date: day(d), title: `Memory ${id}`, images, thumbs: images.map((u) => `${u}-t`), ...extra }
@@ -80,6 +84,14 @@ describe('months', () => {
     const [start, end] = monthRange('2026-12')
     expect(start).toEqual(new Date(2026, 11, 1))
     expect(end).toEqual(new Date(2027, 0, 1))
+  })
+
+  it('takes a month of memories as their dates are stored, at midnight UTC', () => {
+    // A memory of 1 December is stored as 2026-12-01T00:00Z, which west of UTC
+    // is still November: the local range left it out of its month.
+    const [start, end] = storedMonthRange('2026-12')
+    expect(start).toEqual(new Date('2026-12-01T00:00:00Z'))
+    expect(end).toEqual(new Date('2027-01-01T00:00:00Z'))
   })
 
   it('makes the month that just ended the current one', () => {

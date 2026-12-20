@@ -7,6 +7,7 @@ import { useAuth } from '../../context/AuthContext'
 import { encryptAndUpload } from '../../utils/encryptedUpload'
 import EncryptedImage from '../media/EncryptedImage'
 import { devError } from '../../utils/devLog'
+import { dayFromStored, storedFromDay } from '../../utils/calendarDay'
 
 export default function AddKidModal({ kid, onClose, onSave }) {
   const { t } = useTranslation('journal')
@@ -15,11 +16,7 @@ export default function AddKidModal({ kid, onClose, onSave }) {
   useReloadGuard()
   const [form, setForm] = useState({
     name: kid?.name || '',
-    birthdate: kid?.birthdate
-      ? new Date(kid.birthdate.seconds ? kid.birthdate.seconds * 1000 : kid.birthdate)
-          .toISOString()
-          .split('T')[0]
-      : '',
+    birthdate: dayFromStored(kid?.birthdate),
   })
   const [photo, setPhoto] = useState(
     kid?.profilePhoto ? { preview: kid.profilePhoto, url: kid.profilePhoto, uploading: false } : null
@@ -52,7 +49,7 @@ export default function AddKidModal({ kid, onClose, onSave }) {
     try {
       const data = {
         name: form.name.trim(),
-        birthdate: Timestamp.fromDate(new Date(form.birthdate)),
+        birthdate: Timestamp.fromDate(storedFromDay(form.birthdate)),
         profilePhoto: photo?.url || '',
         profilePhotoPublicId: photo?.publicId || '',
       }

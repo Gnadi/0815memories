@@ -7,6 +7,7 @@
  */
 import { markdownToRich } from './markdown'
 import { isRichDoc, plainTextToRich, richDocIsEmpty, richToPlainText } from './richText'
+import { toCalendarDate } from './calendarDay'
 
 export const EMPTY_CONTENT = { format: 'rich', rich: null, markdown: '' }
 
@@ -71,11 +72,10 @@ export function entryPlainText(entry) {
   return entry?.content || ''
 }
 
-/** The entry's date as a Date: a Firestore Timestamp, or the demo's Date. */
+/**
+ * The entry's date as a Date — a Firestore Timestamp, or the demo's Date —
+ * with a stored day read as that day (utils/calendarDay.js).
+ */
 export function entryDate(entry) {
-  const d = entry?.date
-  if (!d) return null
-  if (typeof d.toDate === 'function') return d.toDate()
-  if (typeof d.seconds === 'number') return new Date(d.seconds * 1000)
-  return new Date(d)
+  return toCalendarDate(entry?.date)
 }

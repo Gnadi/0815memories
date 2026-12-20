@@ -8,6 +8,7 @@ import {
   getCountFromServer,
   Timestamp,
 } from '../config/firestore'
+import { toCalendarDate } from '../utils/calendarDay'
 import { db } from '../config/firebase'
 import { decryptMemory } from './memories'
 import { subscribeDecrypted } from './decrypted'
@@ -37,34 +38,37 @@ import { devWarn } from '../utils/devLog'
 export const COUNTED_YEARS = 40
 
 /**
- * A local date. `new Date(y, m, d)` reads a year below 100 as 1900 + y, and a
+ * Midnight UTC of a day, which is how a memory's date is stored
+ * (utils/calendarDay.js). The ranges used to be local, so west of UTC a memory
+ * of 1 January counted to the year before and one of 6 December came up on
+ * the 5th. `Date.UTC(y, m, d)` reads a year below 100 as 1900 + y, and a
  * mistyped year is exactly how a memory ends up that far back.
  */
-function localDate(year, month, day) {
-  const date = new Date(2000, 0, 1)
+function storedDate(year, month, day) {
+  const date = new Date(Date.UTC(2000, 0, 1))
   // All three at once, so a day past the month's end rolls over within `year`
   // (31 December + 1 is 1 January of the next year, 29 February of a common
   // year is 1 March).
-  date.setFullYear(year, month, day)
+  date.setUTCFullYear(year, month, day)
   return date
 }
 
-/** [start, end) of a calendar year, local time — what getFullYear() groups by. */
+/** [start, end) of a calendar year, as dates are stored. */
 export function yearRange(year) {
-  return [localDate(year, 0, 1), localDate(year + 1, 0, 1)]
+  return [storedDate(year, 0, 1), storedDate(year + 1, 0, 1)]
 }
 
 /**
- * [start, end) of `reference`'s month and day in each of `years`, local time —
- * the same test isOnThisDay() applies. A year without that day (29 February
+ * [start, end) of `reference`'s month and day in each of `years`, as dates are
+ * stored — the same day isOnThisDay() matches. A year without that day (29 February
  * outside a leap year) has no range, rather than borrowing 1 March.
  */
 export function onThisDayRanges(reference, years) {
   const month = reference.getMonth()
   const day = reference.getDate()
   return years
-    .map((year) => ({ year, start: localDate(year, month, day), end: localDate(year, month, day + 1) }))
-    .filter(({ start }) => start.getMonth() === month)
+    .map((year) => ({ year, start: storedDate(year, month, day), end: storedDate(year, month, day + 1) }))
+    .filter(({ start }) => start.getUTCMonth() === month)
 }
 
 const familyMemories = (database, familyId) => [
@@ -83,7 +87,7 @@ function rangeQuery(database, familyId, start, end) {
   )
 }
 
-const yearOf = (snapshot) => snapshot.docs[0].data().date.toDate().getFullYear()
+const yearOf = (snapshot) => toCalendarDate(snapshot.docs[0].data().date).getFullYear()
 
 /** Every year this family has a memory in, newest first. */
 export async function fetchTimelineYears(database, familyId) {

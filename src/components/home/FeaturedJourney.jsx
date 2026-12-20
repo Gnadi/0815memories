@@ -6,6 +6,7 @@ import { timeAgo } from '../../utils/helpers'
 import EncryptedImage from '../media/EncryptedImage'
 import { thumbAt, tinyPreviewAt } from '../../utils/mediaThumbs'
 import { cardLinkProps, CARD_FOCUS_RING } from '../../utils/cardLink'
+import { toCalendarDate } from '../../utils/calendarDay'
 
 // The featured memory shares a swipeable strip with the Smart Timeline, so the
 // timeline is one swipe away instead of at the bottom of an ever-growing feed.
@@ -196,11 +197,7 @@ function FeaturedSlide({ memory }) {
   )
 }
 
-const yearOf = (date) => {
-  if (!date) return null
-  const d = date.toDate ? date.toDate() : new Date(date)
-  return Number.isNaN(d.getTime()) ? null : d.getFullYear()
-}
+const yearOf = (date) => toCalendarDate(date)?.getFullYear() ?? null
 
 // A few photos for the timeline slide, one per year where the feed reaches that
 // far back, so the preview already hints at travelling through time.

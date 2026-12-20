@@ -88,9 +88,16 @@ it('an entry is empty until something is written', () => {
 })
 
 it('a date is read from a Timestamp, its seconds, or a Date', () => {
-  const at = new Date('2024-10-18T00:00:00Z')
+  const at = new Date('2024-10-18T09:30:00Z')
   expect(entryDate({ date: { toDate: () => at } })).toEqual(at)
   expect(entryDate({ date: { seconds: at.getTime() / 1000 } })).toEqual(at)
   expect(entryDate({ date: at })).toEqual(at)
   expect(entryDate({})).toBeNull()
+})
+
+it('a date picked for an entry is read as the day picked, in any time zone', () => {
+  // Stored at midnight UTC (utils/calendarDay.js); west of UTC that was the
+  // evening before, and the entry showed under the wrong day.
+  const day = entryDate({ date: { toDate: () => new Date('2024-10-18T00:00:00Z') } })
+  expect([day.getFullYear(), day.getMonth(), day.getDate()]).toEqual([2024, 9, 18])
 })
