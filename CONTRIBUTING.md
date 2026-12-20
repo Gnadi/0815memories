@@ -103,8 +103,9 @@ Write commit messages the way the history does:
 
 Keep a pull request to one concern. Fill in the template, link the issue,
 and add screenshots for anything visible. CI must be green before review.
-Changes to the rules, the functions, `api/`, encryption or the workflows are
-reviewed by a code owner (`.github/CODEOWNERS`).
+Changes to the rules, the functions, sign-in and encryption, the services,
+the dependencies or the workflows are reviewed by a code owner
+(`.github/CODEOWNERS`).
 
 ### Using AI tools
 
