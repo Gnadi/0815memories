@@ -23,6 +23,25 @@ let keyedWith = null
 // Set once the pool has proved it cannot be used on this browser, so the
 // fallback is taken straight away instead of being rediscovered per photo.
 let poolUnusable = false
+// Pools that crashed. A worker script that cannot load (an old chunk after a
+// deploy, say) crashes every pool built from it, and each crash costs the
+// photos in flight a second download, so after a few the main thread it is.
+let crashes = 0
+const MAX_CRASHES = 3
+
+/**
+ * Stop every worker of a pool and settle every job it holds. terminate() fires
+ * no event, so a job left in `pending` would never settle: its caller would
+ * wait for good, and useDecryptedMedia's slot with it. After a few logouts in
+ * one tab no photo decrypted any more.
+ */
+function stopPool(pool, reason) {
+  for (const { worker, pending } of pool) {
+    for (const job of pending.values()) job.reject(new Error(reason))
+    pending.clear()
+    worker.terminate()
+  }
+}
 
 function createWorkers() {
   const count = Math.max(
@@ -30,7 +49,7 @@ function createWorkers() {
     Math.min(MAX_WORKERS, (globalThis.navigator?.hardwareConcurrency ?? 4) - 1)
   )
 
-  return Array.from({ length: count }, () => {
+  const pool = Array.from({ length: count }, () => {
     const worker = new Worker(new URL('./decryptWorker.js', import.meta.url), { type: 'module' })
     const pending = new Map()
 
@@ -43,16 +62,21 @@ function createWorkers() {
       else job.resolve(plaintext)
     }
     worker.onerror = () => {
-      for (const job of pending.values()) job.reject(new Error('Worker crashed'))
-      pending.clear()
-      // Drop the pool so the next call rebuilds it — or, if construction is
-      // broken on this browser, quietly settles on the main-thread path.
-      workers = null
-      keyedWith = null
+      // The whole pool goes, not only this worker: the others would otherwise
+      // live on, holding the key, after the pool that knew them was dropped.
+      // The next call rebuilds it — or, if construction is broken on this
+      // browser, quietly settles on the main-thread path.
+      stopPool(pool, 'Worker crashed')
+      if (workers === pool) {
+        workers = null
+        keyedWith = null
+      }
+      if (++crashes >= MAX_CRASHES) poolUnusable = true
     }
 
     return { worker, pending }
   })
+  return pool
 }
 
 function ensureWorkers() {
@@ -113,10 +137,14 @@ export async function decryptBlobOffThread(key, encryptedBuffer, mimeType) {
   }
 }
 
-/** Tear the pool down — used on logout alongside the media cache reset. */
+/**
+ * Tear the pool down — used on logout alongside the media cache reset. Jobs
+ * still in a worker reject, as the queued ones do.
+ */
 export function terminateDecryptPool() {
   if (!workers) return
-  for (const { worker } of workers) worker.terminate()
+  const pool = workers
   workers = null
   keyedWith = null
+  stopPool(pool, 'Decrypt cancelled')
 }
