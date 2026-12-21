@@ -240,7 +240,7 @@ To switch it on, in Settings → Secrets and variables → Actions → Variables
 | Name | Value |
 | --- | --- |
 | `DEPLOY_FUNCTIONS` | `true` |
-| `FUNCTIONS_ENV` | The contents of your `functions/.env.<project-id>`: one `NAME=value` per line for the parameters you have changed (`MEDIA_PURGE_DRY_RUN`, `CLOUDINARY_CLOUD_NAME`, `PEECHO_API_BASE`, the `MEDIA_*` limits). A parameter left out is deployed with its default, so the media clean-up goes back to a dry run if `MEDIA_PURGE_DRY_RUN=false` is missing here |
+| `FUNCTIONS_ENV` | The contents of your `functions/.env.<project-id>`: one `NAME=value` per line for the parameters you have changed (`MEDIA_PURGE_DRY_RUN`, `CLOUDINARY_CLOUD_NAME`, `PEECHO_API_BASE`, the `MEDIA_*` limits), and always `ENFORCE_APP_CHECK=true` or `ENFORCE_APP_CHECK=false` (without it, or with the variable empty, the deploy stops). A parameter left out is deployed with its default, so the media clean-up goes back to a dry run if `MEDIA_PURGE_DRY_RUN=false` is missing here |
 
 The secrets (`CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `PEECHO_API_KEY`)
 stay in Secret Manager and are not part of this.
