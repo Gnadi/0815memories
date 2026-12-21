@@ -25,7 +25,8 @@ changes to sign-in, routing or the seed.
 - **Authorization lives in `firestore.rules`, not in the UI.** Hiding a
   button protects nothing. Every rules or query change needs a test in
   `src/__tests__/*Rules.test.js`; a new rules test file must be added to the
-  `test:rules` script in `package.json`, or it never runs.
+  `test:rules` script in `package.json` (`rulesTestIsolation.test.js` fails
+  until it is).
 - **Family content is encrypted client-side** with `src/utils/encryption.js`
   and `src/utils/encryptedUpload.js`. Never store new family content in
   plaintext, never log decrypted content or keys. The one deliberate

@@ -70,7 +70,7 @@ A few rules the codebase depends on:
 - **`firestore.rules` decides who may read and write what — not the UI.** A
   change to the rules, or a new query the client makes, comes with a test in
   `src/__tests__/*Rules.test.js`. A new rules test file must also be added to
-  the `test:rules` script in `package.json`, or it never runs. A query that
+  the `test:rules` script in `package.json`; `npm test` fails until it is. A query that
   needs a composite index adds it to `firestore.indexes.json`.
 - **Firestore is read and written in `src/services/`**, one module per
   area: its queries, its encryption and the shape of what it writes. Hooks
