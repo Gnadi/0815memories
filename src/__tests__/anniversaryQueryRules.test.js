@@ -50,7 +50,7 @@ describe.skipIf(!EMULATOR)('anniversary query', () => {
 
   // 16 April 2026, 08:00 in Berlin — when the job runs. Three years back is
   // 16 April 2023, 00:00–23:59:59.999 Berlin time (UTC+2 in April).
-  const window = anniversaryWindow(new Date('2026-04-16T06:00:00Z'), 'Europe/Berlin')
+  const window = anniversaryWindow(new Date('2026-04-16T06:00:00Z'), 'Europe/Berlin', 3)
   const put = (id, familyId, iso) => db.doc(`memories/${id}`).set({ familyId, date: new Date(iso), title: 'ciphertext' })
 
   it('counts each family’s memories on the day, and only that day', async () => {

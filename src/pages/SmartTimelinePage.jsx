@@ -238,7 +238,11 @@ export default function SmartTimelinePage() {
               return (
                 <button
                   key={year}
-                  onClick={() => setSelectedYear(active ? null : year)}
+                  // The timeline shows one year at a time (hooks/useTimeline.js
+                  // loads nothing without one); tapping the active year used to
+                  // clear it for an "all time" view that never came.
+                  onClick={() => setSelectedYear(year)}
+                  aria-pressed={active}
                   className="flex-shrink-0 px-5 py-2 rounded-full text-sm font-semibold transition-all"
                   style={
                     active

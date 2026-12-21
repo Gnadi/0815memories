@@ -24,8 +24,7 @@
     "yearSuffix": " · {{year}}"
   },
   "filters": {
-    "allSeasons": "all seasons",
-    "allTime": "all time"
+    "allSeasons": "all seasons"
   },
   "empty": {
     "heading": "No memories here yet",

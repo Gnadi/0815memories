@@ -109,12 +109,21 @@ describe('the notification copy', () => {
   })
 
   it('counts memories in the reader\'s language, singular and plural', () => {
-    expect(anniversaryCopy('de', 1, 2023).body).toContain('1 Erinnerung')
-    expect(anniversaryCopy('de', 1, 2023).body).not.toContain('Erinnerungen')
-    expect(anniversaryCopy('de', 4, 2023).body).toContain('4 Erinnerungen')
-    expect(anniversaryCopy('en', 1, 2023).body).toContain('1 memory')
-    expect(anniversaryCopy('en', 4, 2023).body).toContain('4 memories')
-    expect(anniversaryCopy('de', 2, 2023).title).toContain('3 Jahre')
+    const one = (lang, count) => anniversaryCopy(lang, { count, years: [2023], thisYear: 2026 })
+    expect(one('de', 1).body).toBe('Du hast 1 Erinnerung aus dem Jahr 2023.')
+    expect(one('de', 4).body).toBe('Du hast 4 Erinnerungen aus dem Jahr 2023.')
+    expect(one('en', 1).body).toBe('You have 1 memory from 2023.')
+    expect(one('en', 4).body).toBe('You have 4 memories from 2023.')
+  })
+
+  it('says how long ago one year was, and sums up several', () => {
+    const copy = (lang, years, count = 3) => anniversaryCopy(lang, { count, years, thisYear: 2026 })
+    expect(copy('en', [2025]).title).toBe('📷 A year ago today…')
+    expect(copy('en', [2023]).title).toBe('📷 3 years ago today…')
+    expect(copy('de', [2025]).title).toBe('📷 Heute vor einem Jahr…')
+    expect(copy('de', [2022]).title).toBe('📷 Heute vor 4 Jahren…')
+    expect(copy('en', [2025, 2021])).toEqual({ title: '📷 On this day…', body: 'You have 3 memories from 2 past years.' })
+    expect(copy('de', [2025, 2021])).toEqual({ title: '📷 An diesem Tag…', body: 'Du hast 3 Erinnerungen aus 2 vergangenen Jahren.' })
   })
 })
 

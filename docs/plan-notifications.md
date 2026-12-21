@@ -399,7 +399,7 @@ entfernt, falls er dafür doch wieder gebraucht wird.
 | Abmelden beim Logout | `src/context/AuthContext.jsx` |
 | Versand, Trigger, Scheduler | `functions/index.js` |
 | Sprachwahl, Texte, Token-Bereinigung | `functions/push.js` |
-| Zeitfenster „vor 3 Jahren" | `functions/anniversary.js` |
+| Zeitfenster „an diesem Tag", jedes Vorjahr | `functions/anniversary.js` |
 | Rules | `firestore.rules` (`fcmTokens`, `notificationsQueue`) |
 | Tests | `src/__tests__/fcmToken.test.js`, `pushNotifications.test.js`, `anniversaryWindow.test.js`, `authRules.test.js` |
 

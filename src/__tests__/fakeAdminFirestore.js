@@ -13,6 +13,7 @@ export function fakeAdminFirestore(seed = {}) {
   const snapshot = (path) => ({
     exists: docs.has(path),
     data: () => (docs.has(path) ? { ...docs.get(path) } : undefined),
+    get: (field) => field.split('.').reduce((at, key) => at?.[key], docs.get(path)),
   })
   const ref = (path) => ({
     path,
@@ -27,6 +28,7 @@ export function fakeAdminFirestore(seed = {}) {
     if (op === '==') return have === comparable(value)
     if (op === 'array-contains') return Array.isArray(have) && have.includes(value)
     if (op === '<=') return have != null && have <= comparable(value)
+    if (op === '>=') return have != null && have >= comparable(value)
     throw new Error(`Unsupported operator ${op}`)
   }
   const query = (name, filters = [], max = Infinity, after = null) => ({

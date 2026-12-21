@@ -24,8 +24,7 @@
     "yearSuffix": " · {{year}}"
   },
   "filters": {
-    "allSeasons": "allen Jahreszeiten",
-    "allTime": "gesamter Zeitraum"
+    "allSeasons": "allen Jahreszeiten"
   },
   "empty": {
     "heading": "Hier gibt es noch keine Erinnerungen",

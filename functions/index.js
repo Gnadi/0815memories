@@ -31,7 +31,7 @@ import { FieldValue, getFirestore } from 'firebase-admin/firestore'
 import { getMessaging } from 'firebase-admin/messaging'
 import { getStorage } from 'firebase-admin/storage'
 import { adminUidsOf, syncClaimsForFamily } from './adminClaims.js'
-import { anniversaryWindow, countAnniversaryMemories } from './anniversary.js'
+import { anniversaryWindows, countAnniversaries, zonedDateParts } from './anniversary.js'
 import { bestOfCopy, bestOfUrl, countMonthMedia, familiesWithBestOf, previousMonthWindow } from './bestOf.js'
 import { purgeExpiredPrintFiles } from './printFiles.js'
 import { DEFAULT_PRINT_RESERVATIONS_PER_WINDOW, reservePrintUpload as reserveUpload, ReservationError } from './printReservations.js'
@@ -164,7 +164,7 @@ export const notifyOnMoment = onDocumentCreated('moments/{momentId}', (event) =>
   })
 })
 
-// ── "Three years ago today" ─────────────────────────────────────────────────
+// ── "A year ago today" ─────────────────────────────────────────────────────
 
 // Families pushed to at once by the scheduled notifications. One after the
 // other, a send of a few hundred milliseconds each fit about a thousand
@@ -183,20 +183,22 @@ const pushFailed = (job) => (item, error) => {
  * from sending it twice.
  */
 export const dailyAnniversaryCheck = onSchedule(
-  // One query, then one send per family that has something to remember. The
-  // sends are the part that grows, so the default 60s stays too tight.
+  // One query a year back, then one send per family that has something to
+  // remember. The sends are the part that grows, so the default 60s stays too
+  // tight.
   { schedule: '0 8 * * *', timeZone: ANNIVERSARY_TIMEZONE, timeoutSeconds: 300 },
   async () => {
-    const window = anniversaryWindow(new Date(), ANNIVERSARY_TIMEZONE)
-    const counts = await countAnniversaryMemories(getFirestore(), window)
+    const now = new Date()
+    const thisYear = zonedDateParts(now, ANNIVERSARY_TIMEZONE).year
+    const families = await countAnniversaries(getFirestore(), anniversaryWindows(now, ANNIVERSARY_TIMEZONE))
 
-    const { failed } = await forEachAtMost([...counts], FAMILIES_AT_ONCE, ([familyId, count]) =>
+    const { failed } = await forEachAtMost([...families], FAMILIES_AT_ONCE, ([familyId, found]) =>
       sendToFamily(familyId, (lang) => ({
-        ...anniversaryCopy(lang, count, window.year),
+        ...anniversaryCopy(lang, { ...found, thisYear }),
         url: '/timeline?filter=onthisday',
       })), pushFailed('anniversary'))
 
-    console.log(`[anniversary] year=${window.year} notified=${counts.size - failed} failed=${failed}`)
+    console.log(`[anniversary] notified=${families.size - failed} failed=${failed}`)
   },
 )
 
