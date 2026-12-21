@@ -29,11 +29,18 @@ const MAX_CACHE_BYTES = 150 * 1024 * 1024
 
 // Only entries nothing is displaying may be revoked. Revoking an object URL
 // out from under a mounted <img> blanks it — exactly the flicker we're fixing.
-function evict() {
+//
+// Nor the entry just stored (`keep`): it is about to be handed to whoever
+// asked for it, and the hook pins it only in an effect after the next render.
+// With the budget full of displayed entries, eviction used to walk past all of
+// them to the new one at the tail and hand back a revoked URL — a broken image
+// with no error and no retry. The cache goes over budget for a while instead;
+// the next store or a later eviction takes it back once nothing shows it.
+function evict(keep) {
   if (cachedBytes <= MAX_CACHE_BYTES) return
   for (const [key, entry] of cache) {
     if (cachedBytes <= MAX_CACHE_BYTES) break
-    if (entry.refs > 0) continue
+    if (entry.refs > 0 || key === keep) continue
     cache.delete(key)
     cachedBytes -= entry.size
     URL.revokeObjectURL(entry.objectUrl)
@@ -43,7 +50,7 @@ function evict() {
 function storeInCache(encryptedUrl, objectUrl, size, blob) {
   cache.set(encryptedUrl, { objectUrl, size, refs: 0, blob })
   cachedBytes += size
-  evict()
+  evict(encryptedUrl)
 }
 
 // Drop every decrypted blob. Called on logout — without it, plaintext object
