@@ -259,8 +259,7 @@
   },
   "upload": {
     "previewAlt": "Preview",
-    "clickToUpload": "Click to upload a photo",
-    "uploadFailed": "Upload failed"
+    "clickToUpload": "Click to upload a photo"
   },
   "deleteFamily": {
     "label": "Delete family",

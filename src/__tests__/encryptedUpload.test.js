@@ -22,7 +22,8 @@ vi.mock('../utils/uploadSignature', () => ({
 }))
 
 import { encryptBlobToBlob as encryptBlob } from '../utils/encryption'
-import { encryptAndUpload, encryptAndUploadWithThumb, UPLOAD_TOO_LARGE } from '../utils/encryptedUpload'
+import { encryptAndUpload, encryptAndUploadWithThumb, uploadPublic, UPLOAD_TOO_LARGE } from '../utils/encryptedUpload'
+import { fetchUploadSignature } from '../utils/uploadSignature'
 import { MAX_PLAINTEXT_BYTES } from '../constants/media'
 
 let uploadCount
@@ -97,6 +98,34 @@ describe('encryptAndUpload', () => {
     })
 
     await expect(encryptAndUpload(file(1024), { fake: 'key' })).rejects.toThrow('Invalid signature')
+  })
+})
+
+describe('uploadPublic', () => {
+  it('uploads the picture itself, unencrypted, with a public signature', async () => {
+    const result = await uploadPublic(file())
+    expect(result).toEqual({ url: 'https://cdn/asset-1.enc', publicId: 'pub-1' })
+    expect(encryptBlob).not.toHaveBeenCalled()
+    expect(fetchUploadSignature).toHaveBeenLastCalledWith('public')
+  })
+
+  it('refuses an oversized picture before asking for a signature', async () => {
+    fetchUploadSignature.mockClear()
+    const err = await uploadPublic(file(MAX_PLAINTEXT_BYTES + 1)).then(() => null, (e) => e)
+    expect(err).toMatchObject({ code: UPLOAD_TOO_LARGE, size: MAX_PLAINTEXT_BYTES + 1 })
+    expect(fetchUploadSignature).not.toHaveBeenCalled()
+    expect(uploadCount).toBe(0)
+  })
+
+  it('reads a Cloudinary size rejection like an encrypted upload does', async () => {
+    globalThis.fetch = vi.fn(async () => ({
+      ok: false,
+      status: 400,
+      headers: { get: () => null },
+      json: async () => ({ error: { message: 'File size too large. Got 24000000. Maximum is 10485760.' } }),
+    }))
+    const err = await uploadPublic(file(2048)).then(() => null, (e) => e)
+    expect(err).toMatchObject({ code: UPLOAD_TOO_LARGE, size: 2048 })
   })
 })
 

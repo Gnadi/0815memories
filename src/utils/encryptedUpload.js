@@ -42,10 +42,13 @@ async function uploadEncryptedBlob(blob, encryptionKey) {
   ])
 
   // 2. Upload encrypted blob to Cloudinary as raw
-  const response = await fetch(signedUploadUrl(signed), {
-    method: 'POST',
-    body: signedUploadForm(encryptedBlob, 'encrypted.dat', signed),
-  })
+  return postToCloudinary(signedUploadForm(encryptedBlob, 'encrypted.dat', signed), signed, blob.size)
+}
+
+// Send a signed upload form and read Cloudinary's answer. `size` is the size
+// of the file the person chose, which is what a "too large" message names.
+async function postToCloudinary(body, signed, size) {
+  const response = await fetch(signedUploadUrl(signed), { method: 'POST', body })
 
   if (!response.ok) {
     const err = await response.json().catch(() => ({}))
@@ -56,13 +59,29 @@ async function uploadEncryptedBlob(blob, encryptionKey) {
       response.headers?.get?.('x-cld-error') ||
       `Upload failed (${response.status})`
     if (/file size too large|too large/i.test(reason)) {
-      throw uploadTooLargeError(blob.size, MAX_PLAINTEXT_BYTES)
+      throw uploadTooLargeError(size, MAX_PLAINTEXT_BYTES)
     }
     throw new Error(reason)
   }
 
   const data = await response.json()
   return { url: data.secure_url, publicId: data.public_id }
+}
+
+/**
+ * Upload a picture unencrypted, as a public image: the login page's header,
+ * which visitors see before anyone has a key. The same size check, the same
+ * share of the upload slots and the same reading of Cloudinary's errors as an
+ * encrypted upload. Returns { url, publicId }.
+ */
+export async function uploadPublic(file) {
+  if (file.size > MAX_PLAINTEXT_BYTES) throw uploadTooLargeError(file.size, MAX_PLAINTEXT_BYTES)
+  // The demo uploads nothing, like encryptAndUpload in it.
+  if (isDemoMode()) return { url: URL.createObjectURL(file), publicId: '' }
+  return withUploadSlot(async () => {
+    const signed = await fetchUploadSignature('public')
+    return postToCloudinary(signedUploadForm(file, '', signed), signed, file.size)
+  })
 }
 
 /**

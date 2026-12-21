@@ -2,8 +2,8 @@ import { useState, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { X, Image as ImageIcon } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
-import { encryptAndUpload } from '../../utils/encryptedUpload'
-import { fetchUploadSignature, signedUploadForm, signedUploadUrl } from '../../utils/uploadSignature'
+import { encryptAndUpload, uploadPublic } from '../../utils/encryptedUpload'
+import { uploadErrorMessage } from '../../hooks/useMediaUploader'
 import { devError } from '../../utils/devLog'
 
 /**
@@ -11,43 +11,42 @@ import { devError } from '../../utils/devLog'
  * that must be viewable without decryption.
  */
 export default function UploadWidget({ onUpload, currentUrl, unencrypted = false }) {
-  const { encryptionKey, isDemo } = useAuth()
+  const { encryptionKey } = useAuth()
   const { t } = useTranslation('settings')
+  const { t: tCommon } = useTranslation('common')
   const [uploading, setUploading] = useState(false)
   const [preview, setPreview] = useState(currentUrl || '')
+  const [error, setError] = useState('')
   const fileInputRef = useRef(null)
 
   const handleFileChange = async (e) => {
     const file = e.target.files?.[0]
     if (!file) return
 
-    // Show local preview immediately
-    setPreview(URL.createObjectURL(file))
+    // Show local preview immediately; the picture it replaces comes back if
+    // the upload fails, since it is still the one stored.
+    const before = preview
+    const local = URL.createObjectURL(file)
+    setPreview(local)
+    setError('')
     setUploading(true)
 
     try {
-      // The demo uploads nothing; encryptAndUpload keeps the file in the tab.
-      if (unencrypted && !isDemo) {
-        // Plain Cloudinary upload (no encryption)
-        const signed = await fetchUploadSignature('public')
-        const response = await fetch(signedUploadUrl(signed), {
-          method: 'POST',
-          body: signedUploadForm(file, '', signed),
-        })
-        if (!response.ok) throw new Error(t('upload.uploadFailed'))
-        const data = await response.json()
-        setPreview(data.secure_url)
-        onUpload(data.secure_url, data.public_id)
-      } else {
-        const { url, publicId } = await encryptAndUpload(file, encryptionKey)
-        setPreview(url)
-        onUpload(url, publicId)
-      }
+      const { url, publicId } = unencrypted
+        ? await uploadPublic(file)
+        : await encryptAndUpload(file, encryptionKey)
+      setPreview(url)
+      onUpload(url, publicId)
     } catch (err) {
       devError('Upload failed:', err)
-      setPreview('')
+      setPreview(before)
+      // Said, not just undone: a picture that silently vanishes reads as a
+      // missed click, and the same too-large photo is picked again.
+      setError(uploadErrorMessage(err, tCommon))
     } finally {
+      URL.revokeObjectURL(local)
       setUploading(false)
+      if (fileInputRef.current) fileInputRef.current.value = ''
     }
   }
 
@@ -92,6 +91,8 @@ export default function UploadWidget({ onUpload, currentUrl, unencrypted = false
           )}
         </button>
       )}
+
+      {error && <p role="alert" className="mt-2 text-sm text-red-600">{error}</p>}
 
       <input
         ref={fileInputRef}

@@ -259,8 +259,7 @@
   },
   "upload": {
     "previewAlt": "Vorschau",
-    "clickToUpload": "Zum Hochladen eines Fotos klicken",
-    "uploadFailed": "Upload fehlgeschlagen"
+    "clickToUpload": "Zum Hochladen eines Fotos klicken"
   },
   "deleteFamily": {
     "label": "Familie löschen",
