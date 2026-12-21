@@ -11,6 +11,7 @@ import {
   cancelDeletion,
   deleteFamily,
   familiesToDelete,
+  familyDeadline,
   requestDeletion,
   DELETION_GRACE_DAYS,
   FAMILY_DELETIONS,
@@ -128,6 +129,21 @@ describe('familiesToDelete', () => {
       [`${FAMILY_DELETIONS}/half-gone`]: { ownerUid: OWNER },
     })
     expect((await familiesToDelete(db, NOW)).sort()).toEqual(['due', 'half-gone'])
+  })
+})
+
+describe('familyDeadline', () => {
+  it('gives each family left an equal share of the run, and the unused time to the ones after it', () => {
+    expect(familyDeadline(0, 480, 4)).toBe(120)
+    // The first family was done at 30: the other three share the 450 left.
+    expect(familyDeadline(30, 480, 3)).toBe(180)
+    expect(familyDeadline(400, 480, 1)).toBe(480)
+    expect(familyDeadline(0, 480, 0)).toBe(480)
+  })
+
+  it('is null once the run is out of time', () => {
+    expect(familyDeadline(480, 480, 2)).toBeNull()
+    expect(familyDeadline(500, 480, 1)).toBeNull()
   })
 })
 
@@ -263,6 +279,16 @@ describe('deleteFamily', () => {
     expect(stats.outcome).toBe('incomplete')
     expect(db.docs.has('families/fam-1')).toBe(true)
     expect(db.docs.has(`${FAMILY_DELETIONS}/fam-1`)).toBe(true)
+  })
+
+  it('begins nothing once the run is out of time, so the deletion can still be taken back', async () => {
+    const db = seeded()
+    const d = deps(db, { deadline: NOW - 1 })
+    const before = db.docs.size
+    expect(await deleteFamily(d, 'fam-1')).toMatchObject({ outcome: 'not-started' })
+    expect(db.docs.size).toBe(before)
+    expect(db.docs.has(`${FAMILY_DELETIONS}/fam-1`)).toBe(false)
+    expect(await cancelDeletion({ db }, OWNER, { familyId: 'fam-1' })).toBeTruthy()
   })
 
   it('keeps the account of an owner who is an admin of another family', async () => {

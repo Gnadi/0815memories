@@ -186,6 +186,23 @@ export async function familiesToDelete(db, now) {
   return [...new Set([...begun.docs.map((d) => d.id), ...due.docs.map((d) => d.id)])]
 }
 
+/**
+ * The deadline of one family in the daily run: an equal share of the time
+ * left. Without it the families already begun, which come first, could take
+ * the whole run day after day — one with tens of thousands of files does —
+ * while families that fell due after it wait. A share a family leaves unused
+ * goes to the ones after it. Null once the run is out of time.
+ *
+ * @param {number} now
+ * @param {number} runDeadline
+ * @param {number} familiesLeft  this family and the ones after it
+ */
+export function familyDeadline(now, runDeadline, familiesLeft) {
+  const left = runDeadline - now
+  if (left <= 0) return null
+  return now + left / Math.max(1, familiesLeft)
+}
+
 /** Delete every document a query finds, a page at a time. False when time ran out first. */
 async function deleteAll(query, outOfTime, each) {
   for (;;) {
@@ -362,6 +379,10 @@ export async function deleteFamily(deps, familyId) {
 
   const familyRef = db.doc(`families/${familyId}`)
   const markerRef = db.collection(FAMILY_DELETIONS).doc(familyId)
+
+  // Out of time before anything began: no marker, which would make the
+  // deletion irrevocable, for a family nothing is then deleted of.
+  if (outOfTime()) return { ...stats, outcome: 'not-started' }
 
   // Begin, or pick up where an earlier run stopped. Decided in a transaction
   // with the family document, so a request taken back in this very moment

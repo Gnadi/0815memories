@@ -45,7 +45,7 @@ import { cloudinaryLister, inventoryLegacyMedia } from './mediaInventory.js'
 import { mirrorFamily } from './slugs.js'
 import { givenUp } from './retries.js'
 import { MembershipError, deleteFcmTokens, deleteMyAccount as deleteAccount, redeemInvite, removeAdmin, requireRecentLogin } from './membership.js'
-import { cancelDeletion, deleteFamily, DeletionError, familiesToDelete, requestDeletion } from './familyDeletion.js'
+import { cancelDeletion, deleteFamily, DeletionError, familiesToDelete, familyDeadline, requestDeletion } from './familyDeletion.js'
 import { PasswordChangeError, checkViewerLogin, forgetViewerDevices, replaceSharedPassword } from './viewerLogin.js'
 import {
   COPY,
@@ -567,7 +567,9 @@ export const cancelFamilyDeletion = deletionCall(cancelDeletion, 'cancelled')
 /**
  * Once a day: delete the families whose date has come, and carry on with the
  * ones an earlier run could not finish. One family failing does not stop the
- * others; it is tried again tomorrow.
+ * others; it is tried again tomorrow. Each family gets a share of the run
+ * (familyDeadline), so a large one finishes over several days instead of
+ * keeping the others waiting.
  */
 export const deleteScheduledFamilies = onSchedule(
   {
@@ -589,12 +591,20 @@ export const deleteScheduledFamilies = onSchedule(
         })
       : null
 
-    for (const familyId of await familiesToDelete(db, started)) {
+    // A minute short of the timeout, so the run ends between two steps rather
+    // than in the middle of one.
+    const runDeadline = started + 480 * 1000
+    const families = await familiesToDelete(db, started)
+    for (const [index, familyId] of families.entries()) {
+      const deadline = familyDeadline(Date.now(), runDeadline, families.length - index)
+      if (deadline === null) {
+        // Not an error: these are tomorrow's first, and nothing of them began.
+        console.log(`[deletion] out of time; ${families.length - index} families left for the next run`)
+        break
+      }
       try {
         const stats = await deleteFamily(
-          // A minute short of the timeout, so the run ends between two steps
-          // rather than in the middle of one.
-          { db, bucket: getStorage().bucket(), auth: getAuth(), destroy, deadline: started + 480 * 1000 },
+          { db, bucket: getStorage().bucket(), auth: getAuth(), destroy, deadline },
           familyId,
         )
         const line = `[deletion] family=${loggable(familyId)} ${JSON.stringify(stats)}`
