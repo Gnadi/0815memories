@@ -52,6 +52,7 @@ import {
 import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { CIPHERTEXT, sealed } from './fakeCiphertext'
+import { LOGIN_THEME_PRESETS } from '../utils/loginTheme'
 
 // Set by `firebase emulators:exec`; absent during a plain `npm test`.
 const EMULATOR = globalThis.process?.env?.FIRESTORE_EMULATOR_HOST
@@ -794,6 +795,61 @@ describe.skipIf(!EMULATOR)('access control rules', () => {
       const family = doc(asAdmin(ADMIN, FAMILY), 'families', FAMILY)
       await assertSucceeds(setDoc(family, { memoryCardStyle: 'polaroid' }, { merge: true }))
       await assertFails(setDoc(family, { familyName: 'x'.repeat(500000) }, { merge: true }))
+    })
+  })
+
+  // ── The login page a family designs ───────────────────────────────────────
+  //
+  // Mirrored to the world-readable familyPublic and downloaded by every
+  // visitor to the login page, so each field has a size, and the theme and
+  // the card take only the keys the designer writes.
+
+  describe('the login page design', () => {
+    const edit = (fields) => updateDoc(doc(asAdmin(ADMIN, FAMILY), 'families', FAMILY), fields)
+    const designed = {
+      ...LOGIN_THEME_PRESETS.sunset,
+      preset: 'custom',
+      background: { type: 'image', from: '#ff9a56', to: '#ff5e8a', angle: 160, imageUrl: 'https://res.cloudinary.com/demo/image/upload/v1/x.jpg', imagePublicId: 'kaydo/public/family-1/' + 'a'.repeat(32) },
+      welcomeTitle: 'Welcome home',
+      welcomeMessage: 'Come in',
+    }
+
+    it('takes what the designer saves', async () => {
+      await assertSucceeds(edit({ loginPageMode: 'theme', loginTheme: designed, loginCard: { behavior: 'card', style: 'glass' } }))
+      for (const preset of Object.values(LOGIN_THEME_PRESETS)) await assertSucceeds(edit({ loginTheme: preset }))
+      await assertSucceeds(edit({ loginPageMode: 'custom', loginCustomHtml: 'h'.repeat(65536), loginCustomCss: 'c'.repeat(32768) }))
+    })
+
+    it('limits the custom page and its style sheet', async () => {
+      await assertFails(edit({ loginCustomHtml: 'h'.repeat(65537) }))
+      await assertFails(edit({ loginCustomCss: 'c'.repeat(32769) }))
+      await assertFails(edit({ loginCustomHtml: { html: 'x' } }))
+      await assertFails(edit({ loginPageMode: 'fancy' }))
+    })
+
+    it('refuses theme keys of its own and oversized values', async () => {
+      await assertFails(edit({ loginTheme: { ...designed, payload: 'x' } }))
+      await assertFails(edit({ loginTheme: { ...designed, welcomeTitle: 'x'.repeat(201) } }))
+      await assertFails(edit({ loginTheme: { ...designed, textColor: 'x'.repeat(41) } }))
+      await assertFails(edit({ loginTheme: { ...designed, background: { ...designed.background, extra: 'x'.repeat(100000) } } }))
+      await assertFails(edit({ loginTheme: { ...designed, background: { ...designed.background, imageUrl: 'h'.repeat(2049) } } }))
+      await assertFails(edit({ loginTheme: { ...designed, background: { type: 'video' } } }))
+      await assertFails(edit({ loginTheme: 'sunset' }))
+    })
+
+    it('refuses card keys of its own and unknown looks', async () => {
+      await assertFails(edit({ loginCard: { behavior: 'card', note: 'x' } }))
+      await assertFails(edit({ loginCard: { style: 'neon' } }))
+      await assertFails(edit({ loginCard: { behavior: 'popup' } }))
+    })
+
+    it('leaves a theme from before the limits alone until it changes', async () => {
+      await testEnv.withSecurityRulesDisabled(async (context) => {
+        await updateDoc(doc(context.firestore(), 'families', FAMILY), { loginTheme: { ...designed, legacy: true } })
+      })
+      await assertSucceeds(edit({ familyName: 'The Renamed' }))
+      await assertFails(edit({ loginTheme: { ...designed, legacy: false } }))
+      await assertSucceeds(edit({ loginTheme: designed }))
     })
   })
 

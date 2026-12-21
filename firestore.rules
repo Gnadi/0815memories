@@ -124,15 +124,43 @@ service cloud.firestore {
     // (limits mirror src/utils/loginPageSanitizer.js) and constrain the mode
     // enum. `request.resource.data` is the post-merge document, so these hold
     // for setDoc(..., { merge: true }) writes too.
+    //
+    // loginTheme and loginCard take only the keys the designer writes
+    // (src/pages/LoginDesignerPage.jsx, utils/loginTheme.js, utils/loginCard.js),
+    // each with a size: any other key went into familyPublic at any size. A
+    // theme saved before these limits is left alone until it is changed, so a
+    // family whose old theme does not fit can still save everything else.
+    function shortString(m, key, max) {
+      return !(key in m) || (m[key] is string && m[key].size() <= max);
+    }
+    function loginBackgroundOk(b) {
+      return b is map
+        && b.keys().hasOnly(['type', 'color', 'from', 'to', 'angle', 'imageUrl', 'imagePublicId'])
+        && (!('type' in b) || b.type in ['color', 'gradient', 'image'])
+        && shortString(b, 'color', 40) && shortString(b, 'from', 40) && shortString(b, 'to', 40)
+        && (!('angle' in b) || b.angle is number)
+        && shortString(b, 'imageUrl', 2048)
+        && (!('imagePublicId' in b) || b.imagePublicId == null || (b.imagePublicId is string && b.imagePublicId.size() <= 300));
+    }
+    function loginThemeOk(t) {
+      return t is map
+        && t.keys().hasOnly(['preset', 'background', 'font', 'textColor', 'accentColor', 'decorations', 'welcomeTitle', 'welcomeMessage'])
+        && shortString(t, 'preset', 40) && shortString(t, 'font', 40) && shortString(t, 'decorations', 40)
+        && shortString(t, 'textColor', 40) && shortString(t, 'accentColor', 40)
+        && shortString(t, 'welcomeTitle', 200) && shortString(t, 'welcomeMessage', 200)
+        && (!('background' in t) || loginBackgroundOk(t.background));
+    }
+    function unchangedField(key) {
+      return resource != null && key in resource.data && request.resource.data[key] == resource.data[key];
+    }
     function loginCustomOk() {
       let d = request.resource.data;
       return (!('loginCustomHtml' in d) || (d.loginCustomHtml is string && d.loginCustomHtml.size() <= 65536))
         && (!('loginCustomCss' in d) || (d.loginCustomCss is string && d.loginCustomCss.size() <= 32768))
         && (!('loginPageMode' in d) || d.loginPageMode in ['classic', 'theme', 'custom'])
-        && (!('loginTheme' in d) || (d.loginTheme is map
-            && (!('welcomeTitle' in d.loginTheme) || (d.loginTheme.welcomeTitle is string && d.loginTheme.welcomeTitle.size() <= 200))
-            && (!('welcomeMessage' in d.loginTheme) || (d.loginTheme.welcomeMessage is string && d.loginTheme.welcomeMessage.size() <= 200))))
-        && (!('loginCard' in d) || (d.loginCard is map
+        && (!('loginTheme' in d) || unchangedField('loginTheme') || loginThemeOk(d.loginTheme))
+        && (!('loginCard' in d) || unchangedField('loginCard') || (d.loginCard is map
+            && d.loginCard.keys().hasOnly(['behavior', 'style'])
             && (!('behavior' in d.loginCard) || d.loginCard.behavior in ['minimized', 'card'])
             && (!('style' in d.loginCard) || d.loginCard.style in ['light', 'dark', 'glass'])));
     }
