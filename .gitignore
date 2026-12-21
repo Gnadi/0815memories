@@ -30,6 +30,16 @@ bundle-sizes*.json
 service-account*.json
 *-firebase-adminsdk-*.json
 
+# Environment files. .env.local, functions/.env.<project-id> and
+# functions/.secret.local hold the settings of a real project, and it takes
+# one API secret typed into the wrong one of them to publish it with
+# `git add .`. Only the example is meant to be shared. (Without a slash the
+# patterns hold in every folder, functions/ included; *.local above already
+# covers the secret file.)
+.env
+.env.*
+!.env.example
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
