@@ -204,6 +204,35 @@ describe('deleteMyAccount', () => {
     expect(deleteUser).toHaveBeenCalledExactlyOnceWith(ADMIN)
   })
 
+  it('deletes their own Our Year answers and upload counter, and leaves what they shared', async () => {
+    const db = seeded()
+    for (let i = 0; i < 450; i += 1) {
+      db.docs.set(`ourYearEntries/ch-${i}_quiz_${ADMIN}`, { familyId: 'fam-1', chapterId: `ch-${i}`, authorUid: ADMIN })
+    }
+    db.docs.set(`ourYearEntries/ch-1_quiz_${OWNER}`, { familyId: 'fam-1', chapterId: 'ch-1', authorUid: OWNER })
+    db.docs.set('ourYearChapters/ch-1', { familyId: 'fam-1', participantUids: [OWNER, ADMIN] })
+    db.docs.set('ourYearLetters/ch-1', { familyId: 'fam-1', participantUids: [OWNER, ADMIN] })
+    db.docs.set('memories/m-1', { familyId: 'fam-1', createdByUid: ADMIN })
+    db.docs.set(`mediaRates/${ADMIN}`, { count: 3 })
+    db.docs.set(`mediaRates/${OWNER}`, { count: 5 })
+
+    await deleteAccount(db)
+
+    expect(Object.keys(db.collectionData('ourYearEntries'))).toEqual([`ch-1_quiz_${OWNER}`])
+    expect(Object.keys(db.collectionData('mediaRates'))).toEqual([OWNER])
+    for (const path of ['ourYearChapters/ch-1', 'ourYearLetters/ch-1', 'memories/m-1']) expect(db.docs.has(path)).toBe(true)
+  })
+
+  it('leaves the answers to a retry when deleting the account fails before', async () => {
+    const db = seeded()
+    db.docs.set(`ourYearEntries/ch-1_quiz_${ADMIN}`, { familyId: 'fam-1', chapterId: 'ch-1', authorUid: ADMIN })
+    const failing = vi.fn(async () => { throw new Error('unavailable') })
+    await expect(deleteAccount(db, { uid: ADMIN }, failing)).rejects.toThrow('unavailable')
+    // Gone already, and the account still there to try again with.
+    expect(db.docs.has(`ourYearEntries/ch-1_quiz_${ADMIN}`)).toBe(false)
+    expect(family(db).adminUids).toEqual([OWNER])
+  })
+
   it('deletes the count of families the account founded, after the account', async () => {
     const db = seeded()
     db.docs.set('founders/uid-admin', { count: 1, lastFamilyId: 'fam-9' })

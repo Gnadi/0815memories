@@ -290,7 +290,7 @@
   },
   "deleteAccount": {
     "label": "Mein Konto löschen",
-    "description": "Entfernt dich aus dieser Familie und löscht dein Konto. Die Familie und alles darin bleibt für die anderen erhalten. Das lässt sich nicht rückgängig machen.",
+    "description": "Entfernt dich aus dieser Familie und löscht dein Konto, dazu deine eigenen Antworten in „Unser Jahr“. Alles andere, was du geteilt hast, bleibt für die anderen bei der Familie, auch deine Erinnerungen und Momente und die Kapitel und Briefe von „Unser Jahr“, die ihr gemeinsam gemacht habt. Das lässt sich nicht rückgängig machen.",
     "confirm": "Dein Konto löschen? Du wirst aus dieser Familie entfernt und kannst dich nicht mehr anmelden.",
     "reauthDescription": "Gib dein Passwort ein, um dein Konto endgültig zu löschen.",
     "submit": "Mein Konto löschen",

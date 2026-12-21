@@ -290,7 +290,7 @@
   },
   "deleteAccount": {
     "label": "Delete my account",
-    "description": "Removes you from this family and deletes your account. The family and everything in it stays for the others. This cannot be undone.",
+    "description": "Removes you from this family and deletes your account, along with your own answers in Our Year. Everything else you shared stays with the family for the others, including your memories and moments and the Our Year chapters and letters you made together. This cannot be undone.",
     "confirm": "Delete your account? You will be removed from this family and can no longer sign in.",
     "reauthDescription": "Enter your password to delete your account for good.",
     "submit": "Delete my account",
