@@ -86,7 +86,7 @@
     "seoTitle": "Privacy Policy — Kaydo",
     "seoDescription": "How Kaydo collects, uses, and protects your family's personal data.",
     "title": "Privacy Policy",
-    "effective": "Effective date: December 20, 2026",
+    "effective": "Effective date: December 21, 2026",
     "intro": "Your family's memories are deeply personal, and protecting them is at the heart of what we do. This Privacy Policy explains what data we collect, why we collect it, and the rights you have over it.",
     "sections": [
       {
@@ -147,7 +147,7 @@
         "paragraphs": [
           "We keep your account and content for as long as your account is active. These periods apply to particular data:",
           "Deleting the family: after the request there are 14 days in which the deletion can be withdrawn. After that, the family's data is deleted.",
-          "Media files of deleted content stay stored, encrypted, until a clean-up removes them, at the earliest 30 days after deletion. Files uploaded before 10 October 2026 are not removed by it, not even when the family is deleted: for them it cannot be established with certainty which family they belong to. If you want them deleted, contact us (section 8).",
+          "Media files of deleted content stay stored until a clean-up removes them, at the earliest 30 days after deletion; except for the login page pictures, they are encrypted. Files uploaded before 10 October 2026 are not removed by it, not even when the family is deleted: for them it cannot be established with certainty which family they belong to. Most of them are encrypted and, once the family is deleted, unreadable without its key; the login page pictures and the earliest uploads are not, and stay reachable at their address. If you want them deleted, contact us (section 8).",
           "Print files of ordered books and posters: 30 days.",
           "Feedback: 12 months.",
           "Devices on which viewers signed in with the family password: up to 180 days.",
