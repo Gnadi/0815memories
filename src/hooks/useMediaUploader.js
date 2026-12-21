@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useReloadGuard } from './useReloadGuard'
 import { useTranslation } from 'react-i18next'
 import { encryptAndUpload, encryptAndUploadWithThumb } from '../utils/encryptedUpload'
@@ -103,6 +103,33 @@ export function useMediaUploader(encryptionKey, {
   const [videoError, setVideoError] = useState('')
   const [imageError, setImageError] = useState('')
 
+  // The preview URLs this hook made. Each holds its File until it is revoked,
+  // and a camera or canvas blob lives in memory: a long session of picking
+  // and discarding photos used to grow until a mobile browser dropped the tab.
+  // A preview goes once no item shows it any more (removed, failed, replaced
+  // through setImages) and all of them when the form closes.
+  const previews = useRef(new Set())
+  const makePreview = useCallback((file) => {
+    const url = URL.createObjectURL(file)
+    previews.current.add(url)
+    return url
+  }, [])
+  useEffect(() => {
+    const shown = new Set([...images, ...videos].map((item) => item.preview))
+    for (const url of previews.current) {
+      if (shown.has(url)) continue
+      URL.revokeObjectURL(url)
+      previews.current.delete(url)
+    }
+  }, [images, videos])
+  useEffect(() => {
+    const made = previews.current
+    return () => {
+      for (const url of made) URL.revokeObjectURL(url)
+      made.clear()
+    }
+  }, [])
+
   const addImage = useCallback(async (file) => {
     if (!file) return null
     setImageError('')
@@ -117,7 +144,7 @@ export function useMediaUploader(encryptionKey, {
       return null
     }
 
-    const preview = URL.createObjectURL(file)
+    const preview = makePreview(file)
     const tempId = generateId()
     setImages((prev) => [...prev, { id: tempId, preview, url: '', uploading: true }])
 
@@ -144,7 +171,7 @@ export function useMediaUploader(encryptionKey, {
       setImageError(uploadErrorMessage(err, t))
       return null
     }
-  }, [encryptionKey, t])
+  }, [encryptionKey, makePreview, t])
 
   const addVideo = useCallback(async (file) => {
     if (!file) return null
@@ -169,7 +196,7 @@ export function useMediaUploader(encryptionKey, {
       return null
     }
 
-    const preview = URL.createObjectURL(file)
+    const preview = makePreview(file)
     const tempId = generateId()
     setVideos((prev) => [
       ...prev,
@@ -194,7 +221,7 @@ export function useMediaUploader(encryptionKey, {
       setVideoError(uploadErrorMessage(err, t))
       return null
     }
-  }, [encryptionKey, maxVideoDurationSec, videoPosters, t])
+  }, [encryptionKey, makePreview, maxVideoDurationSec, videoPosters, t])
 
   const removeImage = useCallback((id) => {
     setImages((prev) => prev.filter((img) => img.id !== id))
