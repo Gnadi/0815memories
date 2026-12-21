@@ -34,7 +34,11 @@ const payload = (overrides = {}) => ({
   ...overrides,
 })
 
-function deps({ adminUids = [ADMIN], files = ['book.pdf', 'cover.jpg'], response } = {}) {
+// The file as printFileShape reads it: the payload's 24 landscape A4 pages,
+// a rounding error off after the trip through PDF points.
+const A4_BOOK = { pages: 24, widthMm: 297.0001, heightMm: 209.9998 }
+
+function deps({ adminUids = [ADMIN], files = ['book.pdf', 'cover.jpg'], response, shape = A4_BOOK } = {}) {
   const existing = new Set(files.map((name) => `printFiles/${FAMILY}/${PRINT_ID}/${name}`))
   const fetch = vi.fn(async () => response ?? {
     ok: true,
@@ -51,6 +55,7 @@ function deps({ adminUids = [ADMIN], files = ['book.pdf', 'cover.jpg'], response
     },
     bucket: { file: (path) => ({ path, exists: async () => [existing.has(path)] }) },
     downloadUrl: async (file) => `https://storage.example/${encodeURIComponent(file.path)}?token=dl`,
+    shapeOf: vi.fn(async () => (shape instanceof Error ? Promise.reject(shape) : shape)),
     fetch,
     apiKey: 'MERCHANT-KEY',
     apiBase: PEECHO_TEST,
@@ -95,7 +100,7 @@ describe('createCheckout', () => {
   })
 
   it('lists a poster with its one page and print size', async () => {
-    const d = deps()
+    const d = deps({ shape: { pages: 1, widthMm: 297, heightMm: 420 } })
     await createCheckout(d, ADMIN, payload({ product: 'poster', pageCount: 1, widthMm: 297, heightMm: 420, title: 'Leo' }))
     const { order } = JSON.parse(d.fetch.mock.calls[0][1].body)
     expect(order.product.title).toBe('Leo')
@@ -114,6 +119,32 @@ describe('createCheckout', () => {
   it('only lists a print file that is really in Storage', async () => {
     const d = deps({ files: [] })
     await expect(createCheckout(d, ADMIN, payload())).rejects.toMatchObject({ code: 'not-found' })
+    expect(d.fetch).not.toHaveBeenCalled()
+  })
+
+  it('refuses a print file that is not what the order says, before asking Peecho', async () => {
+    const book = (shape) => deps({ shape })
+    for (const shape of [
+      { ...A4_BOOK, pages: 400 },
+      { ...A4_BOOK, pages: 22 },
+      { ...A4_BOOK, widthMm: 420, heightMm: 297 },
+      { ...A4_BOOK, widthMm: 210, heightMm: 297 },
+    ]) {
+      const d = book(shape)
+      await expect(createCheckout(d, ADMIN, payload()), JSON.stringify(shape))
+        .rejects.toMatchObject({ code: 'invalid-argument', message: 'Print file does not match the order' })
+      expect(d.fetch).not.toHaveBeenCalled()
+    }
+    // The pages are read from the book.pdf of the order's own folder.
+    const d = deps()
+    await createCheckout(d, ADMIN, payload())
+    expect(d.shapeOf).toHaveBeenCalledWith(expect.objectContaining({ path: `printFiles/${FAMILY}/${PRINT_ID}/book.pdf` }))
+  })
+
+  it('refuses a print file it cannot read as a PDF', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const d = deps({ shape: new Error('Failed to parse PDF document') })
+    await expect(createCheckout(d, ADMIN, payload())).rejects.toMatchObject({ code: 'invalid-argument' })
     expect(d.fetch).not.toHaveBeenCalled()
   })
 

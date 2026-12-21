@@ -36,6 +36,7 @@ import { bestOfCopy, bestOfUrl, countMonthMedia, familiesWithBestOf, previousMon
 import { purgeExpiredPrintFiles } from './printFiles.js'
 import { DEFAULT_PRINT_RESERVATIONS_PER_WINDOW, reservePrintUpload as reserveUpload, ReservationError } from './printReservations.js'
 import { createCheckout, CheckoutError, PEECHO_PROD, firebaseDownloadUrl } from './peechoCheckout.js'
+import { printFileShape } from './printFileShape.js'
 import { signUpload as signMediaUpload, SigningError } from './mediaSigning.js'
 import { cloudinarySizer, syncMediaSizes } from './mediaSizes.js'
 import { LEGACY_REFS_PER_DAY, MEDIA_COLLECTIONS, trackMediaRefs } from './mediaRefs.js'
@@ -285,7 +286,9 @@ const PEECHO_API_BASE = defineString('PEECHO_API_BASE', {
  * functions/peechoCheckout.js. Admin only; the key never leaves the server.
  */
 export const createPrintCheckout = onCall(
-  { enforceAppCheck: ENFORCE_APP_CHECK, secrets: [PEECHO_API_KEY] },
+  // The memory is for reading the print file (printFileShape): storage.rules
+  // let a book of up to 300 MB through, and pdf-lib holds all of it.
+  { enforceAppCheck: ENFORCE_APP_CHECK, secrets: [PEECHO_API_KEY], memory: '1GiB', timeoutSeconds: 120 },
   async (request) => {
     try {
       return await createCheckout(
@@ -293,6 +296,7 @@ export const createPrintCheckout = onCall(
           db: getFirestore(),
           bucket: getStorage().bucket(),
           downloadUrl: (file) => firebaseDownloadUrl(file, process.env.FIREBASE_STORAGE_EMULATOR_HOST),
+          shapeOf: printFileShape,
           fetch,
           apiKey: PEECHO_API_KEY.value(),
           apiBase: PEECHO_API_BASE.value().replace(/\/+$/, ''),
