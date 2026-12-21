@@ -340,7 +340,9 @@ const MEDIA_FAMILY_STORAGE_MB = defineInt('MEDIA_FAMILY_STORAGE_MB', {
 // The largest file Cloudinary accepts on the plan (10 MB for raw files on the
 // free one, which every encrypted upload is). A file whose size is not looked
 // up yet counts against the family's storage at this size; see checkQuota in
-// functions/mediaSigning.js.
+// functions/mediaSigning.js. The browser refuses larger files by the same
+// limit, VITE_CLOUDINARY_MAX_UPLOAD_BYTES (src/constants/media.js): change
+// both together.
 const MEDIA_MAX_FILE_MB = defineInt('MEDIA_MAX_FILE_MB', {
   default: 10,
   description: "Cloudinary's largest file on the plan, in MB",

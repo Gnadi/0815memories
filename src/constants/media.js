@@ -9,7 +9,13 @@ export const MAX_VIDEO_DURATION_SECONDS = 60
 // 400. A 13-second phone clip passes the duration check and then dies on that
 // cap, so size has to be checked as well as length.
 //
-// Set VITE_CLOUDINARY_MAX_UPLOAD_BYTES to your plan's raw limit after upgrading.
+// Set VITE_CLOUDINARY_MAX_UPLOAD_BYTES to your plan's raw limit after upgrading,
+// and the functions' MEDIA_MAX_FILE_MB (functions/index.js) to the same: it is
+// the same limit, which the server counts a file not yet measured at against
+// the family's storage. Changed alone, either one is wrong — the browser
+// refuses files the plan takes, or a family stores many times its quota
+// before the nightly size run catches up. mediaLimits.test.js holds the two
+// defaults together.
 export const MAX_UPLOAD_BYTES =
   Number(import.meta.env?.VITE_CLOUDINARY_MAX_UPLOAD_BYTES) || 10 * 1024 * 1024
 
