@@ -347,26 +347,33 @@ export async function saveLetterDraft(key, { chapter, sections, exists }) {
 }
 
 /**
- * Seals the letter — deliberately two writes.
+ * Seals the letter.
  *
- * The create rule only accepts a letter that is not yet sealed, so the text
- * has to land first. Sealing is then its own, final write: `sealedAt` and
- * `openAt` must go in together, because the instant `sealedAt` is set the
- * rule stops accepting anything until the open date.
+ * The create rule only accepts a letter that is not yet sealed, so a letter
+ * written for the first time lands as a draft first. The seal and the
+ * chapter's `letterStatus` then go in one batch: `sealedAt` and `openAt` must
+ * go in together, because the instant `sealedAt` is set the rule stops
+ * accepting anything until the open date. They used to be separate writes,
+ * and a connection lost between them left a sealed letter under a chapter
+ * still showing a draft, which then could be neither saved, sealed, read nor
+ * deleted.
  */
 export async function sealLetter(key, { chapter, sections, openAt, exists }) {
   const openTimestamp = Timestamp.fromDate(openAt)
-  await writeLetterDraft(key, chapter, sections, exists)
-  await updateDoc(doc(db, LETTERS, chapter.id), {
+  if (!exists) await writeLetterDraft(key, chapter, sections, false)
+  const batch = writeBatch(db)
+  batch.update(doc(db, LETTERS, chapter.id), {
+    ...(exists ? { sections: await encryptJSON(key, sections) } : {}),
     sealedAt: serverTimestamp(),
     openAt: openTimestamp,
     updatedAt: serverTimestamp(),
   })
-  await updateDoc(doc(db, CHAPTERS, chapter.id), {
+  batch.update(doc(db, CHAPTERS, chapter.id), {
     letterStatus: 'sealed',
     letterOpenAt: openTimestamp,
     updatedAt: serverTimestamp(),
   })
+  await batch.commit()
 }
 
 export async function openLetter(chapterId) {
