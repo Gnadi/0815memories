@@ -93,6 +93,7 @@ describe('writing a moment', () => {
     const [, stored] = batchSet.mock.calls[0]
     await expectEncrypted(stored)
     expect(stored.date).toBe('DATE')
+    expect(stored.convertedFrom).toBe('memories')
   })
 })
 

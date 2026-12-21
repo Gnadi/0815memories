@@ -24,6 +24,13 @@ export const COPY = {
 }
 
 /**
+ * Is a newly created memory or moment one to announce? Not one that was
+ * converted from the other kind (src/services/memories.js): it is the same
+ * entry the family has seen, moved.
+ */
+export const announces = (data) => Boolean(data?.familyId) && data.convertedFrom == null
+
+/**
  * The anniversary text needs the counts, so it is built rather than looked up.
  * `years` are the years the memories are from, newest first; one year is named
  * by how long ago it was, several are summed up.

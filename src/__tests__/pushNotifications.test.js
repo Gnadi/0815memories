@@ -15,6 +15,7 @@ import { describe, it, expect } from 'vitest'
 import {
   COPY,
   anniversaryCopy,
+  announces,
   chunk,
   groupTokensByLang,
   isDeadToken,
@@ -23,6 +24,19 @@ import {
 
 /** Stands in for a Firestore QueryDocumentSnapshot. */
 const tokenDoc = (data) => ({ data: () => data })
+
+describe('announces', () => {
+  it('announces a new memory or moment of a family', () => {
+    expect(announces({ familyId: 'fam-1', createdByUid: 'uid-1' })).toBe(true)
+  })
+
+  it('stays quiet for an entry converted from the other kind, and for one with no family', () => {
+    expect(announces({ familyId: 'fam-1', convertedFrom: 'memories' })).toBe(false)
+    expect(announces({ familyId: 'fam-1', convertedFrom: 'moments' })).toBe(false)
+    expect(announces({ caption: 'x' })).toBe(false)
+    expect(announces(undefined)).toBe(false)
+  })
+})
 
 describe('isDeadToken', () => {
   it('deletes a token FCM says is unregistered', () => {

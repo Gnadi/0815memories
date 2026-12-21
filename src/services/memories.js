@@ -165,6 +165,11 @@ export async function deleteMemory(id) {
 // The media is reused as-is: both collections store the same encrypted uploads
 // under the same family key. The text fields differ, so each side goes through
 // its own write path.
+//
+// `convertedFrom` names the collection the entry came from. The push triggers
+// (functions/index.js) announce every new document, and a converted entry is
+// not new to anyone: without the mark, tidying up the feed sent the whole
+// family a notification per entry.
 
 export async function convertMemoryToMoment(familyId, key, memoryId, moment, date) {
   const encrypted = await encryptMomentText(key, moment)
@@ -175,6 +180,7 @@ export async function convertMemoryToMoment(familyId, key, memoryId, moment, dat
     ...mediaRefsForCreate(moment),
     familyId,
     createdByUid: createdByUid(),
+    convertedFrom: MEMORIES,
     // Keep the memory's own date so it lands where it happened, not as today.
     date: date || serverTimestamp(),
   })
@@ -192,6 +198,7 @@ export async function convertMomentToMemory(familyId, key, momentId, memory) {
     ...mediaRefsForCreate(memory),
     familyId,
     createdByUid: createdByUid(),
+    convertedFrom: MOMENTS,
     createdAt: serverTimestamp(),
   })
   batch.delete(doc(db, MOMENTS, momentId))

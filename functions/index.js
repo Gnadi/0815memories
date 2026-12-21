@@ -51,6 +51,7 @@ import {
   COPY,
   MULTICAST_CHUNK,
   anniversaryCopy,
+  announces,
   chunk,
   forEachAtMost,
   groupTokensByLang,
@@ -149,7 +150,7 @@ async function sendToFamily(familyId, build, { excludeUid = null } = {}) {
 
 export const notifyOnMemory = onDocumentCreated('memories/{memoryId}', (event) => {
   const data = event.data?.data()
-  if (!data?.familyId) return
+  if (!announces(data)) return
   return sendToFamily(
     data.familyId,
     (lang) => ({ ...COPY.memory[lang], url: `/memory/${event.params.memoryId}` }),
@@ -159,7 +160,7 @@ export const notifyOnMemory = onDocumentCreated('memories/{memoryId}', (event) =
 
 export const notifyOnMoment = onDocumentCreated('moments/{momentId}', (event) => {
   const data = event.data?.data()
-  if (!data?.familyId) return
+  if (!announces(data)) return
   return sendToFamily(data.familyId, (lang) => ({ ...COPY.moment[lang], url: '/' }), {
     excludeUid: data.createdByUid,
   })

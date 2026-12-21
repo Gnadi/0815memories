@@ -73,6 +73,8 @@ describe.skipIf(!EMULATOR)('Memory / moment conversion rules', () => {
       date: Timestamp.now(),
       familyId: FAMILY,
       createdByUid: ADMIN,
+      // Keeps the push triggers quiet (functions/push.js, announces).
+      convertedFrom: 'moments',
       createdAt: serverTimestamp(),
     })
     batch.delete(doc(db, 'moments', 'moment-1'))
@@ -96,6 +98,7 @@ describe.skipIf(!EMULATOR)('Memory / moment conversion rules', () => {
       videos: [],
       familyId: FAMILY,
       createdByUid: ADMIN,
+      convertedFrom: 'memories',
       date: Timestamp.now(),
     })
     batch.delete(doc(db, 'memories', 'memory-1'))
