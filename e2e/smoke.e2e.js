@@ -145,16 +145,23 @@ test('a new admin confirms the email address before the family is founded', asyn
   await visible(page, 'button[type="submit"]').click()
 
   await expect(page.getByText('Confirm your email address').filter({ visible: true })).toBeVisible()
+  // The page shows this as soon as the account exists, while the email is
+  // still being sent: wait for it to be out, or the reload below cancels the
+  // request and no code is ever made.
+  const verifyCode = async () => {
+    const listed = await request.get(`${AUTH_EMULATOR}/emulator/v1/projects/demo-kaydo/oobCodes`)
+    return (await listed.json()).oobCodes
+      .find((c) => c.email === email && c.requestType === 'VERIFY_EMAIL')
+  }
+  await expect.poll(verifyCode).toBeTruthy()
+  const code = await verifyCode()
+
   // Nothing to open before the confirmation: every protected page sends the
   // account back here.
   await page.goto('/home')
   await expect(page).toHaveURL(/\/signup$/)
   await expect(page.getByText('Confirm your email address').filter({ visible: true })).toBeVisible()
 
-  const listed = await request.get(`${AUTH_EMULATOR}/emulator/v1/projects/demo-kaydo/oobCodes`)
-  const code = (await listed.json()).oobCodes
-    .find((c) => c.email === email && c.requestType === 'VERIFY_EMAIL')
-  expect(code).toBeTruthy()
   const confirm = await request.post(identityToolkit('update'), { data: { oobCode: code.oobCode } })
   expect(confirm.ok()).toBe(true)
 
