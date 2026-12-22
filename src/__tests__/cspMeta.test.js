@@ -28,6 +28,11 @@ describe('the policy of a built page', () => {
     expect(inlineScriptHashes(PAGE)).toEqual([sha('\n  var a = "ä"\n'), sha("window.__VITE_REACT_SSG_HASH__ = 'abc'")])
   })
 
+  it('ends a script where a browser does, also at an end tag with a space', () => {
+    const page = '<head><script>var a = 1</script ><p>text</p><script>var b = 2</script\n></head>'
+    expect(inlineScriptHashes(page)).toEqual([sha('var a = 1'), sha('var b = 2')])
+  })
+
   it('leaves out scripts loaded from a file, and data such as JSON-LD', () => {
     const hashes = inlineScriptHashes(PAGE)
     expect(hashes).not.toContain(sha(''))

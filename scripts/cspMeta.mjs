@@ -36,7 +36,10 @@ export const CONNECT_SOURCES = [
   'data:',
 ]
 
-const SCRIPT = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi
+// A browser ends a script at `</script` followed by a space, a slash or `>`,
+// so `</script >` closes it too; hashing past that would name a script that
+// never runs and leave the real one blocked.
+const SCRIPT = /<script\b([^>]*)>([\s\S]*?)<\/script\b[^>]*>/gi
 // Script types a browser runs. Anything else (JSON-LD, say) is data, and the
 // policy does not apply to it.
 const EXECUTABLE_TYPES = ['', 'text/javascript', 'application/javascript', 'module']
