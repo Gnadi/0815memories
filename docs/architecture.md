@@ -160,7 +160,8 @@ family.
 | `familyPublic/{id}` | the public login-page subset | `mirrorFamilyPublic` function only |
 | `familySlugs/{slug}` | slug → family; `retiredAt` on an address the family moved away from, which forwards for a year | functions only |
 | `founders/{uid}` | how many families an account has founded and not deleted (at most 3, checked by the rules on every new family); counted down by the family deletion, deleted with the account | the account itself, in the batch that creates a family |
-| `memories`, `moments`, `albums` | the feed | admins |
+| `memories`, `moments` | the feed | admins |
+| `albums` | nothing: no code of the app reads or writes it. The rules still gate it, and the family deletion still deletes it, for whatever old documents a project may hold | nobody |
 | `children`, `journals` | children (birth time and place for the birth sky, encrypted) and their journal entries and letters | admins |
 | `blackbox`, `blackboxContent` | the Vault; time-locked capsules open by `request.time` | admins; viewers once a capsule has opened |
 | `recipes` | recipe tree with versions and forks; viewers read a recipe and its forks once an admin shares it (`viewerVisible`, on every version); instructions in the rich editor or in Markdown (`instructionsFormat`) | admins |
@@ -173,6 +174,10 @@ family.
 | `familyDeletions` | one marker per family whose deletion has begun | functions only |
 | `feedback` | app feedback, deliberately unencrypted, append-only; `expireAt` 12 months out (TTL) | family members |
 | `printReservations` | leave to upload a print file, one per `printId`, counted per family for the quota | `reservePrintUpload` function only |
+| `mediaAssets` | the media ledger: one entry per file on Cloudinary, with its family, state and the documents that use it (`docs/plan-media-lifecycle.md`) | functions only |
+| `mediaUsage/{familyId}` | the bytes a family stores, for the storage quota | functions only |
+| `mediaRates/{uid}`, `mediaRates/legacy~{familyId}` | an admin's uploads this hour, and a family's old files added to the ledger today | functions only |
+| `mediaReports` | the weekly inventory of files from before the ledger, for the operator | functions only |
 
 Composite indexes are in `firestore.indexes.json`. Both files are deployed
 from CI on every push to `main` (`.github/workflows/firebase-firestore.yml`).
@@ -199,6 +204,8 @@ there too, so it must not use what Node 22 lacks.
 | `notifyOnMemory`, `notifyOnMoment` | document created | push to the family |
 | `dailyAnniversaryCheck` | schedule, 08:00 Europe/Berlin | anniversary push |
 | `monthlyBestOfCheck` | schedule, the 1st, 18:00 Europe/Berlin | "best of last month" push |
+| `createPrintCheckout` | callable, admins | creates the Peecho checkout for a print file, after checking its page count and size against the PDF |
+| `purgePrintFiles` | schedule, 03:30 Europe/Berlin | deletes print files older than 30 days, the time the order dialog promises |
 | `reservePrintUpload` | callable, admins | reserves a `printId` for one print-file upload, which `storage.rules` require; at most 5 per family in 30 days; refuses a family whose deletion is due or has begun |
 | `signUpload` | callable, admins | signs Cloudinary uploads, up to 20 per call, records each in `mediaAssets`, applies the upload limits; refuses a family whose deletion is due or has begun |
 | `trackMediaReferences` | any top-level document written | attaches files to the documents whose `mediaRefs` name them |

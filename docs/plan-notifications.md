@@ -9,6 +9,10 @@ soll.
 > **Stand:** live. Rules, Client und Functions sind deployt, eine Testbenachrichtigung
 > ist auf einem echten Gerät angekommen. Der Test-Knopf, der das geprüft hat, ist
 > danach wieder entfernt worden — siehe [Nach dem Rollout](#nach-dem-rollout).
+>
+> Die Befunde unten beschreiben den Code vor dem Umbau, ihre Zeilenangaben
+> stimmen nicht mehr. Aktuell gehalten wird nur die Tabelle *Wo es gelandet ist*
+> (Stand Dezember 2026).
 
 ## Ist-Zustand
 
@@ -395,8 +399,8 @@ entfernt, falls er dafür doch wieder gebraucht wird.
 | --- | --- |
 | Token registrieren, abmelden, iOS-Check | `src/utils/notifications.js` |
 | Prompt inkl. Fehlermeldung | `src/components/NotificationPrompt.jsx` |
-| Autor-UID an Erinnerung/Moment | `src/hooks/useMemories.js` |
-| Abmelden beim Logout | `src/context/AuthContext.jsx` |
+| Autor-UID an Erinnerung/Moment | `src/services/memories.js`, `src/services/moments.js` |
+| Abmelden beim Logout | `src/context/AuthProviderImpl.jsx` (`removeFCMToken`) |
 | Versand, Trigger, Scheduler | `functions/index.js` |
 | Sprachwahl, Texte, Token-Bereinigung | `functions/push.js` |
 | Zeitfenster „an diesem Tag", jedes Vorjahr | `functions/anniversary.js` |
