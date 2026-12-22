@@ -33,7 +33,9 @@ export const announces = (data) => Boolean(data?.familyId) && data.convertedFrom
 /**
  * The anniversary text needs the counts, so it is built rather than looked up.
  * `years` are the years the memories are from, newest first; one year is named
- * by how long ago it was, several are summed up.
+ * by how long ago it was, several are summed up. The German text speaks to
+ * the family ("ihr"), as the best-of does: every device of it gets the same
+ * message, and the memories are everyone's.
  */
 export function anniversaryCopy(lang, { count, years, thisYear }) {
   const [year] = years
@@ -48,11 +50,11 @@ export function anniversaryCopy(lang, { count, years, thisYear }) {
     }
   }
   if (years.length > 1) {
-    return { title: '📷 An diesem Tag…', body: `Du hast ${count} Erinnerungen aus ${years.length} vergangenen Jahren.` }
+    return { title: '📷 An diesem Tag…', body: `Ihr habt ${count} Erinnerungen aus ${years.length} vergangenen Jahren.` }
   }
   return {
     title: `📷 Heute vor ${ago === 1 ? 'einem Jahr' : `${ago} Jahren`}…`,
-    body: `Du hast ${count} ${count === 1 ? 'Erinnerung' : 'Erinnerungen'} aus dem Jahr ${year}.`,
+    body: `Ihr habt ${count} ${count === 1 ? 'Erinnerung' : 'Erinnerungen'} aus dem Jahr ${year}.`,
   }
 }
 
