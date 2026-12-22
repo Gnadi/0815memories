@@ -23,7 +23,6 @@
   },
   "partner": {
     "you": "Du",
-    "generic": "dein Partner oder deine Partnerin",
     "genericShort": "die andere Person",
     "yourNameLabel": "Dein Name",
     "yourNamePlaceholder": "Wie sollen wir dich nennen?",
@@ -55,7 +54,6 @@
     "rhythmRecurringHint": "Nur zur Orientierung. Ihr könnt euren Rückblick jederzeit früher oder später machen.",
     "rhythmManual": "Ohne festen Termin",
     "rhythmManualHint": "Ihr beginnt ein neues Kapitel einfach dann, wenn es sich für euch beide richtig anfühlt.",
-    "dateLabel": "Tag und Monat",
     "dayLabel": "Tag",
     "monthLabel": "Monat",
     "save": "Ritual einrichten",
@@ -96,10 +94,8 @@
     "to": "Bis",
     "create": "Kapitel beginnen",
     "creating": "Wird angelegt…",
-    "cancel": "Abbrechen",
     "openBadge": "In Arbeit",
     "closedBadge": "Abgeschlossen",
-    "openCta": "Kapitel öffnen",
     "backToTimeline": "Zurück zur Timeline",
     "delete": "Kapitel verwerfen",
     "deleteConfirm": "Dieses Kapitel mit allem darin verwerfen? Das lässt sich nicht rückgängig machen.",
@@ -136,7 +132,6 @@
     },
     "placeholder": "Schreib, was dir zuerst einfällt.",
     "save": "Entwurf speichern",
-    "saving": "Wird gespeichert…",
     "saved": "Gespeichert",
     "submit": "Ich bin fertig",
     "submitting": "Wird abgegeben…",
@@ -210,7 +205,6 @@
     },
     "placeholder": "Schreibt so viel oder so wenig, wie ihr wollt.",
     "save": "Entwurf speichern",
-    "saving": "Wird gespeichert…",
     "saved": "Gespeichert",
     "openAtLabel": "Wieder öffnen am",
     "openAtHint": "Vorgeschlagen ist euer nächster Anlass. Ihr könnt jedes Datum wählen.",
@@ -249,20 +243,17 @@
       "artistPlaceholder": "Von wem ist es?",
       "linkLabel": "Link (optional)",
       "linkPlaceholder": "https://…",
-      "empty": "Noch kein Lied",
       "listen": "Anhören"
     },
     "quote": {
       "label": "Ein prägender Satz",
       "hint": "Etwas Emotionales, Lustiges oder einfach Typisches aus dieser Zeit.",
-      "placeholder": "„…\"",
-      "empty": "Noch kein Satz"
+      "placeholder": "„…\""
     },
     "moment": {
       "label": "Ein besonderer Moment",
       "hint": "In wenigen Sätzen beschrieben.",
-      "placeholder": "Was ist passiert?",
-      "empty": "Noch kein Moment"
+      "placeholder": "Was ist passiert?"
     },
     "save": "Erinnerungen speichern",
     "saving": "Wird gespeichert…",
@@ -288,10 +279,6 @@
     "letterPending": "Euer Brief wartet noch auf den {{date}}."
   },
   "card": {
-    "song": "Lied",
-    "quote": "Satz",
-    "moment": "Moment",
-    "photoMissing": "Kein Foto",
     "letterSealed": "Brief verschlossen bis {{date}}",
     "letterWaiting": "Ein Brief wartet",
     "letterOpened": "Brief geöffnet",
@@ -299,7 +286,6 @@
   },
   "nudge": {
     "eyebrow": "Unser Jahr",
-    "open": "Ansehen",
     "letterWaiting": {
       "title": "Ein Brief von uns wartet auf uns.",
       "body": "Aus „{{chapter}}\". Öffnet ihn gemeinsam."
@@ -323,7 +309,6 @@
   },
   "errors": {
     "saveFailed": "Konnte nicht gespeichert werden. Versuch es bitte noch einmal.",
-    "loadFailed": "Konnte nicht geladen werden.",
     "inviteFailed": "Der Einladungslink konnte nicht erstellt werden.",
     "periodInvalid": "Das Ende muss nach dem Anfang liegen.",
     "titleRequired": "Gebt eurem Kapitel einen Titel.",

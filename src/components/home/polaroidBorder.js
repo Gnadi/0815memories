@@ -93,10 +93,6 @@ const FRAME_PATTERN_CSS = {
   },
 }
 
-export function getPolaroidFrameStyle(border) {
-  return { backgroundColor: border.color }
-}
-
 export function getPolaroidFramePattern(border) {
   if (border.frameTheme === 'custom' && border.customImageUrl) {
     return {

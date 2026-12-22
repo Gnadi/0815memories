@@ -23,9 +23,6 @@
     "seasonSuffix": " im {{season}}",
     "yearSuffix": " · {{year}}"
   },
-  "filters": {
-    "allSeasons": "allen Jahreszeiten"
-  },
   "empty": {
     "heading": "Hier gibt es noch keine Erinnerungen",
     "onThisDay": "Noch keine Erinnerungen vom {{date}} aus vergangenen Jahren.",

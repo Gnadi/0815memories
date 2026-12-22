@@ -2,8 +2,7 @@
   "dailyMoments": {
     "title": "Tägliche Momente",
     "viewAll": "ALLE ANSEHEN",
-    "add": "Hinzufügen",
-    "empty": "Noch keine Momente"
+    "add": "Hinzufügen"
   },
   "feed": {
     "empty": {

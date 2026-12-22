@@ -29,12 +29,7 @@
     "save": "Enregistrer",
     "cancel": "Annuler",
     "delete": "Supprimer",
-    "edit": "Modifier",
-    "close": "Fermer",
-    "back": "Retour",
-    "next": "Suivant",
-    "confirm": "Confirmer",
-    "loading": "Chargement…"
+    "edit": "Modifier"
   },
   "language": {
     "label": "Langue",
@@ -73,8 +68,7 @@
   "unreadable": {
     "notice_one": "Une entrée n'a pas pu être déchiffrée avec la clé de votre famille. Elle s'affiche sans le texte concerné.",
     "notice_other": "{{count}} entrées n'ont pas pu être déchiffrées avec la clé de votre famille. Elles s'affichent sans le texte concerné.",
-    "content": "Ce contenu n'a pas pu être déchiffré.",
-    "title": "Entrée illisible"
+    "content": "Ce contenu n'a pas pu être déchiffré."
   },
   "mobileNav": {
     "home": "Accueil",

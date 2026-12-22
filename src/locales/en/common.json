@@ -29,12 +29,7 @@
     "save": "Save",
     "cancel": "Cancel",
     "delete": "Delete",
-    "edit": "Edit",
-    "close": "Close",
-    "back": "Back",
-    "next": "Next",
-    "confirm": "Confirm",
-    "loading": "Loading…"
+    "edit": "Edit"
   },
   "language": {
     "label": "Language",
@@ -73,8 +68,7 @@
   "unreadable": {
     "notice_one": "One entry could not be decrypted with your family's key. It is shown without the affected text.",
     "notice_other": "{{count}} entries could not be decrypted with your family's key. They are shown without the affected text.",
-    "content": "This content could not be decrypted.",
-    "title": "Unreadable entry"
+    "content": "This content could not be decrypted."
   },
   "mobileNav": {
     "home": "Home",

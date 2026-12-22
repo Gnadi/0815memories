@@ -185,7 +185,6 @@
   "export": {
     "label": "Datenexport / NAS-Backup",
     "description": "Lade alle Daten und Medien deiner Familie als ZIP-Datei herunter. Speichere sie zur sicheren Aufbewahrung auf deinem NAS, einer externen Festplatte oder in der Cloud.",
-    "cancel": "Abbrechen",
     "complete": "Export abgeschlossen! Schau in deinem Download-Ordner nach.",
     "exportAgain": "Erneut exportieren",
     "download": "Vollständiges Backup herunterladen (ZIP)",

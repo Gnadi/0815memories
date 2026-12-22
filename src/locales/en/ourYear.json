@@ -23,7 +23,6 @@
   },
   "partner": {
     "you": "You",
-    "generic": "your partner",
     "genericShort": "the other person",
     "yourNameLabel": "Your name",
     "yourNamePlaceholder": "What should we call you?",
@@ -55,7 +54,6 @@
     "rhythmRecurringHint": "Only for orientation. You can always look back earlier or later.",
     "rhythmManual": "No fixed date",
     "rhythmManualHint": "You simply start a new chapter whenever it feels right for both of you.",
-    "dateLabel": "Day and month",
     "dayLabel": "Day",
     "monthLabel": "Month",
     "save": "Set up the ritual",
@@ -96,10 +94,8 @@
     "to": "To",
     "create": "Start the chapter",
     "creating": "Creating…",
-    "cancel": "Cancel",
     "openBadge": "In progress",
     "closedBadge": "Complete",
-    "openCta": "Open chapter",
     "backToTimeline": "Back to the timeline",
     "delete": "Discard chapter",
     "deleteConfirm": "Discard this chapter and everything in it? This cannot be undone.",
@@ -136,7 +132,6 @@
     },
     "placeholder": "Write down whatever comes to mind first.",
     "save": "Save draft",
-    "saving": "Saving…",
     "saved": "Saved",
     "submit": "I'm done",
     "submitting": "Submitting…",
@@ -210,7 +205,6 @@
     },
     "placeholder": "Write as much or as little as you like.",
     "save": "Save draft",
-    "saving": "Saving…",
     "saved": "Saved",
     "openAtLabel": "Open again on",
     "openAtHint": "Your next occasion is suggested. You can pick any date.",
@@ -249,20 +243,17 @@
       "artistPlaceholder": "Who is it by?",
       "linkLabel": "Link (optional)",
       "linkPlaceholder": "https://…",
-      "empty": "No song yet",
       "listen": "Listen"
     },
     "quote": {
       "label": "A sentence that stuck",
       "hint": "Something emotional, funny or simply typical of this time.",
-      "placeholder": "\"…\"",
-      "empty": "No sentence yet"
+      "placeholder": "\"…\""
     },
     "moment": {
       "label": "One special moment",
       "hint": "Described in a few sentences.",
-      "placeholder": "What happened?",
-      "empty": "No moment yet"
+      "placeholder": "What happened?"
     },
     "save": "Save keepsakes",
     "saving": "Saving…",
@@ -288,10 +279,6 @@
     "letterPending": "Your letter is still waiting for {{date}}."
   },
   "card": {
-    "song": "Song",
-    "quote": "Sentence",
-    "moment": "Moment",
-    "photoMissing": "No photo",
     "letterSealed": "Letter sealed until {{date}}",
     "letterWaiting": "A letter is waiting",
     "letterOpened": "Letter opened",
@@ -299,7 +286,6 @@
   },
   "nudge": {
     "eyebrow": "Our Year",
-    "open": "Take a look",
     "letterWaiting": {
       "title": "A letter from us is waiting for us.",
       "body": "From \"{{chapter}}\". Open it together."
@@ -323,7 +309,6 @@
   },
   "errors": {
     "saveFailed": "Couldn't be saved. Please try again.",
-    "loadFailed": "Couldn't be loaded.",
     "inviteFailed": "The invite link couldn't be created.",
     "periodInvalid": "The end has to come after the start.",
     "titleRequired": "Give your chapter a title.",
