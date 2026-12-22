@@ -590,6 +590,66 @@ export default function MomentViewer({ moments, initialIndex, onClose, isAdmin, 
   }
 
   // ─── MOBILE: full-screen story ───
+  // The admin menu and the category and place tags, the same in the full-screen
+  // view on phones and the card on larger screens; only their sizes differ.
+  // Written out once per layout they had begun to drift apart (the menu's
+  // labels were translated in neither). The pointer events stop here so a tap
+  // on the menu never counts as a tap on the moment behind it.
+  const stop = (e) => e.stopPropagation()
+  const renderAdminMenu = (className, iconClassName) => isAdmin && (
+    <div className="relative">
+      <button
+        onClick={(e) => { stop(e); setShowMenu((v) => !v) }}
+        onPointerDown={stop}
+        className={className}
+        aria-label={t('moment.aria.moreOptions')}
+        aria-haspopup="menu"
+        aria-expanded={showMenu}
+      >
+        <MoreHorizontal className={iconClassName} />
+      </button>
+      {showMenu && (
+        <div
+          role="menu"
+          className="absolute right-0 top-8 bg-white rounded-xl shadow-lg py-2 z-30 min-w-[140px]"
+          onPointerDown={stop}
+        >
+          <button
+            role="menuitem"
+            onClick={handleEdit}
+            className="w-full flex items-center gap-2 px-4 py-2 text-sm text-bark hover:bg-cream-dark"
+          >
+            <Pencil className="w-4 h-4" /> {t('moment.edit')}
+          </button>
+          <button
+            role="menuitem"
+            onClick={handleDelete}
+            className="w-full flex items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50"
+          >
+            <Trash2 className="w-4 h-4" /> {t('moment.delete')}
+          </button>
+        </div>
+      )}
+    </div>
+  )
+
+  const renderTags = (className, chipPadding) => (moment.category || moment.location) && (
+    <div className={className}>
+      {moment.category && (
+        <span className={`inline-flex items-center gap-1 ${chipPadding} rounded-full text-xs font-semibold bg-amber-100 text-amber-800`}>
+          <Heart className="w-3 h-3" />
+          {moment.category}
+        </span>
+      )}
+      {moment.location && (
+        <span className={`inline-flex items-center gap-1 ${chipPadding} rounded-full text-xs font-semibold bg-green-100 text-green-800`}>
+          <MapPin className="w-3 h-3" />
+          {moment.location}
+        </span>
+      )}
+    </div>
+  )
+
   if (!isDesktop) {
     return (
       <div
@@ -630,37 +690,7 @@ export default function MomentViewer({ moments, initialIndex, onClose, isAdmin, 
             <div className="flex items-center gap-2">
               {renderPauseButton('text-white/80 hover:text-white', 'w-6 h-6')}
               {renderSoundButton('text-white/80 hover:text-white', 'w-6 h-6')}
-              {isAdmin && (
-                <div className="relative">
-                  <button
-                    onClick={(e) => { e.stopPropagation(); setShowMenu((v) => !v) }}
-                    onPointerDown={(e) => e.stopPropagation()}
-                    className="text-white/80 hover:text-white"
-                    aria-label={t('moment.aria.moreOptions')}
-                  >
-                    <MoreHorizontal className="w-6 h-6" />
-                  </button>
-                  {showMenu && (
-                    <div
-                      className="absolute right-0 top-8 bg-white rounded-xl shadow-lg py-2 z-30 min-w-[140px]"
-                      onPointerDown={(e) => e.stopPropagation()}
-                    >
-                      <button
-                        onClick={handleEdit}
-                        className="w-full flex items-center gap-2 px-4 py-2 text-sm text-bark hover:bg-cream-dark"
-                      >
-                        <Pencil className="w-4 h-4" /> Edit
-                      </button>
-                      <button
-                        onClick={handleDelete}
-                        className="w-full flex items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50"
-                      >
-                        <Trash2 className="w-4 h-4" /> Delete
-                      </button>
-                    </div>
-                  )}
-                </div>
-              )}
+              {renderAdminMenu('text-white/80 hover:text-white', 'w-6 h-6')}
               <button
                 onClick={(e) => { e.stopPropagation(); close() }}
                 onPointerDown={(e) => e.stopPropagation()}
@@ -711,22 +741,7 @@ export default function MomentViewer({ moments, initialIndex, onClose, isAdmin, 
                   "{moment.caption}"
                 </p>
               )}
-              {(moment.category || moment.location) && (
-                <div className="flex flex-wrap gap-2 mb-3">
-                  {moment.category && (
-                    <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">
-                      <Heart className="w-3 h-3" />
-                      {moment.category}
-                    </span>
-                  )}
-                  {moment.location && (
-                    <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-800">
-                      <MapPin className="w-3 h-3" />
-                      {moment.location}
-                    </span>
-                  )}
-                </div>
-              )}
+              {renderTags('flex flex-wrap gap-2 mb-3', 'px-3 py-1')}
             </div>
           </div>
         )}
@@ -771,33 +786,7 @@ export default function MomentViewer({ moments, initialIndex, onClose, isAdmin, 
           <div className="flex items-center gap-1">
             {renderPauseButton('text-bark-muted hover:text-bark p-1', 'w-5 h-5')}
             {renderSoundButton('text-bark-muted hover:text-bark p-1', 'w-5 h-5')}
-            {isAdmin && (
-              <div className="relative">
-                <button
-                  onClick={() => setShowMenu((v) => !v)}
-                  className="text-bark-muted hover:text-bark p-1"
-                  aria-label={t('moment.aria.moreOptions')}
-                >
-                  <MoreHorizontal className="w-5 h-5" />
-                </button>
-                {showMenu && (
-                  <div className="absolute right-0 top-8 bg-white rounded-xl shadow-lg py-2 z-30 min-w-[140px]">
-                    <button
-                      onClick={handleEdit}
-                      className="w-full flex items-center gap-2 px-4 py-2 text-sm text-bark hover:bg-cream-dark"
-                    >
-                      <Pencil className="w-4 h-4" /> Edit
-                    </button>
-                    <button
-                      onClick={handleDelete}
-                      className="w-full flex items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50"
-                    >
-                      <Trash2 className="w-4 h-4" /> Delete
-                    </button>
-                  </div>
-                )}
-              </div>
-            )}
+            {renderAdminMenu('text-bark-muted hover:text-bark p-1', 'w-5 h-5')}
             <button
               onClick={close}
               className="text-bark-muted hover:text-bark p-1"
@@ -822,7 +811,7 @@ export default function MomentViewer({ moments, initialIndex, onClose, isAdmin, 
           )}
           {!currentItem && (
             <div className="absolute inset-0 flex items-center justify-center">
-              <span className="text-bark-muted text-sm">No media</span>
+              <span className="text-bark-muted text-sm">{t('moment.noMedia')}</span>
             </div>
           )}
         </div>
@@ -844,22 +833,7 @@ export default function MomentViewer({ moments, initialIndex, onClose, isAdmin, 
                   <span className="italic">{moment.caption}</span>
                 </p>
               )}
-              {(moment.category || moment.location) && (
-                <div className="flex flex-wrap gap-1.5 mt-2">
-                  {moment.category && (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">
-                      <Heart className="w-3 h-3" />
-                      {moment.category}
-                    </span>
-                  )}
-                  {moment.location && (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-800">
-                      <MapPin className="w-3 h-3" />
-                      {moment.location}
-                    </span>
-                  )}
-                </div>
-              )}
+              {renderTags('flex flex-wrap gap-1.5 mt-2', 'px-2.5 py-0.5')}
             </div>
           </div>
         )}
