@@ -5,7 +5,7 @@
     "year": "YYYY"
   },
   "page": {
-    "title": "The Black Box",
+    "title": "The Vault",
     "description": "A scheduled emotional delivery system. Seal a message today — it will only unlock on the exact day you choose: a birthday, a wedding, a graduation, or whenever the time is right.",
     "preserveMoment": "Preserve a Moment",
     "viewerDescription": "Letters, photos and voice notes your family sealed for later. Here are the ones that have opened."
@@ -50,7 +50,7 @@
     "noticeDateSuffix": ". Your legacy is safe with us.",
     "heroTitle": "A gift for the future.",
     "heroSubtitle": "Your words will become the memories that sustain them tomorrow.",
-    "seal": "Seal into The Black Box",
+    "seal": "Seal into the Vault",
     "sealing": "Sealing…"
   },
   "milestones": {

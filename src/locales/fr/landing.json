@@ -57,7 +57,7 @@
     "scrapbookAlt": "L'éditeur de scrapbook de Kaydo avec photos, textes et autocollants à glisser-déposer",
     "recipeAlt": "L'arbre d'évolution d'une recette dans Kaydo, retraçant une recette de famille à travers les générations",
     "journalAlt": "Le journal privé d'un enfant dans Kaydo, avec des lettres datées",
-    "blackboxAlt": "La Boîte noire de Kaydo — un coffre de messages verrouillés dans le temps",
+    "blackboxAlt": "Le Coffre de Kaydo — des messages verrouillés dans le temps pour la famille",
     "highlightsAlt": "La page des vidéos souvenirs de Kaydo, avec des idées de films prêtes à l'emploi créées à partir des photos de la famille et les films déjà conservés",
     "collagesAlt": "La galerie de collages de Kaydo, chaque mise en page présentée avec les propres photos de la famille",
     "ourYearMobileAlt": "La chronologie « Notre année » de Kaydo sur un téléphone, avec un chapitre terminé et une lettre scellée",
@@ -166,7 +166,7 @@
     },
     "openSource": {
       "title": "Open source",
-      "desc": "Kaydo se construit au grand jour. Examinez le code, proposez des fonctionnalités ou hébergez-le vous-même pour votre famille. Pas de boîtes noires — sauf celles que vous créez.",
+      "desc": "Kaydo se construit au grand jour. Examinez le code, proposez des fonctionnalités ou hébergez-le vous-même pour votre famille. Pas de boîtes noires — seulement les coffres que vous verrouillez vous-même.",
       "star": "Mettez-nous une étoile",
       "fork": "Forker et auto-héberger",
       "viewOnGithub": "Voir sur GitHub"

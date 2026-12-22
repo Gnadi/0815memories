@@ -17,7 +17,7 @@
     "scrapbooks": "Albums scrapbook",
     "recipes": "Recettes",
     "kidJournals": "Journaux d'enfants",
-    "blackBox": "Boîte noire",
+    "blackBox": "Coffre",
     "ourYear": "Notre année",
     "settings": "Paramètres",
     "collages": "Collages",
@@ -73,7 +73,7 @@
   "mobileNav": {
     "home": "Accueil",
     "journal": "Journal",
-    "blackBox": "BlackBox",
+    "blackBox": "Coffre",
     "scrapbooks": "Scrapbooks",
     "create": "Créer"
   },

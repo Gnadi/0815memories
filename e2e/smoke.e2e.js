@@ -345,7 +345,7 @@ test('an admin signs in and every section opens', async ({ page }) => {
     ['/timeline', 'Smart Timeline'],
     ['/recipes', 'The Recipe Vault'],
     ['/scrapbook', 'Scrapbooks'],
-    ['/blackbox', 'The Black Box'],
+    ['/blackbox', 'The Vault'],
     ['/collages', 'Collages'],
     ['/highlights', 'Highlight video'],
     ['/our-year', 'Our Year'],

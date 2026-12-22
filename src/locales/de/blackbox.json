@@ -5,7 +5,7 @@
     "year": "JJJJ"
   },
   "page": {
-    "title": "Die Black Box",
+    "title": "Der Tresor",
     "description": "Ein zeitgesteuertes System für emotionale Botschaften. Versiegle heute eine Nachricht — sie wird sich erst an dem Tag öffnen, den du wählst: ein Geburtstag, eine Hochzeit, ein Abschluss oder wann immer der richtige Moment gekommen ist.",
     "preserveMoment": "Einen Moment bewahren",
     "viewerDescription": "Briefe, Fotos und Sprachnachrichten, die deine Familie für später versiegelt hat. Hier stehen die, die sich schon geöffnet haben."
@@ -50,7 +50,7 @@
     "noticeDateSuffix": ". Dein Vermächtnis ist bei uns sicher.",
     "heroTitle": "Ein Geschenk für die Zukunft.",
     "heroSubtitle": "Deine Worte werden zu den Erinnerungen, die sie morgen tragen.",
-    "seal": "In die Black Box versiegeln",
+    "seal": "Im Tresor versiegeln",
     "sealing": "Wird versiegelt…"
   },
   "milestones": {
