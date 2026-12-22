@@ -1,11 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { X, Loader2, Printer, LockOpen, Info, ExternalLink, RotateCcw, Eye } from 'lucide-react'
 import { printConfig, PRINT_FILE_RETENTION_DAYS } from '../../utils/printBook'
 import { posterPrintFormat } from '../../utils/sky/posterExport'
-import { uploadPrintFile } from '../../utils/printUpload'
-import { createPrintCheckout } from '../../utils/printCheckout'
-import { devError } from '../../utils/devLog'
+import usePrintOrder from '../../hooks/usePrintOrder'
 import { isDemoMode } from '../../demo/demoMode'
 import useDialogFocus from '../../hooks/useDialogFocus'
 
@@ -30,94 +28,17 @@ export default function PosterOrderModal({ familyId, title, ready, onRender, onC
   const isDemo = isDemoMode()
   const config = useMemo(() => printConfig(), [])
   const format = useMemo(() => posterPrintFormat(), [])
-  // 'intro' | 'rendering' | 'uploading' | 'checkout' | 'ready' | 'error'
-  const [phase, setPhase] = useState('intro')
-  const [uploaded, setUploaded] = useState(0)
-  // The uploaded print file, kept so a failed checkout can be retried alone.
-  const [file, setFile] = useState(null)
-  const [checkout, setCheckout] = useState(null)
-  const [failedAt, setFailedAt] = useState(null)
-  const [quotaUsed, setQuotaUsed] = useState(false)
-  const cancelledRef = useRef(false)
-
-  // Leaving the dialog, however it happens, stops an upload under way.
-  useEffect(() => () => { cancelledRef.current = true }, [])
-
-  const busy = phase === 'rendering' || phase === 'uploading' || phase === 'checkout'
-  const isCancelled = () => cancelledRef.current
+  const order = usePrintOrder({
+    familyId,
+    render: () => onRender(),
+    checkoutFields: { product: 'poster', currency: config.currency, language: i18n.language, title },
+    onCheckoutReady,
+  })
+  const { phase, busy, uploaded, file, checkout, failedAt, quotaUsed } = order
   const cm = (mm) => new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 1 }).format(mm / 10)
 
-  const openCheckout = async (printFile) => {
-    setPhase('checkout')
-    try {
-      const result = await createPrintCheckout({
-        familyId,
-        printId: printFile.printId,
-        product: 'poster',
-        pageCount: printFile.pageCount,
-        format: printFile.format,
-        currency: config.currency,
-        language: i18n.language,
-        title,
-      })
-      if (isCancelled()) return
-      setCheckout(result)
-      setPhase('ready')
-      onCheckoutReady?.()
-    } catch (err) {
-      if (isCancelled()) return
-      devError('Creating the Peecho checkout failed', err)
-      setFailedAt('checkout')
-      setPhase('error')
-    }
-  }
-
-  const handlePrepare = async () => {
-    cancelledRef.current = false
-    setFailedAt(null)
-    setQuotaUsed(false)
-    setPhase('rendering')
-    let printFile
-    try {
-      // Let the dialog show its busy state before the canvas work blocks the thread.
-      await new Promise((r) => setTimeout(r, 30))
-      const rendering = await onRender()
-      if (isCancelled()) return
-      setUploaded(0)
-      setPhase('uploading')
-      const upload = await uploadPrintFile({
-        familyId,
-        pdf: rendering.pdf,
-        thumbnail: rendering.thumbnail,
-        onProgress: setUploaded,
-        isCancelled,
-      })
-      if (!upload || isCancelled()) return
-      printFile = { ...upload, pageCount: rendering.pageCount, format: rendering.format }
-      setFile(printFile)
-    } catch (err) {
-      if (isCancelled()) return
-      devError('Preparing the poster print file failed', err)
-      if (err?.code === 'print-quota') setQuotaUsed(true)
-      setFailedAt('file')
-      setPhase('error')
-      return
-    }
-    await openCheckout(printFile)
-  }
-
-  const handleRetry = () => {
-    cancelledRef.current = false
-    if (failedAt === 'checkout' && file) {
-      setFailedAt(null)
-      openCheckout(file)
-    } else {
-      handlePrepare()
-    }
-  }
-
   const handleClose = () => {
-    cancelledRef.current = true
+    order.cancel()
     onClose()
   }
 
@@ -249,7 +170,7 @@ export default function PosterOrderModal({ familyId, title, ready, onRender, onC
           )}
           {phase === 'intro' && (
             <button
-              onClick={handlePrepare}
+              onClick={order.prepare}
               disabled={isDemo || !ready}
               className="btn-kaydo flex items-center gap-2 text-sm disabled:opacity-60 disabled:cursor-not-allowed"
             >
@@ -264,7 +185,7 @@ export default function PosterOrderModal({ familyId, title, ready, onRender, onC
             </button>
           )}
           {phase === 'error' && (
-            <button onClick={handleRetry} className="btn-kaydo flex items-center gap-2 text-sm">
+            <button onClick={order.retry} className="btn-kaydo flex items-center gap-2 text-sm">
               <RotateCcw className="w-4 h-4" />
               {t('order.tryAgain')}
             </button>

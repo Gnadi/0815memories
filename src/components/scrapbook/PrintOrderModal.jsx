@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { X, Loader2, Printer, LockOpen, Info, ExternalLink, RotateCcw, BookOpen } from 'lucide-react'
 import {
@@ -6,9 +6,7 @@ import {
   HARDCOVER_MIN_PAGES,
   PRINT_FILE_RETENTION_DAYS,
 } from '../../utils/printBook'
-import { uploadPrintFile } from '../../utils/printUpload'
-import { createPrintCheckout } from '../../utils/printCheckout'
-import { devError } from '../../utils/devLog'
+import usePrintOrder from '../../hooks/usePrintOrder'
 import { isDemoMode } from '../../demo/demoMode'
 import useDialogFocus from '../../hooks/useDialogFocus'
 
@@ -35,26 +33,18 @@ export default function PrintOrderModal({ familyId, title, sheets, onRender, onC
   // and neither has anything to do with a family that lives in one tab.
   const isDemo = isDemoMode()
   const config = useMemo(() => printConfig(), [])
-  // 'intro' | 'rendering' | 'uploading' | 'checkout' | 'ready' | 'error'
-  const [phase, setPhase] = useState('intro')
   const [rendered, setRendered] = useState({ done: 0, total: sheets.length })
-  const [uploaded, setUploaded] = useState(0)
-  // The uploaded print file, kept so a failed checkout can be retried alone.
-  const [file, setFile] = useState(null)
-  const [checkout, setCheckout] = useState(null)
-  // Where it went wrong: 'file' (render or upload) or 'checkout' (Peecho).
-  const [failedAt, setFailedAt] = useState(null)
-  // The page a photo could not be loaded for, when that is what went wrong.
-  const [missingPhotoPage, setMissingPhotoPage] = useState(null)
-  // The family has used its print uploads for now.
-  const [quotaUsed, setQuotaUsed] = useState(false)
-  const cancelledRef = useRef(false)
-
-  // Leaving the dialog, however it happens, stops a render or upload under way.
-  useEffect(() => () => { cancelledRef.current = true }, [])
-
-  const busy = phase === 'rendering' || phase === 'uploading' || phase === 'checkout'
   const pageCount = sheets.length
+  const order = usePrintOrder({
+    familyId,
+    render: ({ isCancelled }) => {
+      setRendered({ done: 0, total: pageCount })
+      return onRender({ onProgress: setRendered, isCancelled })
+    },
+    checkoutFields: { currency: config.currency, language: i18n.language, title },
+  })
+  const { phase, busy, uploaded, file, checkout, failedAt, quotaUsed, missingPhotoPage } = order
+
   const blankCount = sheets.filter((sheet) => sheet.kind === 'blank').length
   // The book's own pages and the back cover; the blanks make up the rest.
   const ownCount = pageCount - blankCount
@@ -62,78 +52,8 @@ export default function PrintOrderModal({ familyId, title, sheets, onRender, onC
 
   const cm = (mm) => new Intl.NumberFormat(i18n.language, { maximumFractionDigits: 1 }).format(mm / 10)
 
-  const isCancelled = () => cancelledRef.current
-
-  const openCheckout = async (printFile) => {
-    setPhase('checkout')
-    try {
-      const result = await createPrintCheckout({
-        familyId,
-        printId: printFile.printId,
-        pageCount: printFile.pageCount,
-        format: printFile.format,
-        currency: config.currency,
-        language: i18n.language,
-        title,
-      })
-      if (isCancelled()) return
-      setCheckout(result)
-      setPhase('ready')
-    } catch (err) {
-      if (isCancelled()) return
-      devError('Creating the Peecho checkout failed', err)
-      setFailedAt('checkout')
-      setPhase('error')
-    }
-  }
-
-  const handlePrepare = async () => {
-    cancelledRef.current = false
-    setFailedAt(null)
-    setMissingPhotoPage(null)
-    setQuotaUsed(false)
-    setRendered({ done: 0, total: pageCount })
-    setPhase('rendering')
-    let printFile
-    try {
-      const rendering = await onRender({ onProgress: setRendered, isCancelled })
-      if (!rendering || isCancelled()) return
-      setUploaded(0)
-      setPhase('uploading')
-      const upload = await uploadPrintFile({
-        familyId,
-        pdf: rendering.pdf,
-        thumbnail: rendering.thumbnail,
-        onProgress: setUploaded,
-        isCancelled,
-      })
-      if (!upload || isCancelled()) return
-      printFile = { ...upload, pageCount: rendering.pageCount, format: rendering.format }
-      setFile(printFile)
-    } catch (err) {
-      if (isCancelled()) return
-      devError('Preparing the print file failed', err)
-      if (err?.code === 'missing-photos') setMissingPhotoPage(err.page)
-      if (err?.code === 'print-quota') setQuotaUsed(true)
-      setFailedAt('file')
-      setPhase('error')
-      return
-    }
-    await openCheckout(printFile)
-  }
-
-  const handleRetry = () => {
-    cancelledRef.current = false
-    if (failedAt === 'checkout' && file) {
-      setFailedAt(null)
-      openCheckout(file)
-    } else {
-      handlePrepare()
-    }
-  }
-
   const handleClose = () => {
-    cancelledRef.current = true
+    order.cancel()
     onClose()
   }
 
@@ -289,7 +209,7 @@ export default function PrintOrderModal({ familyId, title, sheets, onRender, onC
           )}
           {phase === 'intro' && (
             <button
-              onClick={handlePrepare}
+              onClick={order.prepare}
               disabled={isDemo}
               className="btn-kaydo flex items-center gap-2 text-sm disabled:opacity-60 disabled:cursor-not-allowed"
             >
@@ -304,7 +224,7 @@ export default function PrintOrderModal({ familyId, title, sheets, onRender, onC
             </button>
           )}
           {phase === 'error' && (
-            <button onClick={handleRetry} className="btn-kaydo flex items-center gap-2 text-sm">
+            <button onClick={order.retry} className="btn-kaydo flex items-center gap-2 text-sm">
               <RotateCcw className="w-4 h-4" />
               {t('print.tryAgain')}
             </button>
