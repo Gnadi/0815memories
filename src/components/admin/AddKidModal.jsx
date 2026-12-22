@@ -142,7 +142,7 @@ export default function AddKidModal({ kid, onClose, onSave }) {
             />
           </div>
 
-          {error && <p className="text-xs text-red-500">{error}</p>}
+          {error && <p role="alert" className="text-xs text-red-500">{error}</p>}
           <button
             type="submit"
             disabled={saving || photo?.uploading}

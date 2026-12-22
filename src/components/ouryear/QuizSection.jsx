@@ -147,7 +147,7 @@ export default function QuizSection({ chapter, ritual, uid, encryptionKey, readO
             </div>
           )}
         </AnswerComparison>
-        {error && <p className="text-xs text-red-500 mt-3">{error}</p>}
+        {error && <p role="alert" className="text-xs text-red-500 mt-3">{error}</p>}
       </Shell>
     )
   }
@@ -186,7 +186,7 @@ export default function QuizSection({ chapter, ritual, uid, encryptionKey, readO
           period={period}
           onChange={(next) => onUpdateChapter({ quizQuestions: next }).catch(() => setError(t('errors.saveFailed')))}
         />
-        {error && <p className="text-xs text-red-500 mt-3">{error}</p>}
+        {error && <p role="alert" className="text-xs text-red-500 mt-3">{error}</p>}
         <button
           type="button"
           onClick={() => setEditing(false)}
@@ -253,7 +253,7 @@ export default function QuizSection({ chapter, ritual, uid, encryptionKey, readO
         </div>
       )}
 
-      {error && <p className="text-xs text-red-500 mt-3">{error}</p>}
+      {error && <p role="alert" className="text-xs text-red-500 mt-3">{error}</p>}
 
       {questions.length > 0 && (
         <div className="flex flex-col sm:flex-row gap-2 mt-4">

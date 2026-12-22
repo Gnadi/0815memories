@@ -127,7 +127,7 @@ export default function LetterSection({ chapter, ritual, encryptionKey, readOnly
         <p className="text-sm text-bark-muted mt-2 max-w-md mx-auto">
           {t('letter.waitingBody', { date: formatDay(letter?.sealedAt, locale) })}
         </p>
-        {error && <p className="text-xs text-red-500 mt-3">{error}</p>}
+        {error && <p role="alert" className="text-xs text-red-500 mt-3">{error}</p>}
         <button
           type="button"
           onClick={handleOpen}
@@ -229,7 +229,7 @@ export default function LetterSection({ chapter, ritual, encryptionKey, readOnly
         <p className="text-xs text-bark-muted mt-1.5">{t('letter.openAtHint')}</p>
       </div>
 
-      {error && <p className="text-xs text-red-500 mt-3">{error}</p>}
+      {error && <p role="alert" className="text-xs text-red-500 mt-3">{error}</p>}
 
       <div className="flex flex-col sm:flex-row gap-2 mt-4">
         <button

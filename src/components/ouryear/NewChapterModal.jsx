@@ -126,7 +126,7 @@ export default function NewChapterModal({ ritual, chapters, onClose, onCreate })
             <p className="text-xs text-bark-muted mt-1.5">{t('chapter.periodHint')}</p>
           </div>
 
-          {error && <p className="text-xs text-red-500 text-center">{error}</p>}
+          {error && <p role="alert" className="text-xs text-red-500 text-center">{error}</p>}
 
           <button
             type="submit"

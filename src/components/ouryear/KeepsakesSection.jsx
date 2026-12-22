@@ -129,7 +129,7 @@ export default function KeepsakesSection({ chapter, encryptionKey, readOnly, onU
         </Slot>
       </div>
 
-      {error && <p className="text-xs text-red-500 mt-3">{error}</p>}
+      {error && <p role="alert" className="text-xs text-red-500 mt-3">{error}</p>}
 
       <button
         type="button"

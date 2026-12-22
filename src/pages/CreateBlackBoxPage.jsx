@@ -365,7 +365,7 @@ export default function CreateBlackBoxPage() {
                       {t('create.camera')}
                     </button>
                   </div>
-                  {imageError && <p className="text-xs text-kaydo">{imageError}</p>}
+                  {imageError && <p role="alert" className="text-xs text-kaydo">{imageError}</p>}
                   <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={(e) => handleImagePick(e, fileInputRef)} />
                   <input ref={cameraInputRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => handleImagePick(e, cameraInputRef)} />
                 </div>
@@ -418,7 +418,7 @@ export default function CreateBlackBoxPage() {
                       {t('create.record')}
                     </button>
                   </div>
-                  {videoError && <p className="text-xs text-kaydo">{videoError}</p>}
+                  {videoError && <p role="alert" className="text-xs text-kaydo">{videoError}</p>}
                   <input ref={videoFileInputRef} type="file" accept="video/*" className="hidden" onChange={(e) => handleVideoPick(e, videoFileInputRef)} />
                   <input ref={videoCameraInputRef} type="file" accept="video/*" capture="environment" className="hidden" onChange={(e) => handleVideoPick(e, videoCameraInputRef)} />
                 </div>
@@ -550,7 +550,7 @@ export default function CreateBlackBoxPage() {
 
             {/* Desktop CTA */}
             <div className="hidden lg:block space-y-3">
-              {submitError && <p className="text-xs text-red-500 text-center">{submitError}</p>}
+              {submitError && <p role="alert" className="text-xs text-red-500 text-center">{submitError}</p>}
               <button
                 type="submit"
                 disabled={ctaDisabled}
@@ -565,7 +565,7 @@ export default function CreateBlackBoxPage() {
 
         {/* Mobile sticky bottom CTA */}
         <div className="lg:hidden sticky bottom-0 bg-cream border-t border-cream-dark px-4 py-4 space-y-2">
-          {submitError && <p className="text-xs text-red-500 text-center">{submitError}</p>}
+          {submitError && <p role="alert" className="text-xs text-red-500 text-center">{submitError}</p>}
           <button
             type="submit"
             form="blackbox-form"

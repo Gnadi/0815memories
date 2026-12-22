@@ -220,7 +220,7 @@ export default function FeedbackModal({ onClose, onSent }) {
               className="flex-shrink-0 border-t border-cream-dark bg-warm-white px-5 pt-4 rounded-b-2xl"
               style={safeBottom}
             >
-              {error && <p className="text-xs text-red-500 text-center mb-2">{error}</p>}
+              {error && <p role="alert" className="text-xs text-red-500 text-center mb-2">{error}</p>}
               <button
                 type="submit"
                 disabled={sending || !message.trim()}

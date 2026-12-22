@@ -237,7 +237,7 @@ export default function PostMomentModal({ moment, draft, converting, onClose, on
               </button>
             </SortableMediaTiles>
             {imageError && (
-              <p className="text-xs text-kaydo mt-1">{imageError}</p>
+              <p role="alert" className="text-xs text-kaydo mt-1">{imageError}</p>
             )}
           </div>
 
@@ -268,12 +268,12 @@ export default function PostMomentModal({ moment, draft, converting, onClose, on
               </button>
             </SortableMediaTiles>
             {videoError && (
-              <p className="text-xs text-kaydo mt-1">{videoError}</p>
+              <p role="alert" className="text-xs text-kaydo mt-1">{videoError}</p>
             )}
           </div>
 
           {mediaError && (
-            <p className="text-xs text-kaydo -mt-2">{t('postMoment.mediaRequired')}</p>
+            <p role="alert" className="text-xs text-kaydo -mt-2">{t('postMoment.mediaRequired')}</p>
           )}
 
           {/* Caption */}

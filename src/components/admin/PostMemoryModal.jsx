@@ -355,7 +355,7 @@ export default function PostMemoryModal({
               </button>
             </SortableMediaTiles>
             {imageError && (
-              <p className="text-xs text-kaydo mt-1">{imageError}</p>
+              <p role="alert" className="text-xs text-kaydo mt-1">{imageError}</p>
             )}
           </div>
 
@@ -394,7 +394,7 @@ export default function PostMemoryModal({
               </button>
             </div>
             {videoError && (
-              <p className="text-xs text-kaydo mt-1">{videoError}</p>
+              <p role="alert" className="text-xs text-kaydo mt-1">{videoError}</p>
             )}
           </div>
 
