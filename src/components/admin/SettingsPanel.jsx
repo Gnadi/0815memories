@@ -336,7 +336,7 @@ export default function SettingsPanel() {
 
       {/* Change shared password */}
       <form onSubmit={handleSavePassword} className="mb-6">
-        <label className="block text-sm font-medium text-bark mb-1.5">
+        <label htmlFor="settings-family-password" className="block text-sm font-medium text-bark mb-1.5">
           {t('password.label')}
         </label>
         <p className="text-xs text-bark-muted mb-3">
@@ -344,6 +344,7 @@ export default function SettingsPanel() {
         </p>
         <div className="flex gap-2">
           <input
+            id="settings-family-password"
             type="text"
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}

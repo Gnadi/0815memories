@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useId } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { X, Lock, Mic, Image as ImageIcon, Calendar, Star, BookOpen, Video, Camera, ArrowLeft, Baby } from 'lucide-react'
@@ -30,6 +30,7 @@ function computeMilestoneDate(birthdate, milestone) {
 
 export default function CreateBlackBoxPage() {
   const { t, i18n } = useTranslation('blackbox')
+  const formId = useId()
   const { isAdmin, familyId, encryptionKey } = useAuth()
   const navigate = useNavigate()
   const { kids, loading: kidsLoading } = useKids(familyId, encryptionKey)
@@ -255,8 +256,8 @@ export default function CreateBlackBoxPage() {
                 )}
                 {kids.length > 0 && (
                   <div>
-                    <label className="block text-sm font-medium text-bark mb-1">{t('create.forLabel')}</label>
-                    <select
+                    <label htmlFor={`${formId}-for`} className="block text-sm font-medium text-bark mb-1">{t('create.forLabel')}</label>
+                    <select id={`${formId}-for`}
                       value={form.childId}
                       onChange={(e) => setForm((p) => ({ ...p, childId: e.target.value }))}
                       className="w-full px-3 py-2 border border-cream-dark rounded-xl text-sm bg-cream focus:outline-none focus:ring-2 focus:ring-kaydo/30"
@@ -271,8 +272,8 @@ export default function CreateBlackBoxPage() {
 
                 {/* Title */}
                 <div>
-                  <label className="block text-sm font-medium text-bark mb-1">{t('create.titleLabel')}</label>
-                  <input
+                  <label htmlFor={`${formId}-title`} className="block text-sm font-medium text-bark mb-1">{t('create.titleLabel')}</label>
+                  <input id={`${formId}-title`}
                     type="text"
                     value={form.title}
                     onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))}
@@ -473,8 +474,8 @@ export default function CreateBlackBoxPage() {
                   {form.triggerType === 'specificDate' && (
                     <div className="grid grid-cols-3 gap-2" onClick={(e) => e.stopPropagation()}>
                       <div>
-                        <label className="text-xs text-bark-muted">{t('create.month')}</label>
-                        <input
+                        <label htmlFor={`${formId}-month`} className="text-xs text-bark-muted">{t('create.month')}</label>
+                        <input id={`${formId}-month`}
                           type="number" min="1" max="12" placeholder={t('datePlaceholder.month')}
                           value={form.specificMonth}
                           onChange={(e) => setForm((p) => ({ ...p, specificMonth: e.target.value }))}
@@ -482,8 +483,8 @@ export default function CreateBlackBoxPage() {
                         />
                       </div>
                       <div>
-                        <label className="text-xs text-bark-muted">{t('create.day')}</label>
-                        <input
+                        <label htmlFor={`${formId}-day`} className="text-xs text-bark-muted">{t('create.day')}</label>
+                        <input id={`${formId}-day`}
                           type="number" min="1" max="31" placeholder={t('datePlaceholder.day')}
                           value={form.specificDay}
                           onChange={(e) => setForm((p) => ({ ...p, specificDay: e.target.value }))}
@@ -491,8 +492,8 @@ export default function CreateBlackBoxPage() {
                         />
                       </div>
                       <div>
-                        <label className="text-xs text-bark-muted">{t('create.year')}</label>
-                        <input
+                        <label htmlFor={`${formId}-year`} className="text-xs text-bark-muted">{t('create.year')}</label>
+                        <input id={`${formId}-year`}
                           type="number" min={new Date().getFullYear()} placeholder={t('datePlaceholder.year')}
                           value={form.specificYear}
                           onChange={(e) => setForm((p) => ({ ...p, specificYear: e.target.value }))}

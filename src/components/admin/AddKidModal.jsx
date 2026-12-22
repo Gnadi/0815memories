@@ -25,6 +25,7 @@ export default function AddKidModal({ kid, onClose, onSave }) {
   const [saving, setSaving] = useState(false)
   const dialogRef = useRef(null)
   const titleId = useId()
+  const formId = useId()
   useDialogFocus(dialogRef, true, undefined, { onEscape: saving ? undefined : onClose })
   const [error, setError] = useState('')
   const fileInputRef = useRef(null)
@@ -119,8 +120,8 @@ export default function AddKidModal({ kid, onClose, onSave }) {
 
           {/* Name */}
           <div>
-            <label className="block text-sm font-medium text-bark mb-1">{t('kidModal.nameLabel')}</label>
-            <input
+            <label htmlFor={`${formId}-name`} className="block text-sm font-medium text-bark mb-1">{t('kidModal.nameLabel')}</label>
+            <input id={`${formId}-name`}
               type="text"
               value={form.name}
               onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
@@ -132,8 +133,8 @@ export default function AddKidModal({ kid, onClose, onSave }) {
 
           {/* Birthdate */}
           <div>
-            <label className="block text-sm font-medium text-bark mb-1">{t('kidModal.birthdayLabel')}</label>
-            <input
+            <label htmlFor={`${formId}-birthday`} className="block text-sm font-medium text-bark mb-1">{t('kidModal.birthdayLabel')}</label>
+            <input id={`${formId}-birthday`}
               type="date"
               value={form.birthdate}
               onChange={(e) => setForm((p) => ({ ...p, birthdate: e.target.value }))}

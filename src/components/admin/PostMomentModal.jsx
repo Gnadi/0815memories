@@ -93,6 +93,7 @@ export default function PostMomentModal({ moment, draft, converting, onClose, on
   const [saving, setSaving] = useState(false)
   const dialogRef = useRef(null)
   const titleId = useId()
+  const formId = useId()
   useDialogFocus(dialogRef, true, undefined, { onEscape: saving ? undefined : onClose })
   const [saveError, setSaveError] = useState('')
   const [focusingId, setFocusingId] = useState(null)
@@ -278,11 +279,12 @@ export default function PostMomentModal({ moment, draft, converting, onClose, on
 
           {/* Caption */}
           <div>
-            <label className="block text-sm font-medium text-bark mb-1">
+            <label htmlFor={`${formId}-caption`} className="block text-sm font-medium text-bark mb-1">
               {t('postMoment.captionLabel')} <span className="text-kaydo">*</span>
             </label>
             <DictationField onText={(s) => setForm((p) => ({ ...p, caption: appendDictation(p.caption, s) }))}>
               <textarea
+                id={`${formId}-caption`}
                 name="caption"
                 value={form.caption}
                 onChange={handleChange}
@@ -297,8 +299,8 @@ export default function PostMomentModal({ moment, draft, converting, onClose, on
           {/* Category & Location */}
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-sm font-medium text-bark mb-1">{t('postMoment.categoryLabel')}</label>
-              <input
+              <label htmlFor={`${formId}-category`} className="block text-sm font-medium text-bark mb-1">{t('postMoment.categoryLabel')}</label>
+              <input id={`${formId}-category`}
                 name="category"
                 value={form.category}
                 onChange={handleChange}
@@ -307,8 +309,8 @@ export default function PostMomentModal({ moment, draft, converting, onClose, on
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-bark mb-1">{t('postMoment.locationLabel')}</label>
-              <input
+              <label htmlFor={`${formId}-location`} className="block text-sm font-medium text-bark mb-1">{t('postMoment.locationLabel')}</label>
+              <input id={`${formId}-location`}
                 name="location"
                 value={form.location}
                 onChange={handleChange}
@@ -320,10 +322,10 @@ export default function PostMomentModal({ moment, draft, converting, onClose, on
 
           {/* Circle label */}
           <div>
-            <label className="block text-sm font-medium text-bark mb-1">
+            <label htmlFor={`${formId}-label`} className="block text-sm font-medium text-bark mb-1">
               {t('postMoment.labelLabel')} <span className="text-bark-muted font-normal">{t('postMoment.labelHint')}</span>
             </label>
-            <input
+            <input id={`${formId}-label`}
               name="label"
               value={form.label}
               onChange={handleChange}

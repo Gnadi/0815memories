@@ -131,6 +131,7 @@ export default function RecipeComparisonModal({ versionA, versionB, allVersions,
           {allVersions.length > 2 && (
             <div className="flex items-center gap-3 px-5 py-3 bg-warm-white border-b border-cream-dark text-sm">
               <select
+                aria-label={t('compare.versionA')}
                 value={localA.id}
                 onChange={(e) => {
                   const v = allVersions.find((v) => v.id === e.target.value)
@@ -144,6 +145,7 @@ export default function RecipeComparisonModal({ versionA, versionB, allVersions,
               </select>
               <span className="text-bark-muted font-bold">{t('compare.versus')}</span>
               <select
+                aria-label={t('compare.versionB')}
                 value={localB.id}
                 onChange={(e) => {
                   const v = allVersions.find((v) => v.id === e.target.value)

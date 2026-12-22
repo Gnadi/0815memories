@@ -186,6 +186,7 @@ export default function PostMemoryModal({
   const [saving, setSaving] = useState(false)
   const dialogRef = useRef(null)
   const titleId = useId()
+  const formId = useId()
   useDialogFocus(dialogRef, true, undefined, { onEscape: saving ? undefined : onClose })
   const fileInputRef = useRef(null)
   const cameraInputRef = useRef(null)
@@ -446,8 +447,8 @@ export default function PostMemoryModal({
 
           {/* Title */}
           <div>
-            <label className="block text-sm font-medium text-bark mb-1">{t('postMemory.titleLabel')}</label>
-            <input
+            <label htmlFor={`${formId}-title`} className="block text-sm font-medium text-bark mb-1">{t('postMemory.titleLabel')}</label>
+            <input id={`${formId}-title`}
               name="title"
               value={form.title}
               onChange={handleChange}
@@ -474,10 +475,10 @@ export default function PostMemoryModal({
 
           {/* Quote */}
           <div>
-            <label className="block text-sm font-medium text-bark mb-1">
+            <label htmlFor={`${formId}-quote`} className="block text-sm font-medium text-bark mb-1">
               {t('postMemory.quoteLabel')} <span className="text-bark-muted font-normal">{t('postMemory.quoteHint')}</span>
             </label>
-            <input
+            <input id={`${formId}-quote`}
               name="quote"
               value={form.quote}
               onChange={handleChange}
@@ -489,8 +490,8 @@ export default function PostMemoryModal({
           {/* Two columns: Category & Location */}
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-sm font-medium text-bark mb-1">{t('postMemory.categoryLabel')}</label>
-              <input
+              <label htmlFor={`${formId}-category`} className="block text-sm font-medium text-bark mb-1">{t('postMemory.categoryLabel')}</label>
+              <input id={`${formId}-category`}
                 name="category"
                 value={form.category}
                 onChange={handleChange}
@@ -499,8 +500,8 @@ export default function PostMemoryModal({
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-bark mb-1">{t('postMemory.locationLabel')}</label>
-              <input
+              <label htmlFor={`${formId}-location`} className="block text-sm font-medium text-bark mb-1">{t('postMemory.locationLabel')}</label>
+              <input id={`${formId}-location`}
                 name="location"
                 value={form.location}
                 onChange={handleChange}
@@ -513,8 +514,8 @@ export default function PostMemoryModal({
           {/* Two columns: Date & Author */}
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-sm font-medium text-bark mb-1">{t('postMemory.dateLabel')}</label>
-              <input
+              <label htmlFor={`${formId}-date`} className="block text-sm font-medium text-bark mb-1">{t('postMemory.dateLabel')}</label>
+              <input id={`${formId}-date`}
                 type="date"
                 name="date"
                 value={form.date}
@@ -523,8 +524,8 @@ export default function PostMemoryModal({
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-bark mb-1">{t('postMemory.sharedByLabel')}</label>
-              <input
+              <label htmlFor={`${formId}-authorName`} className="block text-sm font-medium text-bark mb-1">{t('postMemory.sharedByLabel')}</label>
+              <input id={`${formId}-authorName`}
                 name="authorName"
                 value={form.authorName}
                 onChange={handleChange}

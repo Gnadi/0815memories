@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useId } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useReloadGuard } from '../hooks/useReloadGuard'
@@ -257,6 +257,7 @@ export default function LoginDesignerPage() {
 }
 
 function ThemeEditor({ theme, setTheme, updateTheme, t }) {
+  const formId = useId()
   const background = theme.background || {}
   const updateBackground = (patch) => {
     updateTheme({ background: { ...background, ...patch } })
@@ -417,10 +418,10 @@ function ThemeEditor({ theme, setTheme, updateTheme, t }) {
       {/* Welcome texts */}
       <div className="space-y-3">
         <div>
-          <label className="block text-sm font-medium text-bark mb-1.5">
+          <label htmlFor={`${formId}-welcomeTitle`} className="block text-sm font-medium text-bark mb-1.5">
             {t('loginDesigner.welcomeTitleLabel')}
           </label>
-          <input
+          <input id={`${formId}-welcomeTitle`}
             type="text"
             maxLength={200}
             value={theme.welcomeTitle || ''}
@@ -430,10 +431,10 @@ function ThemeEditor({ theme, setTheme, updateTheme, t }) {
           />
         </div>
         <div>
-          <label className="block text-sm font-medium text-bark mb-1.5">
+          <label htmlFor={`${formId}-welcomeMessage`} className="block text-sm font-medium text-bark mb-1.5">
             {t('loginDesigner.welcomeMessageLabel')}
           </label>
-          <input
+          <input id={`${formId}-welcomeMessage`}
             type="text"
             maxLength={200}
             value={theme.welcomeMessage || ''}
