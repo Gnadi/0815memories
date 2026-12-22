@@ -171,7 +171,9 @@ test('a new admin confirms the email address before the family is founded', asyn
   await expect(page).toHaveURL(/\/home$/)
   await page.getByRole('link', { name: 'Set the password' }).click({ timeout: 20_000 })
   await expect(page).toHaveURL(/\/welcome\?step=password$/)
-  await page.getByLabel('Shared password').fill('our garden gate')
+  // The field, not any region of that name: while the home page was still on
+  // screen, its notice card about the shared password matched getByLabel too.
+  await page.getByRole('textbox', { name: 'Shared password' }).fill('our garden gate')
   await page.getByRole('button', { name: 'Save password' }).click()
   await expect(page.getByRole('link', { name: 'Share the link on WhatsApp' })).toBeVisible({ timeout: 20_000 })
   await expect(page.getByText('our garden gate')).toBeVisible()
