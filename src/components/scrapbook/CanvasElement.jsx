@@ -19,6 +19,7 @@ import { effectiveScale, imageLayout, panBy } from './photoCrop'
 // maths painted by hand in the export.
 import { filterCss, applyFilterToPixels, frameRadius, frameBorder } from './photoStyle'
 import { roundRectPath } from '../collage/collageDecorations'
+import { canvasKeyEdit, MIN_HEIGHT, MIN_WIDTH } from './canvasKeyboard'
 
 const HANDLE_SIZE = 10
 
@@ -255,19 +256,19 @@ export default function CanvasElement({
       let newW = startW, newH = startH, newX = startEX, newY = startEY
 
       if (corner === 'se') {
-        newW = Math.max(60, startW + dx)
-        newH = Math.max(40, startH + dy)
+        newW = Math.max(MIN_WIDTH, startW + dx)
+        newH = Math.max(MIN_HEIGHT, startH + dy)
       } else if (corner === 'sw') {
-        newW = Math.max(60, startW - dx)
-        newH = Math.max(40, startH + dy)
+        newW = Math.max(MIN_WIDTH, startW - dx)
+        newH = Math.max(MIN_HEIGHT, startH + dy)
         newX = startEX + (startW - newW)
       } else if (corner === 'ne') {
-        newW = Math.max(60, startW + dx)
-        newH = Math.max(40, startH - dy)
+        newW = Math.max(MIN_WIDTH, startW + dx)
+        newH = Math.max(MIN_HEIGHT, startH - dy)
         newY = startEY + (startH - newH)
       } else if (corner === 'nw') {
-        newW = Math.max(60, startW - dx)
-        newH = Math.max(40, startH - dy)
+        newW = Math.max(MIN_WIDTH, startW - dx)
+        newH = Math.max(MIN_HEIGHT, startH - dy)
         newX = startEX + (startW - newW)
         newY = startEY + (startH - newH)
       }
@@ -538,6 +539,23 @@ export default function CanvasElement({
 
   const showHandles = isSelected && !isDragging && allowResize && !isEmptySlot && !exporting
 
+  // The keyboard counterpart of the pointer gestures. Only keys aimed at the
+  // element itself: typing in its text editor must not move it.
+  const handleKeyDown = (e) => {
+    if (e.target !== e.currentTarget || exporting) return
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault()
+      onSelect(id)
+      return
+    }
+    if (!isSelected || e.altKey || e.ctrlKey || e.metaKey) return
+    const edit = canvasKeyEdit(e, element, { move: allowDrag, edit: showHandles })
+    if (!edit) return
+    e.preventDefault()
+    if (edit === 'delete') onDelete(id)
+    else onUpdate(id, edit)
+  }
+
   return (
     <div
       ref={(node) => {
@@ -562,6 +580,13 @@ export default function CanvasElement({
         onSelect(id)
       }}
       {...(isEditing || !allowDrag ? {} : { ...listeners, ...attributes })}
+      // After the drag attributes, which would set these for a draggable
+      // element only, and aria-pressed only while it is being dragged.
+      onKeyDown={handleKeyDown}
+      role="button"
+      tabIndex={exporting ? -1 : 0}
+      aria-label={t(`canvas.element.${type === 'text' || type === 'sticker' ? type : 'photo'}`)}
+      aria-pressed={isSelected}
     >
       {/* Element content */}
       <div className="w-full h-full">
@@ -581,7 +606,8 @@ export default function CanvasElement({
           {/* Delete button */}
           <button
             aria-label={t('common:a11y.delete')}
-            onPointerDown={(e) => { e.stopPropagation(); onDelete(id) }}
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={(e) => { e.stopPropagation(); onDelete(id) }}
             className="absolute -top-3 -left-3 w-6 h-6 bg-red-500 text-white rounded-full flex items-center justify-center shadow z-10 hover:bg-red-600"
             style={{ touchAction: 'manipulation' }}
           >
@@ -599,7 +625,9 @@ export default function CanvasElement({
 
           {/* Bring to front button */}
           <button
-            onPointerDown={(e) => { e.stopPropagation(); onUpdate(id, { zIndex: Date.now() }) }}
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={(e) => { e.stopPropagation(); onUpdate(id, { zIndex: Date.now() }) }}
+            aria-label={t('canvas.bringToFront')}
             className="absolute -top-3 -right-3 w-6 h-6 bg-white border-2 border-kaydo text-kaydo rounded-full flex items-center justify-center shadow z-10 hover:bg-kaydo hover:text-white"
             style={{ touchAction: 'manipulation' }}
             title={t('canvas.bringToFront')}
@@ -610,7 +638,8 @@ export default function CanvasElement({
           {/* Remove button for text and sticker elements */}
           {(type === 'text' || type === 'sticker') && (
             <button
-              onPointerDown={(e) => { e.stopPropagation(); onDelete(id) }}
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={(e) => { e.stopPropagation(); onDelete(id) }}
               className="absolute -bottom-9 left-1/2 -translate-x-1/2 px-3 py-1 bg-red-500 text-white text-sm font-medium rounded-md shadow z-10 hover:bg-red-600 whitespace-nowrap"
               style={{ touchAction: 'manipulation' }}
             >

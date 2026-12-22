@@ -104,7 +104,13 @@
     "tapToAddPhoto": "Tap to add photo",
     "doubleClickToEdit": "Double-click to edit",
     "remove": "Remove",
-    "bringToFront": "Bring to front"
+    "bringToFront": "Bring to front",
+    "element": {
+      "photo": "Photo",
+      "text": "Text",
+      "sticker": "Sticker"
+    },
+    "keyboardHint": "Press Enter to select. Arrow keys move the selected element, with Shift in larger steps. [ and ] turn it, + and − resize it, Delete removes it."
   },
   "tools": {
     "layouts": "Layouts",
