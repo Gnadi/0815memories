@@ -408,14 +408,14 @@ export default function MomentViewer({ moments, initialIndex, onClose, isAdmin, 
 
   // Keyboard navigation (registered once; delegates through refs to stay fresh).
   // Space and k pause and resume, as in the monthly review; space is left to a
-  // clip's own controls and to a field being typed in.
+  // clip's own controls, to a button tabbed to and to a field being typed in.
   useEffect(() => {
     const handleKey = (e) => {
       if (e.key === 'ArrowRight') goNextRef.current?.()
       else if (e.key === 'ArrowLeft') goPrevRef.current?.()
       else if (e.key === 'Escape') onCloseRef.current?.()
       else if (e.key === ' ' || e.key === 'k') {
-        if (e.target instanceof Element && e.target.closest('input, textarea, select, video, [contenteditable="true"]')) return
+        if (e.target instanceof Element && e.target.closest('button, a, input, textarea, select, video, [contenteditable="true"]')) return
         e.preventDefault()
         setUserPaused((p) => !p)
       }
@@ -465,7 +465,8 @@ export default function MomentViewer({ moments, initialIndex, onClose, isAdmin, 
   // closing in the same keystroke.
   // The phone and desktop layouts are different elements; passing the ref of
   // the one on screen re-runs the hook when a resize swaps them.
-  useDialogFocus(isDesktop ? desktopRef : mobileRef, Boolean(moment))
+  // Focus starts on the story, where Space pauses it, not on the close button.
+  useDialogFocus(isDesktop ? desktopRef : mobileRef, Boolean(moment), undefined, { focusDialog: true })
 
   if (!moment) return null
 
@@ -510,9 +511,10 @@ export default function MomentViewer({ moments, initialIndex, onClose, isAdmin, 
                 data-testid="progress-fill"
                 data-fill="clock"
                 className={`h-full w-full origin-left ${fill}`}
+                // The play state inside the shorthand, as in the monthly
+                // review: set beside it, React warns once the story is paused.
                 style={{
-                  animation: `kaydo-story-fill ${PHOTO_MS}ms linear forwards`,
-                  animationPlayState: clockRunning ? 'running' : 'paused',
+                  animation: `kaydo-story-fill ${PHOTO_MS}ms linear forwards ${clockRunning ? 'running' : 'paused'}`,
                 }}
                 onAnimationEnd={handleSlideEnded}
               />
@@ -654,10 +656,11 @@ export default function MomentViewer({ moments, initialIndex, onClose, isAdmin, 
     return (
       <div
         ref={mobileRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label={t('momentsPage.title')}
-        className="fixed inset-0 z-50 bg-bark touch-none"
+        className="fixed inset-0 z-50 bg-bark touch-none outline-none"
         onPointerDown={handlePointerDown}
         onPointerUp={(e) => handlePointerUp(e, null)}
         onPointerCancel={handlePointerCancel}
@@ -751,7 +754,7 @@ export default function MomentViewer({ moments, initialIndex, onClose, isAdmin, 
 
   // ─── DESKTOP: centered card modal ───
   return (
-    <div ref={desktopRef} role="dialog" aria-modal="true" aria-label={t('momentsPage.title')} className="flex fixed inset-0 z-50 items-center justify-center">
+    <div ref={desktopRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t('momentsPage.title')} className="flex fixed inset-0 z-50 items-center justify-center outline-none">
       {/* Dark backdrop */}
       <div className="absolute inset-0 bg-black/70" onClick={close} />
 

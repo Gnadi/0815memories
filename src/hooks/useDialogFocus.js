@@ -22,8 +22,13 @@ const open = []
  * and closing it left focus on the body, so a keyboard user started over at
  * the top of the page. Focus moves into the dialog only if nothing inside it
  * took it already (an autoFocus field does).
+ *
+ * With `focusDialog`, focus moves to the dialog element itself (give it
+ * tabIndex={-1}) rather than its first control. The story viewers need that:
+ * they pause on Space, and with focus on their close button the same Space
+ * pressed the button and closed the story.
  */
-export default function useDialogFocus(ref, isOpen, returnRef, { onEscape } = {}) {
+export default function useDialogFocus(ref, isOpen, returnRef, { onEscape, focusDialog = false } = {}) {
   // Read when Escape is pressed, so a new function each render neither
   // re-runs the effect (which would hand focus back and take it again) nor goes stale.
   const escapeRef = useRef(onEscape)
@@ -41,7 +46,7 @@ export default function useDialogFocus(ref, isOpen, returnRef, { onEscape } = {}
 
     const focusables = () => [...dialog.querySelectorAll(FOCUSABLE)]
       .filter((el) => !el.closest('[inert]'))
-    if (!dialog.contains(document.activeElement)) focusables()[0]?.focus()
+    if (!dialog.contains(document.activeElement)) (focusDialog ? dialog : focusables()[0])?.focus()
 
     const onKeyDown = (e) => {
       if (open[open.length - 1] !== dialog) return
@@ -70,5 +75,5 @@ export default function useDialogFocus(ref, isOpen, returnRef, { onEscape } = {}
       open.splice(open.lastIndexOf(dialog), 1)
       if (previous && typeof previous.focus === 'function' && previous.isConnected) previous.focus()
     }
-  }, [ref, isOpen, returnRef])
+  }, [ref, isOpen, returnRef, focusDialog])
 }

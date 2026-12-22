@@ -315,6 +315,32 @@ describe('BestOfViewer', () => {
     expect(screen.queryByText('Paused')).toBeNull()
   })
 
+  // Opening put focus on the close button (the first control), where the Space
+  // that pauses the story pressed the button and closed it.
+  it('opens with focus on the story, where Space pauses it, and leaves Space to a control', () => {
+    const before = document.createElement('button')
+    document.body.append(before)
+    before.focus()
+    const onClose = vi.fn()
+    const { unmount } = render(<BestOfViewer bestOf={BEST_OF} onClose={onClose} />)
+    const dialog = screen.getByRole('dialog')
+    expect(document.activeElement).toBe(dialog)
+
+    fireEvent.keyDown(dialog, { key: ' ' })
+    expect(screen.getByText('Paused')).toBeInTheDocument()
+    fireEvent.keyDown(dialog, { key: ' ' })
+    expect(screen.queryByText('Paused')).toBeNull()
+
+    // On a control someone tabbed to, Space is the control's: no pause as well.
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Close' }), { key: ' ' })
+    expect(screen.queryByText('Paused')).toBeNull()
+    expect(onClose).not.toHaveBeenCalled()
+
+    unmount()
+    expect(document.activeElement).toBe(before)
+    before.remove()
+  })
+
   it('waits for the photo before the clock runs — but not for ever', () => {
     render(<BestOfViewer bestOf={BEST_OF} onClose={() => {}} />)
     tapUntil('photo')

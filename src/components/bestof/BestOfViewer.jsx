@@ -416,6 +416,8 @@ export default function BestOfViewer({ bestOf, onClose, onRemake }) {
       else if (e.key === 'ArrowLeft') keys.current.prev()
       else if (e.key === 'Escape') keys.current.onClose()
       else if (e.key === ' ') {
+        // On a control someone tabbed to, Space is that control's own.
+        if (e.target.closest?.('button, a, input, select, textarea')) return
         e.preventDefault()
         setUserPaused((p) => !p)
       }
@@ -467,8 +469,9 @@ export default function BestOfViewer({ bestOf, onClose, onRemake }) {
   const dialogRef = useRef(null)
   // On the stack of open dialogs without an onEscape of its own: this viewer
   // closes itself on Escape, and being on top keeps a dialog beneath it from
-  // closing in the same keystroke.
-  useDialogFocus(dialogRef, Boolean(slide))
+  // closing in the same keystroke. Focus starts on the story, where Space
+  // pauses it, not on the close button.
+  useDialogFocus(dialogRef, Boolean(slide), undefined, { focusDialog: true })
 
   if (!slide) return null
 
@@ -522,7 +525,8 @@ export default function BestOfViewer({ bestOf, onClose, onRemake }) {
   return (
     <div
       ref={dialogRef}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black"
+      tabIndex={-1}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black outline-none"
       role="dialog"
       aria-modal="true"
       aria-label={labels.title}
@@ -584,9 +588,11 @@ export default function BestOfViewer({ bestOf, onClose, onRemake }) {
                       key={visit}
                       data-testid="bestof-fill"
                       className={`bestof-fill block h-full w-full origin-left ${fill}`}
+                      // The play state inside the shorthand: set beside it, React
+                      // warns that the two conflict once the story is paused.
+                      // A change of play state alone does not restart the fill.
                       style={{
-                        animation: `bestof-fill ${Math.round(beatsOf(slide, still, beatMs) * beatMs)}ms linear ${startWait}ms forwards`,
-                        animationPlayState: running ? 'running' : 'paused',
+                        animation: `bestof-fill ${Math.round(beatsOf(slide, still, beatMs) * beatMs)}ms linear ${startWait}ms forwards ${running ? 'running' : 'paused'}`,
                       }}
                       onAnimationEnd={timeUp}
                     />

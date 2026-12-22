@@ -407,6 +407,20 @@ describe('pausing without a pointer', () => {
     expect(fills()[0].style.animationPlayState).toBe('paused')
   })
 
+  // Opening put focus on the close button, where the space bar that pauses
+  // the story pressed the button and closed it.
+  it('opens with focus on the story, and leaves the space bar to a button', () => {
+    const onClose = vi.fn()
+    render(<MomentViewer moments={[moment('a', 2)]} initialIndex={0} onClose={onClose} />)
+    settle()
+    expect(document.activeElement.getAttribute('role')).toBe('dialog')
+
+    const button = document.querySelector('[data-testid="moment-pause"]')
+    act(() => { fireEvent.keyDown(button, { key: ' ' }) })
+    expect(fills()[0].style.animationPlayState).toBe('running')
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
   it('pauses from a named button, which then offers to play', () => {
     render(<MomentViewer moments={[moment('a', 2)]} initialIndex={0} onClose={noop} />)
     settle()
