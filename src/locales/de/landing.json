@@ -271,7 +271,7 @@
       },
       {
         "q": "Kann ich Kaydo selbst hosten?",
-        "a": "Ja. Kaydo ist zu 100 % Open Source unter MIT-Lizenz — forke es auf GitHub und betreibe es für deine eigene Familie."
+        "a": "Ja. Kaydo ist zu 100 % Open Source unter der AGPL-3.0-Lizenz — forke es auf GitHub und betreibe es für deine eigene Familie."
       }
     ]
   },
@@ -279,7 +279,7 @@
     "title": "Datenschutz zum Nachprüfen",
     "badges": {
       "gdpr": "DSGVO-konform",
-      "openSource": "100 % Open Source (MIT)",
+      "openSource": "100 % Open Source (AGPL)",
       "audit": "Auf GitHub nachprüfbar",
       "noTracking": "Kein Ad-Tracking"
     }

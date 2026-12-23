@@ -852,7 +852,7 @@ export default function LandingPage({ lng }) {
             </div>
 
             {/* Right — stats grid. Every tile is verifiable: AES-256 is the
-                cipher in src/utils/encryption.js, the repo is public under MIT,
+                cipher in src/utils/encryption.js, the repo is public under the AGPL,
                 and the app ships no ad trackers. */}
             <div className="grid grid-cols-2 gap-4">
               {[
