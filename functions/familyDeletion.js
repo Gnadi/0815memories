@@ -16,10 +16,12 @@
  * on it cannot be taken back, and it is found again even once the family
  * document is gone.
  *
- * Files from before the media ledger are the one thing left behind. Nothing
- * proves which family uploaded one (functions/mediaRefs.js), so deleting the
- * files a family merely named would let it delete another family's. Their
- * ledger entries go; the files are counted in the log for the operator.
+ * Files from before the media ledger in a folder every family shared are the
+ * one thing left behind. Nothing proves which family uploaded one
+ * (functions/mediaRefs.js), so deleting the files a family merely named would
+ * let it delete another family's. Their ledger entries go; the files are
+ * counted in the log for the operator. An old file in the family's own folder
+ * (isOwnedLegacy) is the family's, and goes like the others.
  *
  * Nothing here imports firebase-admin or firebase-functions: Firestore, the
  * bucket, Auth, the Cloudinary call and the clock come in as arguments, so the
@@ -27,15 +29,17 @@
  */
 import { MEDIA_ASSETS, MEDIA_RATES, MEDIA_USAGE, SIGNATURE_MARGIN_MS, SIGNATURE_VALID_MS } from './mediaSigning.js'
 import { DESTROY_BATCH, destroyUnderOtherTypes } from './mediaPurge.js'
+import { isOwnedLegacy } from './mediaRefs.js'
 import { PRINT_FILES_PREFIX } from './printFiles.js'
 import { releaseFamilySlug } from './slugs.js'
 import { DEVICES, safeKey } from './viewerLogin.js'
+import { FAMILY_DELETIONS } from './familyDeletionMarkers.js'
 
 /** Mirrored by DELETION_GRACE_DAYS in src/services/familyDeletion.js, which tells the owner. */
 export const DELETION_GRACE_DAYS = 14
 
 /** One document per deletion that has begun, named after the family. Admin SDK only. */
-export const FAMILY_DELETIONS = 'familyDeletions'
+export { FAMILY_DELETIONS }
 
 /**
  * Every top-level collection whose documents carry a `familyId`.
@@ -77,6 +81,7 @@ export const OTHER_COLLECTIONS = {
   families: 'the family document, deleted last',
   familyPublic: 'deleted with the family document',
   familySlugs: 'released with the family document',
+  founders: 'named after the owner, counted down by one, or deleted with the owner\'s account',
   mediaAssets: 'deleted with the files they stand for',
   mediaUsage: 'named after the family, deleted',
   mediaRates: 'named after an admin, deleted for the owner; `legacy~<familyId>` counts the family\'s old-file entries, deleted',
@@ -85,6 +90,9 @@ export const OTHER_COLLECTIONS = {
   notificationsQueue: 'retired and closed',
   [FAMILY_DELETIONS]: 'the marker of this very run',
 }
+
+// Each account's count of the families it has founded (firestore.rules).
+export const FOUNDERS = 'founders'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 const FAMILY_ID = /^[A-Za-z0-9_-]{1,100}$/
@@ -178,6 +186,23 @@ export async function familiesToDelete(db, now) {
   return [...new Set([...begun.docs.map((d) => d.id), ...due.docs.map((d) => d.id)])]
 }
 
+/**
+ * The deadline of one family in the daily run: an equal share of the time
+ * left. Without it the families already begun, which come first, could take
+ * the whole run day after day — one with tens of thousands of files does —
+ * while families that fell due after it wait. A share a family leaves unused
+ * goes to the ones after it. Null once the run is out of time.
+ *
+ * @param {number} now
+ * @param {number} runDeadline
+ * @param {number} familiesLeft  this family and the ones after it
+ */
+export function familyDeadline(now, runDeadline, familiesLeft) {
+  const left = runDeadline - now
+  if (left <= 0) return null
+  return now + left / Math.max(1, familiesLeft)
+}
+
 /** Delete every document a query finds, a page at a time. False when time ran out first. */
 async function deleteAll(query, outOfTime, each) {
   for (;;) {
@@ -241,8 +266,9 @@ async function deleteFamilyMedia(db, familyId, destroy, outOfTime, stats, now) {
         young++
         continue
       }
-      if (entry.legacy || typeof entry.publicId !== 'string' || !entry.resourceType) {
-        if (entry.legacy) stats.legacyFilesKept++
+      const shared = entry.legacy && !isOwnedLegacy(entry)
+      if (shared || typeof entry.publicId !== 'string' || !entry.resourceType) {
+        if (shared) stats.legacyFilesKept++
         forget.push(snap)
         continue
       }
@@ -288,16 +314,36 @@ async function deletePrintFiles(bucket, familyId, stats) {
 const isMissingUser = (error) => error?.code === 'auth/user-not-found'
 
 /**
+ * The family no longer counts towards the families its owner may found
+ * (firestore.rules, foundingCounted). Once per deletion: the marker remembers
+ * it, so a run that stops after this and starts again does not count it off
+ * twice.
+ */
+async function releaseFounding(db, markerRef, ownerUid) {
+  const founderRef = db.collection(FOUNDERS).doc(ownerUid)
+  await db.runTransaction(async (tx) => {
+    const [marker, founder] = await Promise.all([tx.get(markerRef), tx.get(founderRef)])
+    if (!marker.exists || marker.data().foundingReleased) return
+    if (founder.exists) {
+      const count = Math.max(0, (Number(founder.data().count) || 0) - 1)
+      tx.set(founderRef, { ...founder.data(), count })
+    }
+    tx.set(markerRef, { ...marker.data(), foundingReleased: true })
+  })
+}
+
+/**
  * Delete the owner's account, unless it is an admin of another family: the
  * account is how they sign in there. The co-admins keep theirs. They did not
  * ask for this, and syncAdminClaims takes their claim when the family
  * document goes.
  */
-async function deleteAccounts(db, auth, familyId, ownerUid, stats) {
+async function deleteAccounts(db, auth, familyId, ownerUid, markerRef, stats) {
   await auth.deleteUser(`viewer:${familyId}`).catch((error) => {
     if (!isMissingUser(error)) throw error
   })
   if (!ownerUid) return
+  await releaseFounding(db, markerRef, ownerUid)
   const others = await db.collection('families').where('adminUids', 'array-contains', ownerUid).limit(1).get()
   if (others.docs.length > 0) return
   await db.collection(MEDIA_RATES).doc(ownerUid).delete()
@@ -307,6 +353,9 @@ async function deleteAccounts(db, auth, familyId, ownerUid, stats) {
       if (!isMissingUser(error)) throw error
     },
   )
+  // After the account, not before: an account whose deletion failed keeps
+  // its count, or it could found three families more.
+  await db.collection(FOUNDERS).doc(ownerUid).delete()
 }
 
 /**
@@ -330,6 +379,10 @@ export async function deleteFamily(deps, familyId) {
 
   const familyRef = db.doc(`families/${familyId}`)
   const markerRef = db.collection(FAMILY_DELETIONS).doc(familyId)
+
+  // Out of time before anything began: no marker, which would make the
+  // deletion irrevocable, for a family nothing is then deleted of.
+  if (outOfTime()) return { ...stats, outcome: 'not-started' }
 
   // Begin, or pick up where an earlier run stopped. Decided in a transaction
   // with the family document, so a request taken back in this very moment
@@ -373,7 +426,7 @@ export async function deleteFamily(deps, familyId) {
   // catches what an admin's open tab saved while the run was going.
   if (!(await deleteFamilyDocuments(db, familyId, outOfTime, stats))) return stats
 
-  await deleteAccounts(db, auth, familyId, marker.ownerUid, stats)
+  await deleteAccounts(db, auth, familyId, marker.ownerUid, markerRef, stats)
   await markerRef.delete()
   return { ...stats, outcome: 'deleted' }
 }

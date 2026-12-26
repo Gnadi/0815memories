@@ -9,6 +9,7 @@ import JournalEntryCard from '../components/journal/JournalEntryCard'
 import EncryptedImage from '../components/media/EncryptedImage'
 import Sidebar from '../components/layout/Sidebar'
 import { entryDate } from '../utils/journalContent'
+import { toCalendarDate } from '../utils/calendarDay'
 
 /** Entries newest first, as they come, in one group per year. */
 function byYear(entries) {
@@ -39,7 +40,7 @@ export default function JournalArchivePage() {
 
   if (!isAdmin) return null
 
-  const birthdate = kid?.birthdate?.toDate ? kid.birthdate.toDate() : kid?.birthdate ? new Date(kid.birthdate) : null
+  const birthdate = toCalendarDate(kid?.birthdate)
   const age = birthdate ? Math.floor((new Date() - birthdate) / (365.25 * 24 * 60 * 60 * 1000)) : null
   const write = () => navigate(`/journal/${childId}/new`)
 

@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react'
+import { useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { X, Plus, Image as ImageIcon, Video, Camera } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
@@ -12,6 +12,7 @@ import SortableMediaTiles from './SortableMediaTiles'
 import FocusPicker from './FocusPicker'
 import DictationField from '../../components/DictationField'
 import { appendDictation } from '../../hooks/useDictation'
+import useDialogFocus from '../../hooks/useDialogFocus'
 
 function buildInitialImages(moment) {
   if (moment?.images?.length) {
@@ -90,6 +91,10 @@ export default function PostMomentModal({ moment, draft, converting, onClose, on
   })
   const [mediaError, setMediaError] = useState(false)
   const [saving, setSaving] = useState(false)
+  const dialogRef = useRef(null)
+  const titleId = useId()
+  const formId = useId()
+  useDialogFocus(dialogRef, true, undefined, { onEscape: saving ? undefined : onClose })
   const [saveError, setSaveError] = useState('')
   const [focusingId, setFocusingId] = useState(null)
   const fileInputRef = useRef(null)
@@ -168,13 +173,13 @@ export default function PostMomentModal({ moment, draft, converting, onClose, on
       <div className="absolute inset-0 bg-black/50" onClick={onClose} />
 
       {/* Modal */}
-      <div className="relative bg-warm-white rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto shadow-xl">
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} className="relative bg-warm-white rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto shadow-xl">
         {/* Header */}
         <div className="flex items-center justify-between p-5 border-b border-cream-dark sticky top-0 bg-warm-white rounded-t-2xl z-10">
-          <h2 className="text-lg font-bold text-bark">
+          <h2 id={titleId} className="text-lg font-bold text-bark">
             {isEditing ? t('postMoment.titleEdit') : t('postMoment.titleNew')}
           </h2>
-          <button onClick={onClose} className="text-bark-muted hover:text-bark">
+          <button aria-label={t('common:a11y.close')} onClick={onClose} className="text-bark-muted hover:text-bark">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -233,7 +238,7 @@ export default function PostMomentModal({ moment, draft, converting, onClose, on
               </button>
             </SortableMediaTiles>
             {imageError && (
-              <p className="text-xs text-kaydo mt-1">{imageError}</p>
+              <p role="alert" className="text-xs text-kaydo mt-1">{imageError}</p>
             )}
           </div>
 
@@ -264,21 +269,22 @@ export default function PostMomentModal({ moment, draft, converting, onClose, on
               </button>
             </SortableMediaTiles>
             {videoError && (
-              <p className="text-xs text-kaydo mt-1">{videoError}</p>
+              <p role="alert" className="text-xs text-kaydo mt-1">{videoError}</p>
             )}
           </div>
 
           {mediaError && (
-            <p className="text-xs text-kaydo -mt-2">{t('postMoment.mediaRequired')}</p>
+            <p role="alert" className="text-xs text-kaydo -mt-2">{t('postMoment.mediaRequired')}</p>
           )}
 
           {/* Caption */}
           <div>
-            <label className="block text-sm font-medium text-bark mb-1">
+            <label htmlFor={`${formId}-caption`} className="block text-sm font-medium text-bark mb-1">
               {t('postMoment.captionLabel')} <span className="text-kaydo">*</span>
             </label>
             <DictationField onText={(s) => setForm((p) => ({ ...p, caption: appendDictation(p.caption, s) }))}>
               <textarea
+                id={`${formId}-caption`}
                 name="caption"
                 value={form.caption}
                 onChange={handleChange}
@@ -293,8 +299,8 @@ export default function PostMomentModal({ moment, draft, converting, onClose, on
           {/* Category & Location */}
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-sm font-medium text-bark mb-1">{t('postMoment.categoryLabel')}</label>
-              <input
+              <label htmlFor={`${formId}-category`} className="block text-sm font-medium text-bark mb-1">{t('postMoment.categoryLabel')}</label>
+              <input id={`${formId}-category`}
                 name="category"
                 value={form.category}
                 onChange={handleChange}
@@ -303,8 +309,8 @@ export default function PostMomentModal({ moment, draft, converting, onClose, on
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-bark mb-1">{t('postMoment.locationLabel')}</label>
-              <input
+              <label htmlFor={`${formId}-location`} className="block text-sm font-medium text-bark mb-1">{t('postMoment.locationLabel')}</label>
+              <input id={`${formId}-location`}
                 name="location"
                 value={form.location}
                 onChange={handleChange}
@@ -316,10 +322,10 @@ export default function PostMomentModal({ moment, draft, converting, onClose, on
 
           {/* Circle label */}
           <div>
-            <label className="block text-sm font-medium text-bark mb-1">
+            <label htmlFor={`${formId}-label`} className="block text-sm font-medium text-bark mb-1">
               {t('postMoment.labelLabel')} <span className="text-bark-muted font-normal">{t('postMoment.labelHint')}</span>
             </label>
-            <input
+            <input id={`${formId}-label`}
               name="label"
               value={form.label}
               onChange={handleChange}

@@ -1,6 +1,10 @@
 import { describe, it, expect, afterEach, vi } from 'vitest'
-import { generateSlug, getSubdomainSlug, RESERVED_SLUGS, isReservedSlug } from '../utils/familySlug'
-import { RESERVED_SLUGS as FUNCTIONS_RESERVED_SLUGS } from '../../functions/slugs.js'
+import { generateSlug, getSubdomainSlug, RESERVED_SLUGS, RESERVED_SLUG_PREFIX, isReservedSlug, subdomainUrl } from '../utils/familySlug'
+import {
+  RESERVED_SLUGS as FUNCTIONS_RESERVED_SLUGS,
+  RESERVED_SLUG_PREFIX as FUNCTIONS_RESERVED_SLUG_PREFIX,
+  isReservedSlug as isFunctionsReservedSlug,
+} from '../../functions/slugs.js'
 
 // familySlug pulls `db` from ../config/firebase, which eagerly tries to call
 // initializeApp. The pure helpers exercised here don't touch Firestore, but we
@@ -86,6 +90,17 @@ describe('getSubdomainSlug', () => {
 describe('reserved slugs', () => {
   it('are the same list in the client and in the functions', () => {
     expect([...RESERVED_SLUGS].sort()).toEqual([...FUNCTIONS_RESERVED_SLUGS].sort())
+    expect(RESERVED_SLUG_PREFIX).toBe(FUNCTIONS_RESERVED_SLUG_PREFIX)
+  })
+
+  it('include every address that starts like the service', () => {
+    // `kaydo-help.kaydo.app`, styled like the app, made a convincing phishing page.
+    for (const name of ['kaydo-help', 'kaydo-support', 'kaydo-login']) {
+      expect(isReservedSlug(name)).toBe(true)
+      expect(isFunctionsReservedSlug(name)).toBe(true)
+    }
+    expect(isReservedSlug('kaydos')).toBe(false)
+    expect(isReservedSlug('the-kaydo-family')).toBe(false)
   })
 
   it('cover the names that pass for the service itself', () => {
@@ -93,5 +108,13 @@ describe('reserved slugs', () => {
       expect(isReservedSlug(name)).toBe(true)
     }
     expect(isReservedSlug('the-millers')).toBe(false)
+  })
+})
+
+describe('subdomainUrl', () => {
+  it('puts the same page on another family address, port and all', () => {
+    const at = (href) => new URL(href)
+    expect(subdomainUrl('the-miller-clan', at('https://the-millers.kaydo.app/?admin=1#x'))).toBe('https://the-miller-clan.kaydo.app/?admin=1#x')
+    expect(subdomainUrl('b', at('http://a.example.test:5173/login'))).toBe('http://b.example.test:5173/login')
   })
 })

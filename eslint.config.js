@@ -4,6 +4,14 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
+// The Admin SDK is a devDependency, for the rules tests and the emulator
+// seed. Imported into the app it would hand full-access code to the browser,
+// and a build would still go through, since npm installs devDependencies.
+const ADMIN_SDK = {
+  group: ['firebase-admin', 'firebase-admin/*'],
+  message: 'firebase-admin is for tests, scripts and functions/, never the app.',
+}
+
 export default defineConfig([
   globalIgnores(['dist', 'playwright-report', 'test-results']),
   {
@@ -53,6 +61,7 @@ export default defineConfig([
           name: 'firebase/firestore',
           message: 'Import from src/config/firestore.js, which demo mode switches to its in-browser database.',
         }],
+        patterns: [ADMIN_SDK],
       }],
     },
   },
@@ -88,7 +97,7 @@ export default defineConfig([
             'encryptText', 'decryptText', 'decryptStringArray',
           ],
           message: "Encrypt and decrypt a document's fields in its service in src/services/, which says which of them are encrypted.",
-        }],
+        }, ADMIN_SDK],
       }],
     },
   },

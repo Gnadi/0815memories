@@ -1,8 +1,9 @@
-import { useRef, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { X } from 'lucide-react'
 import EncryptedImage from '../media/EncryptedImage'
 import { CENTER_FOCUS, MAX_ZOOM, focusStyle, formatFocus, parseFocus } from '../../utils/mediaFocus'
+import useDialogFocus from '../../hooks/useDialogFocus'
 
 // The shapes a moment photo is cropped to: the story on a phone and the moments
 // grid are tall, the viewer on a desktop is 4:5.
@@ -58,13 +59,16 @@ export default function FocusPicker({ item, onSave, onClose }) {
   }
 
   const style = focusStyle(point)
+  const dialogRef = useRef(null)
+  const titleId = useId()
+  useDialogFocus(dialogRef, true, undefined, { onEscape: onClose })
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4" role="dialog" aria-modal="true">
+    <div ref={dialogRef} className="fixed inset-0 z-[60] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby={titleId}>
       <div className="absolute inset-0 bg-black/60" onClick={onClose} />
       <div className="relative bg-warm-white rounded-2xl w-full max-w-md max-h-[90vh] overflow-y-auto shadow-xl p-5 space-y-4">
         <div className="flex items-center justify-between">
-          <h3 className="text-lg font-bold text-bark">{t('focus.title')}</h3>
+          <h3 id={titleId} className="text-lg font-bold text-bark">{t('focus.title')}</h3>
           <button type="button" onClick={onClose} className="text-bark-muted hover:text-bark" aria-label={t('focus.cancel')}>
             <X className="w-5 h-5" />
           </button>

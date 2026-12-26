@@ -2,6 +2,12 @@
   "page": {
     "title": "Settings"
   },
+  "legal": {
+    "title": "Legal",
+    "privacy": "Privacy policy",
+    "terms": "Terms of service",
+    "contact": "Contact"
+  },
   "personal": {
     "title": "Your settings",
     "description": "These apply to this device only."
@@ -32,7 +38,7 @@
   },
   "loginImage": {
     "label": "Login Page Image",
-    "description": "Upload a family photo to replace the default illustration on your login page. Visitors will see it when they open your family link.",
+    "description": "Upload a family photo to replace the default illustration on your login page. Anyone who knows or guesses your family's address sees it, without signing in, so it is stored unencrypted. Choose a picture you would show a stranger, ideally without children in it.",
     "updated": "Login image updated!",
     "removed": "Login image removed.",
     "saveFailed": "Failed to save image"
@@ -100,7 +106,7 @@
     "htmlLabel": "HTML",
     "cssLabel": "CSS",
     "charCount": "{{used}} / {{max}} characters",
-    "securityNote": "Scripts, forms, and embeds are automatically removed for safety. The login box always stays on top of your page.",
+    "securityNote": "Scripts, forms, and embeds are automatically removed for safety. Links can only lead to pages on Kaydo, and pictures, videos and fonts load only from images you upload here, so no other website learns who opens your page. The login box always stays on top of your page.",
     "templatesLabel": "Starter templates",
     "templates": {
       "retro": "Retro web",
@@ -130,6 +136,19 @@
     "copy": "Copy",
     "copied": "Copied!"
   },
+  "address": {
+    "change": "Change the address",
+    "label": "New address",
+    "description": "Only change the address if you really need to: everyone in the family will need the new link. Old links keep working for a year and lead to the new address; after that, another family can take the old one.",
+    "preview": "New link: {{url}}",
+    "save": "Change address",
+    "invalid": "This address doesn't work — please use letters or numbers",
+    "taken": "This address is already taken — please choose another",
+    "confirm": "Change your family's address to “{{next}}”?\n\nLinks to “{{previous}}” will lead to the new address for a year. After that, another family can take “{{previous}}”, and old links will no longer reach you.",
+    "updated": "Address changed! Share the new link with your family.",
+    "notYet": "The new address is not active yet — another family may have taken it a moment ago. Reload the page shortly to see the address in use.",
+    "updateFailed": "The address could not be changed"
+  },
   "password": {
     "label": "Change Shared Password (Private Key)",
     "description": "This is the password family and friends use to access the site.",
@@ -142,10 +161,9 @@
   },
   "familyName": {
     "label": "Family Name",
+    "description": "Shown on your login page and in the app. Changing it keeps your family's address and links as they are.",
     "placeholder": "e.g., The Millers",
-    "invalidUrl": "Family name produces an invalid URL — please use letters or numbers",
-    "taken": "This family name is already taken — please choose another",
-    "updated": "Family name updated!",
+    "updated": "Family name updated! Your family's address stays the same.",
     "updateFailed": "Failed to update name"
   },
   "cardStyle": {
@@ -167,12 +185,22 @@
   "export": {
     "label": "Data Export / NAS Backup",
     "description": "Download all your family's data and media as a ZIP file. Save it to your NAS, external drive, or cloud storage for safekeeping.",
-    "starting": "Starting export...",
-    "cancel": "Cancel",
     "complete": "Export complete! Check your downloads folder.",
     "exportAgain": "Export Again",
     "download": "Download Full Backup (ZIP)",
-    "failed": "Export failed"
+    "failed": "Export failed",
+    "completeSaved": "Export complete! The archive is in the file you chose.",
+    "missingFiles_one": "{{count}} of {{total}} media files could not be saved. manifest.json in the archive lists it. Please run the export again later before relying on this backup.",
+    "missingFiles_other": "{{count}} of {{total}} media files could not be saved. manifest.json in the archive lists them. Please run the export again later before relying on this backup.",
+    "stillSealed_one": "{{count}} capsule or letter is still sealed and is in the archive without its contents. Export again once it has opened.",
+    "stillSealed_other": "{{count}} capsules or letters are still sealed and are in the archive without their contents. Export again once they have opened.",
+    "phase": {
+      "start": "Starting export…",
+      "data": "Fetching family data…",
+      "media": "Downloading file {{current}} of {{total}}…",
+      "zip": "Building the ZIP archive…",
+      "done": "Export complete!"
+    }
   },
   "optimizePhotos": {
     "label": "Optimise photos",
@@ -230,12 +258,11 @@
   },
   "upload": {
     "previewAlt": "Preview",
-    "clickToUpload": "Click to upload a photo",
-    "uploadFailed": "Upload failed"
+    "clickToUpload": "Click to upload a photo"
   },
   "deleteFamily": {
     "label": "Delete family",
-    "description": "Deletes everything this family has stored: every memory, the journals, the Vault, the recipes and all settings, and the photos and videos uploaded since media management was introduced. Photos and videos uploaded before that cannot be matched to a family with certainty, so they are not deleted automatically; they stay encrypted with our storage provider. Your account is deleted with it, unless you are an admin of another family. Other admins keep their accounts and lose access to this family. Nothing is deleted for {{days}} days, and until then you can take it back. After that it cannot be undone, so download a backup above first if you want to keep anything.",
+    "description": "Deletes everything this family has stored: every memory, the journals, the Vault, the recipes and all settings, and the photos and videos uploaded since media management was introduced. Photos and videos uploaded before that cannot be matched to a family with certainty, so they are not deleted automatically. They stay with our storage provider: most of them encrypted and unreadable once the key is deleted, but the login page picture and the earliest uploads unencrypted at their old address. If you want those gone too, write to us first (see the privacy policy). Your account is deleted with it, unless you are an admin of another family. Other admins keep their accounts and lose access to this family. Nothing is deleted for {{days}} days, and until then you can take it back. After that it cannot be undone, so download a backup above first if you want to keep anything.",
     "confirmLabel": "Type the family's name to confirm: {{name}}",
     "submit": "Delete in {{days}} days",
     "scheduledTitle": "This family will be deleted on {{date}}",
@@ -261,7 +288,7 @@
   },
   "deleteAccount": {
     "label": "Delete my account",
-    "description": "Removes you from this family and deletes your account. The family and everything in it stays for the others. This cannot be undone.",
+    "description": "Removes you from this family and deletes your account, along with your own answers in Our Year. Everything else you shared stays with the family for the others, including your memories and moments and the Our Year chapters and letters you made together. This cannot be undone.",
     "confirm": "Delete your account? You will be removed from this family and can no longer sign in.",
     "reauthDescription": "Enter your password to delete your account for good.",
     "submit": "Delete my account",

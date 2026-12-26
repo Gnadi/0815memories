@@ -10,6 +10,7 @@ import {
   bestOfUrl,
   countMonthMedia,
   familiesWithBestOf,
+  MONTH_PAGE,
   previousMonthWindow,
 } from '../../functions/bestOf.js'
 
@@ -43,18 +44,24 @@ describe('previousMonthWindow', () => {
 })
 
 describe('countMonthMedia', () => {
-  // Stands in for the Admin SDK: one fixed list per collection.
-  function fakeDb(collections) {
+  // Stands in for the Admin SDK: one fixed list per collection, in pages.
+  function fakeDb(collections, reads = []) {
     return {
       collection: (name) => {
-        const query = {
-          where: () => query,
-          select: () => query,
-          get: async () => ({
-            docs: (collections[name] ?? []).map((data) => ({ get: (field) => data[field] })),
-          }),
-        }
-        return query
+        const all = (collections[name] ?? []).map((data, i) => ({ i, get: (field) => data[field] }))
+        const query = (from = 0, max = Infinity) => ({
+          where: () => query(from, max),
+          orderBy: () => query(from, max),
+          select: () => query(from, max),
+          startAfter: (doc) => query(doc.i + 1, max),
+          limit: (n) => query(from, n),
+          get: async () => {
+            const docs = all.slice(from, from + max)
+            reads.push(docs.length)
+            return { docs }
+          },
+        })
+        return query()
       },
     }
   }
@@ -74,6 +81,14 @@ describe('countMonthMedia', () => {
     })
     const counts = await countMonthMedia(db, { start: new Date(0), end: new Date(1) })
     expect(Object.fromEntries(counts)).toEqual({ a: { photos: 5, videos: 1 }, c: { photos: 2, videos: 0 } })
+  })
+
+  it('reads the month a page at a time, and counts every page', async () => {
+    const reads = []
+    const memories = Array.from({ length: MONTH_PAGE * 2 + 1 }, () => ({ familyId: 'a', images: ['1'] }))
+    const counts = await countMonthMedia(fakeDb({ memories }, reads), { start: new Date(0), end: new Date(1) })
+    expect(counts.get('a')).toEqual({ photos: MONTH_PAGE * 2 + 1, videos: 0 })
+    expect(Math.max(...reads)).toBe(MONTH_PAGE)
   })
 })
 

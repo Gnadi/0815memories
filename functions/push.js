@@ -23,17 +23,38 @@ export const COPY = {
   },
 }
 
-/** The anniversary text needs the counts, so it is built rather than looked up. */
-export function anniversaryCopy(lang, count, year) {
+/**
+ * Is a newly created memory or moment one to announce? Not one that was
+ * converted from the other kind (src/services/memories.js): it is the same
+ * entry the family has seen, moved.
+ */
+export const announces = (data) => Boolean(data?.familyId) && data.convertedFrom == null
+
+/**
+ * The anniversary text needs the counts, so it is built rather than looked up.
+ * `years` are the years the memories are from, newest first; one year is named
+ * by how long ago it was, several are summed up. The German text speaks to
+ * the family ("ihr"), as the best-of does: every device of it gets the same
+ * message, and the memories are everyone's.
+ */
+export function anniversaryCopy(lang, { count, years, thisYear }) {
+  const [year] = years
+  const ago = thisYear - year
   if (normalizeLang(lang) === 'en') {
+    if (years.length > 1) {
+      return { title: '📷 On this day…', body: `You have ${count} memories from ${years.length} past years.` }
+    }
     return {
-      title: '📷 Three years ago today…',
+      title: `📷 ${ago === 1 ? 'A year' : `${ago} years`} ago today…`,
       body: `You have ${count} ${count === 1 ? 'memory' : 'memories'} from ${year}.`,
     }
   }
+  if (years.length > 1) {
+    return { title: '📷 An diesem Tag…', body: `Ihr habt ${count} Erinnerungen aus ${years.length} vergangenen Jahren.` }
+  }
   return {
-    title: '📷 3 Jahre ist es her…',
-    body: `Du hast ${count} ${count === 1 ? 'Erinnerung' : 'Erinnerungen'} vom ${year}.`,
+    title: `📷 Heute vor ${ago === 1 ? 'einem Jahr' : `${ago} Jahren`}…`,
+    body: `Ihr habt ${count} ${count === 1 ? 'Erinnerung' : 'Erinnerungen'} aus dem Jahr ${year}.`,
   }
 }
 

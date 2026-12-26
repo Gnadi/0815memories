@@ -5,14 +5,16 @@
     "year": "JJJJ"
   },
   "page": {
-    "title": "Die Black Box",
+    "title": "Der Tresor",
     "description": "Ein zeitgesteuertes System für emotionale Botschaften. Versiegle heute eine Nachricht — sie wird sich erst an dem Tag öffnen, den du wählst: ein Geburtstag, eine Hochzeit, ein Abschluss oder wann immer der richtige Moment gekommen ist.",
-    "preserveMoment": "Einen Moment bewahren"
+    "preserveMoment": "Einen Moment bewahren",
+    "viewerDescription": "Briefe, Fotos und Sprachnachrichten, die deine Familie für später versiegelt hat. Hier stehen die, die sich schon geöffnet haben."
   },
   "empty": {
     "heading": "Noch keine versiegelten Nachrichten",
     "body": "Erstelle deine erste zeitgesteuerte Nachricht — ein Geschenk für die Zukunft.",
-    "cta": "Versiegle deine erste Nachricht"
+    "cta": "Versiegle deine erste Nachricht",
+    "viewerBody": "Noch hat sich keine Kapsel geöffnet. Sobald eine aufgeht, kannst du sie hier lesen."
   },
   "confirmDelete": "Diese versiegelte Nachricht endgültig löschen? Das kann nicht rückgängig gemacht werden.",
   "create": {
@@ -48,7 +50,7 @@
     "noticeDateSuffix": ". Dein Vermächtnis ist bei uns sicher.",
     "heroTitle": "Ein Geschenk für die Zukunft.",
     "heroSubtitle": "Deine Worte werden zu den Erinnerungen, die sie morgen tragen.",
-    "seal": "In die Black Box versiegeln",
+    "seal": "Im Tresor versiegeln",
     "sealing": "Wird versiegelt…"
   },
   "milestones": {
@@ -62,6 +64,7 @@
     "noContent": "Bitte füge eine Nachricht, ein Foto, ein Video oder eine Sprachnotiz hinzu.",
     "milestoneNeedsBirthday": "Bitte wähle ein Kind mit Geburtstag, um einen Meilenstein-Auslöser zu nutzen.",
     "incompleteDate": "Bitte gib das vollständige Freischalt-Datum an (Monat, Tag und Jahr).",
+    "invalidDate": "Dieses Datum gibt es nicht. Bitte prüfe Tag und Monat.",
     "noUnlockDate": "Bitte lege ein Freischalt-Datum fest.",
     "sealFailed": "Versiegeln fehlgeschlagen. Bitte versuche es erneut.",
     "unlockDateInPast": "Dieses Datum liegt bereits in der Vergangenheit — die Kapsel würde sich sofort öffnen. Wähle ein Datum in der Zukunft."
@@ -82,9 +85,10 @@
     "hideContents": "Inhalt verbergen ↑",
     "loadingContents": "Wird geöffnet …",
     "contentsUnavailable": "Der Inhalt dieser Kapsel konnte nicht geöffnet werden. Vielleicht ist sie noch versiegelt.",
-    "checkInExplainer": "Diese Kapsel öffnet sich am oben genannten Datum — es sei denn, du meldest dich vorher. Eine Meldung verschiebt das Datum nach hinten.",
+    "checkInExplainer": "Diese Kapsel öffnet sich am oben genannten Datum — es sei denn, du meldest dich vorher. Eine Meldung setzt das Datum auf ein Jahr ab heute.",
     "checkInDue": "Öffnet sich in {{days}} Tag(en), wenn du dich nicht meldest.",
-    "checkInAction": "Ich bin noch da — um {{months}} Monate verschieben"
+    "checkInAction": "Ich bin noch da — {{months}} Monate ab heute",
+    "checkInByAuthor": "Diese Kapsel öffnet sich am oben genannten Datum, es sei denn, der Admin, der sie versiegelt hat, meldet sich vorher."
   },
   "confirmSeal": "Diese Kapsel bis {{date}} versiegeln?\n\nDas Datum kann später weiter nach hinten verschoben werden, aber niemals nach vorne — auch nicht von dir."
 }

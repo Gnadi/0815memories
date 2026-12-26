@@ -574,6 +574,25 @@ describe.skipIf(!EMULATOR)('Our Year security rules', () => {
       await assertFails(getDoc(doc(as(OUTSIDER), letterPath)))
     })
 
+    it('is sealed together with its chapter, in one batch', async () => {
+      // sealLetter in src/services/ourYear.js: the seal and the chapter's
+      // letterStatus used to be separate writes, and a lost connection between
+      // them left a sealed letter under a chapter that still said "draft".
+      await seedLetter(null, false)
+      const db = as(A)
+      const openAt = Timestamp.fromDate(new Date(Date.now() + 30 * 24 * 3600 * 1000))
+      const batch = writeBatch(db)
+      batch.update(doc(db, letterPath), { sections: sealed('final'), sealedAt: serverTimestamp(), openAt, updatedAt: serverTimestamp() })
+      batch.update(doc(db, 'ourYearChapters', CHAPTER), { letterStatus: 'sealed', letterOpenAt: openAt, updatedAt: serverTimestamp() })
+      await assertSucceeds(batch.commit())
+      await assertFails(getDoc(doc(db, letterPath)))
+      let chapter
+      await testEnv.withSecurityRulesDisabled(async (context) => {
+        chapter = (await getDoc(doc(context.firestore(), 'ourYearChapters', CHAPTER))).data()
+      })
+      expect(chapter.letterStatus).toBe('sealed')
+    })
+
     it('cannot be created already sealed — the text has to land first', async () => {
       const db = as(A)
       await assertFails(

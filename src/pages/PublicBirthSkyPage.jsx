@@ -284,7 +284,7 @@ function BirthSkyStudio({ lng }) {
                   onClick={onClick}
                 />
               ))}
-              {error && <p className="text-xs text-red-500">{error}</p>}
+              {error && <p role="alert" className="text-xs text-red-500">{error}</p>}
             </section>
 
             <section className="bg-kaydo-dark text-white rounded-2xl p-4 shadow-sm space-y-3">

@@ -15,7 +15,7 @@ Everyone taking part is expected to follow the [Code of Conduct](CODE_OF_CONDUCT
 
 ## Set up
 
-You need Node 22 (`.nvmrc`) and Java 11+ for the Firestore emulator — or open
+You need Node 24 (`.nvmrc`) and Java 11+ for the Firestore emulator — or open
 the repository in GitHub Codespaces or a VS Code Dev Container, which bring
 both.
 
@@ -70,7 +70,7 @@ A few rules the codebase depends on:
 - **`firestore.rules` decides who may read and write what — not the UI.** A
   change to the rules, or a new query the client makes, comes with a test in
   `src/__tests__/*Rules.test.js`. A new rules test file must also be added to
-  the `test:rules` script in `package.json`, or it never runs. A query that
+  the `test:rules` script in `package.json`; `npm test` fails until it is. A query that
   needs a composite index adds it to `firestore.indexes.json`.
 - **Firestore is read and written in `src/services/`**, one module per
   area: its queries, its encryption and the shape of what it writes. Hooks
@@ -103,8 +103,9 @@ Write commit messages the way the history does:
 
 Keep a pull request to one concern. Fill in the template, link the issue,
 and add screenshots for anything visible. CI must be green before review.
-Changes to the rules, the functions, `api/`, encryption or the workflows are
-reviewed by a code owner (`.github/CODEOWNERS`).
+Changes to the rules, the functions, sign-in and encryption, the services,
+the dependencies or the workflows are reviewed by a code owner
+(`.github/CODEOWNERS`).
 
 ### Using AI tools
 

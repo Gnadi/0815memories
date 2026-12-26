@@ -72,6 +72,13 @@ describe('the settings page', () => {
     expect(screen.queryByText('family settings')).not.toBeInTheDocument()
   })
 
+  it('links a viewer to the privacy policy, the terms and contact', () => {
+    renderPage()
+    expect(screen.getByRole('link', { name: 'Privacy policy' })).toHaveAttribute('href', '/privacy-policy')
+    expect(screen.getByRole('link', { name: 'Terms of service' })).toHaveAttribute('href', '/terms')
+    expect(screen.getByRole('link', { name: 'Contact' })).toHaveAttribute('href', '/contact')
+  })
+
   it("shows an admin the family's settings as well", () => {
     auth.isAdmin = true
     renderPage()

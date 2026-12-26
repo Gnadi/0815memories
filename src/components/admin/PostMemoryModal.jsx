@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { X, Plus, Image as ImageIcon, Mic, Video, Camera } from 'lucide-react'
 import { Timestamp } from '../../config/firestore'
@@ -11,6 +11,7 @@ import PolaroidBorderEditor from './PolaroidBorderEditor'
 import RichTextEditorLazy, { EditorSkeleton } from './RichTextEditorLazy'
 import { resolvePolaroidBorder } from '../home/polaroidBorder'
 import { thumbsFor, buildThumbs, tinyPreviewsUpdate } from '../../utils/mediaThumbs'
+import { dayFromStored, localToday, storedFromDay } from '../../utils/calendarDay'
 import { memoryFormToMomentDraft } from '../../utils/entryConversion'
 import EntryTypeSwitch from './EntryTypeSwitch'
 import SortableMediaTiles from './SortableMediaTiles'
@@ -22,6 +23,7 @@ import {
   richToPlainText,
   stripPendingMedia,
 } from '../../utils/richText'
+import useDialogFocus from '../../hooks/useDialogFocus'
 
 /**
  * Ceiling on the serialized description, checked before the write.
@@ -118,11 +120,9 @@ export default function PostMemoryModal({
     authorName: memory?.authorName || '',
     featured: memory?.featured || false,
     polaroidBorder: resolvePolaroidBorder(memory?.polaroidBorder),
-    date: seed?.date
-      ? new Date(seed.date.seconds ? seed.date.seconds * 1000 : seed.date)
-          .toISOString()
-          .split('T')[0]
-      : new Date().toISOString().split('T')[0],
+    // The day as this device sees it: toISOString() gave the UTC day, so just
+    // after midnight in Europe a new memory defaulted to yesterday.
+    date: dayFromStored(seed?.date) || localToday(),
   })
 
   // The description document, and whether it has been decrypted yet.
@@ -184,6 +184,10 @@ export default function PostMemoryModal({
   const [voiceMemos, setVoiceMemos] = useState(memory?.voiceMemos || [])
   const [showRecorder, setShowRecorder] = useState(false)
   const [saving, setSaving] = useState(false)
+  const dialogRef = useRef(null)
+  const titleId = useId()
+  const formId = useId()
+  useDialogFocus(dialogRef, true, undefined, { onEscape: saving ? undefined : onClose })
   const fileInputRef = useRef(null)
   const cameraInputRef = useRef(null)
   const videoFileInputRef = useRef(null)
@@ -267,7 +271,7 @@ export default function PostMemoryModal({
         // data URLs carried on the document rather than uploaded assets.
         ...tinyPreviewsUpdate(readyImages, memory?.id ? memory.images || [] : null),
         imageUrl: imageUrls[0] || '',
-        date: Timestamp.fromDate(new Date(form.date)),
+        date: Timestamp.fromDate(storedFromDay(form.date)),
         voiceMemos,
         videos: readyVideos.map((v) => ({ url: v.url, publicId: v.publicId, title: v.title, ...videoPosterFields(v) })),
       }
@@ -292,13 +296,14 @@ export default function PostMemoryModal({
       <div className="absolute inset-0 bg-black/50" onClick={onClose} />
 
       {/* Modal */}
-      <div className="relative bg-warm-white rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-xl">
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} className="relative bg-warm-white rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-xl">
         {/* Header */}
         <div className="flex items-center justify-between p-5 border-b border-cream-dark sticky top-0 bg-warm-white rounded-t-2xl z-10">
-          <h2 className="text-lg font-bold text-bark">
+          <h2 id={titleId} className="text-lg font-bold text-bark">
             {memory ? t('postMemory.titleEdit') : t('postMemory.titleNew')}
           </h2>
           <button
+            aria-label={t('common:a11y.close')}
             onClick={onClose}
             className="text-bark-muted hover:text-bark"
           >
@@ -351,7 +356,7 @@ export default function PostMemoryModal({
               </button>
             </SortableMediaTiles>
             {imageError && (
-              <p className="text-xs text-kaydo mt-1">{imageError}</p>
+              <p role="alert" className="text-xs text-kaydo mt-1">{imageError}</p>
             )}
           </div>
 
@@ -390,7 +395,7 @@ export default function PostMemoryModal({
               </button>
             </div>
             {videoError && (
-              <p className="text-xs text-kaydo mt-1">{videoError}</p>
+              <p role="alert" className="text-xs text-kaydo mt-1">{videoError}</p>
             )}
           </div>
 
@@ -408,6 +413,7 @@ export default function PostMemoryModal({
                       {memo.title || t('postMemory.voiceMemoFallback', { index: i + 1 })}
                     </span>
                     <button
+                      aria-label={t('common:a11y.removeVoiceMemo')}
                       type="button"
                       onClick={() => setVoiceMemos((prev) => prev.filter((_, j) => j !== i))}
                       className="text-bark-muted hover:text-red-500 transition-colors"
@@ -441,8 +447,8 @@ export default function PostMemoryModal({
 
           {/* Title */}
           <div>
-            <label className="block text-sm font-medium text-bark mb-1">{t('postMemory.titleLabel')}</label>
-            <input
+            <label htmlFor={`${formId}-title`} className="block text-sm font-medium text-bark mb-1">{t('postMemory.titleLabel')}</label>
+            <input id={`${formId}-title`}
               name="title"
               value={form.title}
               onChange={handleChange}
@@ -469,10 +475,10 @@ export default function PostMemoryModal({
 
           {/* Quote */}
           <div>
-            <label className="block text-sm font-medium text-bark mb-1">
+            <label htmlFor={`${formId}-quote`} className="block text-sm font-medium text-bark mb-1">
               {t('postMemory.quoteLabel')} <span className="text-bark-muted font-normal">{t('postMemory.quoteHint')}</span>
             </label>
-            <input
+            <input id={`${formId}-quote`}
               name="quote"
               value={form.quote}
               onChange={handleChange}
@@ -484,8 +490,8 @@ export default function PostMemoryModal({
           {/* Two columns: Category & Location */}
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-sm font-medium text-bark mb-1">{t('postMemory.categoryLabel')}</label>
-              <input
+              <label htmlFor={`${formId}-category`} className="block text-sm font-medium text-bark mb-1">{t('postMemory.categoryLabel')}</label>
+              <input id={`${formId}-category`}
                 name="category"
                 value={form.category}
                 onChange={handleChange}
@@ -494,8 +500,8 @@ export default function PostMemoryModal({
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-bark mb-1">{t('postMemory.locationLabel')}</label>
-              <input
+              <label htmlFor={`${formId}-location`} className="block text-sm font-medium text-bark mb-1">{t('postMemory.locationLabel')}</label>
+              <input id={`${formId}-location`}
                 name="location"
                 value={form.location}
                 onChange={handleChange}
@@ -508,8 +514,8 @@ export default function PostMemoryModal({
           {/* Two columns: Date & Author */}
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-sm font-medium text-bark mb-1">{t('postMemory.dateLabel')}</label>
-              <input
+              <label htmlFor={`${formId}-date`} className="block text-sm font-medium text-bark mb-1">{t('postMemory.dateLabel')}</label>
+              <input id={`${formId}-date`}
                 type="date"
                 name="date"
                 value={form.date}
@@ -518,8 +524,8 @@ export default function PostMemoryModal({
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-bark mb-1">{t('postMemory.sharedByLabel')}</label>
-              <input
+              <label htmlFor={`${formId}-authorName`} className="block text-sm font-medium text-bark mb-1">{t('postMemory.sharedByLabel')}</label>
+              <input id={`${formId}-authorName`}
                 name="authorName"
                 value={form.authorName}
                 onChange={handleChange}

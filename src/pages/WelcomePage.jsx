@@ -5,7 +5,7 @@ import { KeyRound, Send, ImagePlus, Copy, Check, Share2, Palette } from 'lucide-
 import AuthPageLayout from '../components/auth/AuthPageLayout'
 import UploadWidget from '../components/admin/UploadWidget'
 import { useAuth } from '../context/AuthContext'
-import { getFamily, updateFamily } from '../services/family'
+import { getFamily, getFamilyAddress, updateFamily } from '../services/family'
 import { MIN_SHARED_PASSWORD_LENGTH, setSharedPassword } from '../services/sharedPassword'
 import { loadSkyDraft } from '../utils/sky/skyDraft'
 import { devError } from '../utils/devLog'
@@ -43,7 +43,12 @@ export default function WelcomePage() {
   useEffect(() => {
     if (!familyId) return
     let active = true
-    getFamily(familyId).then((data) => { if (active) setFamily(data) }).catch(() => {})
+    // With the address the family holds, which is not always the one its
+    // document asks for: a claim can lose to another family signing up at once.
+    getFamily(familyId)
+      .then(async (data) => (data ? { ...data, address: await getFamilyAddress(familyId, data.familySlug) } : data))
+      .then((data) => { if (active) setFamily(data) })
+      .catch(() => {})
     return () => { active = false }
   }, [familyId])
 
@@ -231,8 +236,8 @@ function InviteStep({ family, familyId, password, onDone }) {
   const [copied, setCopied] = useState('')
 
   // The address the settings show too.
-  const link = family?.familySlug
-    ? `${window.location.origin}/family/${family.familySlug}`
+  const link = family?.address
+    ? `${window.location.origin}/family/${family.address}`
     : `${window.location.origin}/?family=${familyId}`
   const familyName = family?.familyName || ''
 

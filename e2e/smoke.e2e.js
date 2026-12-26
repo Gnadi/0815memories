@@ -145,16 +145,23 @@ test('a new admin confirms the email address before the family is founded', asyn
   await visible(page, 'button[type="submit"]').click()
 
   await expect(page.getByText('Confirm your email address').filter({ visible: true })).toBeVisible()
+  // The page shows this as soon as the account exists, while the email is
+  // still being sent: wait for it to be out, or the reload below cancels the
+  // request and no code is ever made.
+  const verifyCode = async () => {
+    const listed = await request.get(`${AUTH_EMULATOR}/emulator/v1/projects/demo-kaydo/oobCodes`)
+    return (await listed.json()).oobCodes
+      .find((c) => c.email === email && c.requestType === 'VERIFY_EMAIL')
+  }
+  await expect.poll(verifyCode).toBeTruthy()
+  const code = await verifyCode()
+
   // Nothing to open before the confirmation: every protected page sends the
   // account back here.
   await page.goto('/home')
   await expect(page).toHaveURL(/\/signup$/)
   await expect(page.getByText('Confirm your email address').filter({ visible: true })).toBeVisible()
 
-  const listed = await request.get(`${AUTH_EMULATOR}/emulator/v1/projects/demo-kaydo/oobCodes`)
-  const code = (await listed.json()).oobCodes
-    .find((c) => c.email === email && c.requestType === 'VERIFY_EMAIL')
-  expect(code).toBeTruthy()
   const confirm = await request.post(identityToolkit('update'), { data: { oobCode: code.oobCode } })
   expect(confirm.ok()).toBe(true)
 
@@ -171,7 +178,9 @@ test('a new admin confirms the email address before the family is founded', asyn
   await expect(page).toHaveURL(/\/home$/)
   await page.getByRole('link', { name: 'Set the password' }).click({ timeout: 20_000 })
   await expect(page).toHaveURL(/\/welcome\?step=password$/)
-  await page.getByLabel('Shared password').fill('our garden gate')
+  // The field, not any region of that name: while the home page was still on
+  // screen, its notice card about the shared password matched getByLabel too.
+  await page.getByRole('textbox', { name: 'Shared password' }).fill('our garden gate')
   await page.getByRole('button', { name: 'Save password' }).click()
   await expect(page.getByRole('link', { name: 'Share the link on WhatsApp' })).toBeVisible({ timeout: 20_000 })
   await expect(page.getByText('our garden gate')).toBeVisible()
@@ -185,6 +194,60 @@ test('a new admin confirms the email address before the family is founded', asyn
   await expect(page.getByRole('heading', { name: 'Post a Memory' })).toHaveCount(0)
   await expect(page.getByRole('heading', { name: 'Set a shared password' })).toHaveCount(0)
   expect(errors).toEqual([])
+})
+
+// The only way a second admin gets into a family, and with it the family key:
+// an admin makes an invite link, the invitee opens it in a browser of their
+// own, signs up, confirms the address and joins through redeemFamilyInvite in
+// the Functions emulator. The family's memories then open decrypted for them.
+test('an invited admin joins the family and reads its memories', async ({ page, browser, request }) => {
+  const errors = collectErrors(page)
+  await signIn(page)
+  await expect(page).toHaveURL(/\/home$/, { timeout: 20_000 })
+  await goTo(page, '/settings')
+  await page.getByRole('button', { name: 'Generate invite link' }).click()
+  const link = await page.locator('input[readonly][value*="/invite?"]').inputValue({ timeout: 20_000 })
+  expect(link).toMatch(/\/invite\?family=.+&token=.+/)
+  expect(errors).toEqual([])
+
+  const invitee = await browser.newContext({ locale: 'en-US' })
+  try {
+    const guest = await invitee.newPage()
+    const guestErrors = collectErrors(guest)
+    const email = `invitee-${Date.now()}@example.com`
+
+    await guest.goto(link)
+    await expect(guest.getByRole('heading', { name: /^Join / }).filter({ visible: true })).toBeVisible({ timeout: 20_000 })
+    await visible(guest, 'input[placeholder="e.g., Sarah Miller"]').fill('Ivy Invitee')
+    await visible(guest, 'input[type="email"]').fill(email)
+    await visible(guest, `input[placeholder="At least ${MIN_PASSWORD_LENGTH} characters"]`).fill('invitee-password')
+    await guest.getByRole('button', { name: 'Join family' }).filter({ visible: true }).click()
+
+    await expect(guest.getByText('Confirm your email address').filter({ visible: true })).toBeVisible({ timeout: 20_000 })
+    // The step shows while the confirmation is still being sent.
+    let code
+    await expect.poll(async () => {
+      const listed = await request.get(`${AUTH_EMULATOR}/emulator/v1/projects/demo-kaydo/oobCodes`)
+      code = (await listed.json()).oobCodes
+        .find((c) => c.email === email && c.requestType === 'VERIFY_EMAIL')
+      return Boolean(code)
+    }, { timeout: 10_000 }).toBe(true)
+    const confirm = await request.post(identityToolkit('update'), { data: { oobCode: code.oobCode } })
+    expect(confirm.ok()).toBe(true)
+    await guest.getByRole('button', { name: "I've confirmed it" }).filter({ visible: true }).click()
+
+    await guest.getByRole('button', { name: /^Join / }).filter({ visible: true }).click({ timeout: 20_000 })
+    await expect(guest).toHaveURL(/\/home$/, { timeout: 20_000 })
+    // Decrypted with the family key the invite handed over.
+    await expect(guest.getByText('Summer at Monterey Bay').first()).toBeVisible({ timeout: 20_000 })
+
+    // The link is spent.
+    await goTo(guest, link)
+    await expect(guest.getByText('This invite link has already been used.')).toBeVisible({ timeout: 20_000 })
+    expect(guestErrors).toEqual([])
+  } finally {
+    await invitee.close()
+  }
 })
 
 // The way in from the landing page: a visitor makes a birth sky without an
@@ -291,7 +354,7 @@ test('an admin signs in and every section opens', async ({ page }) => {
     ['/timeline', 'Smart Timeline'],
     ['/recipes', 'The Recipe Vault'],
     ['/scrapbook', 'Scrapbooks'],
-    ['/blackbox', 'The Black Box'],
+    ['/blackbox', 'The Vault'],
     ['/collages', 'Collages'],
     ['/highlights', 'Highlight video'],
     ['/our-year', 'Our Year'],

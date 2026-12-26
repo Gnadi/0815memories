@@ -25,6 +25,7 @@ import {
   doc,
   getDoc,
   setDoc,
+  writeBatch,
   Timestamp,
   updateDoc,
 } from 'firebase/firestore'
@@ -41,6 +42,19 @@ import {
 
 // Set by `firebase emulators:exec`; absent during a plain `npm test`.
 const EMULATOR = globalThis.process?.env?.FIRESTORE_EMULATOR_HOST
+
+// How the app founds a family (src/services/family.js): the family and its
+// founder's count in one batch, as firestore.rules requires (foundingCounted).
+async function foundFamily(db, familyId, data) {
+  const uid = data.adminUid
+  const founderRef = doc(db, 'founders', uid)
+  const founder = await getDoc(founderRef).catch(() => null)
+  const count = founder?.exists() ? founder.data().count : 0
+  const batch = writeBatch(db)
+  batch.set(doc(db, 'families', familyId), data)
+  batch.set(founderRef, { count: count + 1, lastFamilyId: familyId })
+  return batch.commit()
+}
 
 const FAMILY = 'family-1'
 const OWNER = 'uid-owner'
@@ -116,8 +130,8 @@ describe.skipIf(!EMULATOR)('family deletion rules', () => {
 
   it('refuses a family founded with a deletion date', async () => {
     const founding = { adminUid: 'uid-new', adminUids: ['uid-new'], familyName: 'New', encryptionKeyJwk: KEY }
-    await assertFails(setDoc(doc(as('uid-new'), 'families', 'family-new'), { ...founding, deletion: inTwoWeeks() }))
-    await assertSucceeds(setDoc(doc(as('uid-new'), 'families', 'family-new'), founding))
+    await assertFails(foundFamily(as('uid-new'), 'family-new', { ...founding, deletion: inTwoWeeks() }))
+    await assertSucceeds(foundFamily(as('uid-new'), 'family-new', founding))
   })
 
   it('still lets nobody delete the family document', async () => {

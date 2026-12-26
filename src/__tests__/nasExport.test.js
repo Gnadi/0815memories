@@ -64,11 +64,31 @@ vi.mock('jszip', () => {
       }
     }
     generateAsync = async () => new Blob(['zip'])
+    // Emits two chunks, as JSZip's internal stream does when resumed.
+    generateInternalStream() {
+      const handlers = {}
+      let sent = 0
+      const chunks = [new Uint8Array([1, 2]), new Uint8Array([3])]
+      const stream = {
+        on: (event, fn) => { handlers[event] = fn; return stream },
+        pause: () => { stream.paused = true },
+        resume: () => {
+          stream.paused = false
+          queueMicrotask(() => {
+            while (!stream.paused && sent < chunks.length) handlers.data(chunks[sent++])
+            if (sent === chunks.length && !stream.ended) { stream.ended = true; handlers.end() }
+          })
+        },
+      }
+      return stream
+    }
   }
   return { default: FakeZip }
 })
 
 import { runNasExport } from '../services/nasExport'
+import { decryptBlob } from '../utils/encryption'
+import { saveAs } from 'file-saver'
 
 const FAMILY = 'fam1'
 const UID = 'uid-a'
@@ -98,13 +118,14 @@ function respond({ collections = {}, capsuleContents = {}, letters = {} } = {}) 
   })
 }
 
-async function run() {
-  await runNasExport({
+async function run(options = {}) {
+  return runNasExport({
     familyId: FAMILY,
     familyName: 'Test',
     uid: UID,
     encryptionKey: { fake: true },
     onProgress: () => {},
+    ...options,
   })
 }
 
@@ -488,5 +509,99 @@ describe('a stored field named id', () => {
     expect(mediaPaths).toHaveLength(1)
     expect(mediaPaths[0]).toMatch(/\/media\/memories\/real1\/image-0\.enc$/)
     for (const path of Object.keys(zipFiles)) expect(path).not.toContain('..')
+  })
+})
+
+/* Every encrypted upload is a raw Cloudinary file with no extension, so the
+   archive named every photo `.bin`. And a file whose decryption failed went in
+   as ciphertext, counted as backed up, with nothing on screen to say so —
+   while the dialog for deleting the family points at this very export. */
+describe('what the media files are, and the ones that are missing', () => {
+  const RAW = 'https://res.cloudinary.com/kaydo/raw/upload/v1/kaydo/abc'
+  const LEGACY = 'https://res.cloudinary.com/kaydo/image/upload/v1/old.png'
+  const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0, 0, 0])
+  const M4A = new Uint8Array([0, 0, 0, 0x20, 0x66, 0x74, 0x79, 0x70, 0x4d, 0x34, 0x41, 0x20])
+
+  function withMemory(images, voiceMemos = []) {
+    respond({ collections: { memories: [{ id: 'm1', familyId: FAMILY, title: 'Beach', images, voiceMemos }] } })
+    globalThis.fetch = vi.fn(async (url) => ({ ok: true, blob: async () => new Blob([url]) }))
+  }
+  const media = () => Object.keys(zipFiles).filter((k) => k.includes('/media/')).map((k) => k.split('/').pop())
+
+  it('names a file by what it turns out to be once decrypted', async () => {
+    withMemory([RAW], [{ url: `${RAW}2` }])
+    decryptBlob
+      .mockImplementationOnce(async () => new Blob([JPEG]))
+      .mockImplementationOnce(async () => new Blob([M4A]))
+    await run()
+    expect(media().sort()).toEqual(['image-0.jpg', 'voicememo-0.m4a'])
+  })
+
+  it('falls back to .bin, not to the extension of the ciphertext', async () => {
+    withMemory([`${RAW}.dat`])
+    await run()
+    expect(media()).toEqual(['image-0.bin'])
+  })
+
+  it('leaves out a file it could not decrypt, and says so', async () => {
+    withMemory([RAW])
+    decryptBlob.mockImplementationOnce(async () => { throw new Error('OperationError') })
+    const result = await run()
+    expect(media()).toEqual([])
+    expect(manifest().failedDownloads).toEqual([
+      expect.objectContaining({ url: RAW, error: expect.stringContaining('decrypt') }),
+    ])
+    expect(result).toMatchObject({ mediaFiles: 0, failedDownloads: 1 })
+  })
+
+  it('does not write ciphertext when there is no key', async () => {
+    withMemory([RAW])
+    const result = await run({ encryptionKey: null })
+    expect(media()).toEqual([])
+    expect(result.failedDownloads).toBe(1)
+  })
+
+  it('keeps a file from before encryption as it is', async () => {
+    withMemory([LEGACY])
+    decryptBlob.mockImplementationOnce(async () => { throw new Error('OperationError') })
+    const result = await run()
+    expect(media()).toEqual(['image-0.png'])
+    expect(result.failedDownloads).toBe(0)
+  })
+
+  it('lists which file holds which URL', async () => {
+    withMemory([RAW])
+    decryptBlob.mockImplementationOnce(async () => new Blob([JPEG]))
+    await run()
+    expect(manifest().media).toEqual([{ url: RAW, file: 'media/memories/m1/image-0.jpg' }])
+  })
+
+  it('reports the sealed capsules it could not include', async () => {
+    respond({
+      collections: { blackbox: [{ id: 'sealed', familyId: FAMILY, title: 'For later' }] },
+      capsuleContents: { sealed: 'sealed' },
+    })
+    globalThis.fetch = vi.fn()
+    expect((await run()).stillSealed).toBe(1)
+  })
+
+  it('streams the archive into a chosen file instead of a download', async () => {
+    withMemory([])
+    const written = []
+    const writable = {
+      write: vi.fn(async (chunk) => { written.push(...chunk) }),
+      close: vi.fn(async () => {}),
+      abort: vi.fn(async () => {}),
+    }
+    await run({ fileHandle: { createWritable: async () => writable } })
+    expect(written).toEqual([1, 2, 3])
+    expect(writable.close).toHaveBeenCalled()
+    expect(saveAs).not.toHaveBeenCalled()
+  })
+
+  it('offers an ordinary download without one', async () => {
+    withMemory([])
+    await run()
+    expect(saveAs).toHaveBeenCalledWith(expect.any(Blob), expect.stringMatching(/^Kaydo-Export-\d{4}-\d{2}-\d{2}\.zip$/))
   })
 })

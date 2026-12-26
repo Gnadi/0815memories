@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { X, ChefHat, GitFork, Copy, Share2 } from 'lucide-react'
 import EncryptedImage from '../media/EncryptedImage'
+import useDialogFocus from '../../hooks/useDialogFocus'
 
 function computeDiffTags(versA, versB) {
   // Map A ingredients by normalized name for O(1) lookup and full-text comparison
@@ -58,6 +59,9 @@ export default function RecipeComparisonModal({ versionA, versionB, allVersions,
   const [localA, setLocalA] = useState(versionA)
   const [localB, setLocalB] = useState(versionB)
   const [copied, setCopied] = useState(false)
+  const dialogRef = useRef(null)
+  const titleId = useId()
+  useDialogFocus(dialogRef, true, undefined, { onEscape: onClose })
 
   const { enrichedA, enrichedB } = computeDiffTags(localA, localB)
 
@@ -101,24 +105,25 @@ export default function RecipeComparisonModal({ versionA, versionB, allVersions,
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-sm">
       <div className="min-h-full flex items-start justify-center p-4 py-8">
-        <div className="w-full max-w-5xl bg-cream rounded-3xl shadow-2xl overflow-hidden">
+        <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} className="w-full max-w-5xl bg-cream rounded-3xl shadow-2xl overflow-hidden">
 
           {/* Header */}
           <div className="flex items-start justify-between p-5 border-b border-cream-dark">
             <div>
               <p className="text-xs font-bold uppercase tracking-widest text-kaydo mb-1">
-                Recipe Fork
+                {t('compare.eyebrow')}
               </p>
-              <h2 className="text-2xl font-bold text-bark">Comparison View</h2>
+              <h2 id={titleId} className="text-2xl font-bold text-bark">{t('compare.title')}</h2>
               <p className="text-sm text-bark-muted mt-1">
-                Tracing the culinary journey across {Math.abs((localB.year || 0) - (localA.year || 0))} years of taste and tradition.
+                {t('compare.subtitle', { count: Math.abs((localB.year || 0) - (localA.year || 0)) })}
               </p>
             </div>
             <button
               onClick={onClose}
+              aria-label={t('compare.close')}
               className="w-10 h-10 rounded-full bg-bark/10 flex items-center justify-center text-bark hover:bg-bark/20 transition-colors shrink-0 ml-4"
             >
-              <X className="w-5 h-5" />
+              <X className="w-5 h-5" aria-hidden="true" />
             </button>
           </div>
 
@@ -126,6 +131,7 @@ export default function RecipeComparisonModal({ versionA, versionB, allVersions,
           {allVersions.length > 2 && (
             <div className="flex items-center gap-3 px-5 py-3 bg-warm-white border-b border-cream-dark text-sm">
               <select
+                aria-label={t('compare.versionA')}
                 value={localA.id}
                 onChange={(e) => {
                   const v = allVersions.find((v) => v.id === e.target.value)
@@ -137,8 +143,9 @@ export default function RecipeComparisonModal({ versionA, versionB, allVersions,
                   <option key={v.id} value={v.id}>{v.year}: {v.title}</option>
                 ))}
               </select>
-              <span className="text-bark-muted font-bold">vs</span>
+              <span className="text-bark-muted font-bold">{t('compare.versus')}</span>
               <select
+                aria-label={t('compare.versionB')}
                 value={localB.id}
                 onChange={(e) => {
                   const v = allVersions.find((v) => v.id === e.target.value)
@@ -167,21 +174,21 @@ export default function RecipeComparisonModal({ versionA, versionB, allVersions,
               )}
               <div className="p-4">
                 <div className="inline-block text-[10px] font-bold uppercase tracking-wider bg-stone-200 text-stone-600 rounded-full px-2 py-0.5 mb-2">
-                  Original Branch
+                  {t('compare.originalBranch')}
                 </div>
                 <h3 className="text-lg font-bold text-bark leading-tight">{localA.title}</h3>
                 <p className="text-xs text-bark-muted mt-0.5">{localA.year} · {localA.author}</p>
 
                 <div className="mt-4">
                   <p className="text-xs font-semibold text-bark flex items-center gap-1.5 mb-2">
-                    <span>🍴</span> Core Ingredients
+                    <span aria-hidden="true">🍴</span> {t('compare.coreIngredients')}
                   </p>
                   <div>
                     {enrichedA.map((ing, i) => (
                       <IngredientRow key={i} ing={ing} />
                     ))}
                     {enrichedA.length === 0 && (
-                      <p className="text-xs text-bark-muted">No ingredients listed.</p>
+                      <p className="text-xs text-bark-muted">{t('compare.noIngredients')}</p>
                     )}
                   </div>
                 </div>
@@ -192,26 +199,26 @@ export default function RecipeComparisonModal({ versionA, versionB, allVersions,
             <div className="bg-bark rounded-2xl p-5 text-white flex flex-col gap-4 shadow-sm">
               <div className="text-center">
                 <p className="text-[10px] font-bold uppercase tracking-widest text-white/50 mb-1">
-                  Evolutionary Shift
+                  {t('compare.evolutionaryShift')}
                 </p>
                 <div className="flex justify-center gap-3 flex-wrap mt-2">
                   {addedCount > 0 && (
                     <span className="text-xs font-semibold bg-green-500/20 text-green-300 rounded-full px-2.5 py-1">
-                      +{addedCount} Added
+                      {t('compare.added', { count: addedCount })}
                     </span>
                   )}
                   {actualRemovedCount > 0 && (
                     <span className="text-xs font-semibold bg-red-500/20 text-red-300 rounded-full px-2.5 py-1">
-                      −{actualRemovedCount} Removed
+                      {t('compare.removed', { count: actualRemovedCount })}
                     </span>
                   )}
                   {modifiedCount > 0 && (
                     <span className="text-xs font-semibold bg-amber-500/20 text-amber-300 rounded-full px-2.5 py-1">
-                      ~{modifiedCount} Modified
+                      {t('compare.modified', { count: modifiedCount })}
                     </span>
                   )}
                   {addedCount === 0 && actualRemovedCount === 0 && modifiedCount === 0 && (
-                    <span className="text-xs text-white/40">No ingredient changes</span>
+                    <span className="text-xs text-white/40">{t('compare.noChanges')}</span>
                   )}
                 </div>
               </div>
@@ -220,13 +227,13 @@ export default function RecipeComparisonModal({ versionA, versionB, allVersions,
               {localB.forkReason && (
                 <div className="bg-white/5 rounded-xl p-3">
                   <p className="text-[10px] font-bold uppercase tracking-wider text-white/40 mb-1.5">
-                    Reason for the Fork
+                    {t('compare.forkReasonLabel')}
                   </p>
                   <p className="text-sm italic text-white/80 leading-relaxed">
                     "{localB.forkReason}"
                   </p>
                   <p className="text-xs text-white/40 mt-2">
-                    — {localB.author}, {localB.year}
+                    {t('compare.forkAttribution', { author: localB.author, year: localB.year })}
                   </p>
                 </div>
               )}
@@ -235,7 +242,7 @@ export default function RecipeComparisonModal({ versionA, versionB, allVersions,
               {localB.chefNote && (
                 <div className="bg-white/5 rounded-xl p-3">
                   <p className="text-[10px] font-bold uppercase tracking-wider text-white/40 mb-1.5">
-                    Chef's Secret Tip
+                    {t('compare.chefTip')}
                   </p>
                   <p className="text-sm text-white/70 italic leading-relaxed">
                     "{localB.chefNote}"
@@ -249,14 +256,14 @@ export default function RecipeComparisonModal({ versionA, versionB, allVersions,
                   className="flex items-center justify-center gap-2 w-full bg-white/10 hover:bg-white/20 text-white text-xs font-semibold py-2.5 rounded-xl transition-colors"
                 >
                   <Copy className="w-3.5 h-3.5" />
-                  {copied ? 'Copied!' : 'Merge Notes to History'}
+                  {copied ? t('compare.copied') : t('compare.mergeNotes')}
                 </button>
                 <button
                   onClick={handleShare}
                   className="flex items-center justify-center gap-2 w-full bg-kaydo hover:bg-kaydo-light text-white text-xs font-semibold py-2.5 rounded-xl transition-colors"
                 >
                   <Share2 className="w-3.5 h-3.5" />
-                  Share Fork
+                  {t('compare.shareFork')}
                 </button>
               </div>
             </div>
@@ -272,21 +279,21 @@ export default function RecipeComparisonModal({ versionA, versionB, allVersions,
               )}
               <div className="p-4">
                 <div className="inline-block text-[10px] font-bold uppercase tracking-wider bg-kaydo text-white rounded-full px-2 py-0.5 mb-2">
-                  {localB.year} Fork
+                  {t('compare.yearFork', { year: localB.year })}
                 </div>
                 <h3 className="text-lg font-bold text-bark leading-tight">{localB.title}</h3>
                 <p className="text-xs text-bark-muted mt-0.5">{localB.year} · {localB.author}</p>
 
                 <div className="mt-4">
                   <p className="text-xs font-semibold text-bark flex items-center gap-1.5 mb-2">
-                    <span>🌿</span> New Substitutions
+                    <span aria-hidden="true">🌿</span> {t('compare.newSubstitutions')}
                   </p>
                   <div>
                     {enrichedB.map((ing, i) => (
                       <IngredientRow key={i} ing={ing} />
                     ))}
                     {enrichedB.length === 0 && (
-                      <p className="text-xs text-bark-muted">No ingredients listed.</p>
+                      <p className="text-xs text-bark-muted">{t('compare.noIngredients')}</p>
                     )}
                   </div>
                 </div>
@@ -299,7 +306,7 @@ export default function RecipeComparisonModal({ versionA, versionB, allVersions,
           <div className="px-5 pb-5 text-center">
             <p className="text-xs text-bark-muted flex items-center justify-center gap-1.5">
               <GitFork className="w-3 h-3" />
-              {allVersions.length} generation{allVersions.length !== 1 ? 's' : ''} of shared history
+              {t('compare.generations', { count: allVersions.length })}
             </p>
           </div>
 

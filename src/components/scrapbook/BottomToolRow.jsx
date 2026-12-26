@@ -117,6 +117,7 @@ export default function BottomToolRow({
             <div className="flex items-center justify-between px-4 pt-3 pb-1 border-b border-cream-dark">
               <h3 className="text-sm font-semibold text-bark">{panelTitle}</h3>
               <button
+                aria-label={t('common:a11y.close')}
                 type="button"
                 onClick={() => setOpenPanel(null)}
                 className="p-1 rounded-lg hover:bg-cream text-bark-muted hover:text-bark"

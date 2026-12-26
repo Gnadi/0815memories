@@ -1,7 +1,9 @@
-import { useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useReloadGuard } from '../../hooks/useReloadGuard'
 import { X, Loader2 } from 'lucide-react'
 import { defaultQuizQuestions, emptyKeepsakes, suggestChapterPeriod, suggestChapterTitle } from '../../utils/ourYear'
+import useDialogFocus from '../../hooks/useDialogFocus'
 
 const toInputValue = (date) => {
   const d = new Date(date)
@@ -23,6 +25,9 @@ const fromInputValue = (value) => {
 export default function NewChapterModal({ ritual, chapters, onClose, onCreate }) {
   const { t } = useTranslation('ourYear')
 
+  // What is filled in here is lost to a reload.
+  useReloadGuard()
+
   const [suggestion] = useState(() => suggestChapterPeriod(ritual, chapters))
   const [title, setTitle] = useState(() => {
     const auto = suggestChapterTitle(suggestion.start, suggestion.end, chapters.length)
@@ -31,6 +36,9 @@ export default function NewChapterModal({ ritual, chapters, onClose, onCreate })
   const [start, setStart] = useState(() => toInputValue(suggestion.start))
   const [end, setEnd] = useState(() => toInputValue(suggestion.end))
   const [saving, setSaving] = useState(false)
+  const dialogRef = useRef(null)
+  const titleId = useId()
+  useDialogFocus(dialogRef, true, undefined, { onEscape: saving ? undefined : onClose })
   const [error, setError] = useState('')
 
   const handleSubmit = async (e) => {
@@ -68,10 +76,10 @@ export default function NewChapterModal({ ritual, chapters, onClose, onCreate })
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/50" onClick={onClose} />
 
-      <div className="relative bg-warm-white rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-xl">
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} className="relative bg-warm-white rounded-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-xl">
         <div className="flex items-center justify-between p-5 border-b border-cream-dark sticky top-0 bg-warm-white rounded-t-2xl z-10">
-          <h2 className="text-lg font-bold text-bark">{t('chapter.newTitle')}</h2>
-          <button type="button" onClick={onClose} className="text-bark-muted hover:text-bark">
+          <h2 id={titleId} className="text-lg font-bold text-bark">{t('chapter.newTitle')}</h2>
+          <button aria-label={t('common:a11y.close')} type="button" onClick={onClose} className="text-bark-muted hover:text-bark">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -118,7 +126,7 @@ export default function NewChapterModal({ ritual, chapters, onClose, onCreate })
             <p className="text-xs text-bark-muted mt-1.5">{t('chapter.periodHint')}</p>
           </div>
 
-          {error && <p className="text-xs text-red-500 text-center">{error}</p>}
+          {error && <p role="alert" className="text-xs text-red-500 text-center">{error}</p>}
 
           <button
             type="submit"

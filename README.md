@@ -46,8 +46,9 @@
 
 - Photos, videos, voice memos, the text of memories and moments, journal entries, recipes, scrapbooks and Vault content are encrypted **client-side** with **AES-256-GCM** (Web Crypto API) before upload — see `src/utils/encryption.js` and `src/utils/encryptedUpload.js`
 - Moments are the newest of these: until November 2026 their caption, location, category and label were stored in clear. An admin's browser encrypts the older ones the next time it opens the app, and `firestore.rules` refuses a new moment that is not encrypted — see *Encryption* in `docs/architecture.md`
+- Likewise, until December 2026, the title, mood and volume of journal entries and the titles of videos and voice memos, which are encrypted the same way since
 - Media is stored as raw ciphertext (Cloudinary `raw` resources); the server never receives a renderable image
-- Because of that, uploads are bound by Cloudinary's **raw** file-size cap (10 MB on the free plan), not the far higher video cap. Files above the cap are rejected before upload with a message naming the size and the limit; raise `VITE_CLOUDINARY_MAX_UPLOAD_BYTES` after upgrading the plan
+- Because of that, uploads are bound by Cloudinary's **raw** file-size cap (10 MB on the free plan), not the far higher video cap. Files above the cap are rejected before upload with a message naming the size and the limit; raise `VITE_CLOUDINARY_MAX_UPLOAD_BYTES` after upgrading the plan, and the functions' `MEDIA_MAX_FILE_MB` with it: the two are the same limit
 - Images deliberately left unencrypted: only the public login-page design assets, which must render before anyone is authenticated
 - The **monthly best-of** analyses no photo, anywhere: it is put together in the browser from what the family wrote about its entries, stored encrypted, and its music is synthesized on the device rather than downloaded. The server's part, the push on the 1st, only counts photo URLs per family and month — see `docs/best-of.md`
 - **Printed books are the one deliberate exception for family photos:** a print shop can only print what it can read, so ordering a book creates an unencrypted PDF of it. The order dialog says so before anything is rendered. The file goes to Firebase Storage under `printFiles/{familyId}/…`; `storage.rules` lets only that family's admins write or read it, makes it write-once (the link Peecho holds cannot be pointed at other content), and closes the rest of the bucket. Peecho gets a private download link, and the `purgePrintFiles` Cloud Function deletes every print file after 30 days
@@ -117,7 +118,7 @@ npm run dev:local
 
 That starts the Firebase emulators (Auth, Firestore, Functions, Storage; UI on
 http://127.0.0.1:4000), seeds a demo family and opens the app on
-http://localhost:5173. Needs Node 22 and Java 11+ for the Firestore emulator —
+http://localhost:5173. Needs Node 24 and Java 11+ for the Firestore emulator —
 or open the repository in GitHub Codespaces / a VS Code Dev Container
 (`.devcontainer/`), which brings both.
 
@@ -147,7 +148,7 @@ else does.
    - Deploy the Cloud Functions with `firebase deploy --only functions` (needs the Blaze plan). Viewer login is one of them, so the app is not fully usable without this step
    - Push notifications additionally need a Web Push certificate: Firebase Console → Cloud Messaging → Web Push certificates, then `VITE_FIREBASE_VAPID_KEY`. See `docs/plan-notifications.md` for how the pieces fit together
 
-4. Set up Cloudinary. Uploads are signed by the `signUpload` Cloud Function: store the API key and secret with `firebase functions:secrets:set CLOUDINARY_API_KEY` and `firebase functions:secrets:set CLOUDINARY_API_SECRET`. The upload limits are the `MEDIA_UPLOADS_PER_HOUR` and `MEDIA_FAMILY_STORAGE_MB` parameters; a file counts against the family's storage at `MEDIA_MAX_FILE_MB` (the plan's largest file, 10 by default) until the daily `purgeUnusedMedia` run has looked its real size up on Cloudinary. The daily `purgeUnusedMedia` function deletes files nothing uses; it only reports what it would delete until you set `MEDIA_PURGE_DRY_RUN` to `false` and `CLOUDINARY_CLOUD_NAME` to your cloud name, which you should do only after its logs have looked right for a few weeks. Files from before the ledger are never deleted by it: families mark the ones they use under *Settings → Index your photos and videos*, and the weekly `reportLegacyMedia` writes to `mediaReports` how many are left unclaimed. Vercel needs neither key nor secret.
+4. Set up Cloudinary. Uploads are signed by the `signUpload` Cloud Function: store the API key and secret with `firebase functions:secrets:set CLOUDINARY_API_KEY` and `firebase functions:secrets:set CLOUDINARY_API_SECRET`. The upload limits are the `MEDIA_UPLOADS_PER_HOUR` and `MEDIA_FAMILY_STORAGE_MB` parameters; a file counts against the family's storage at `MEDIA_MAX_FILE_MB` (the plan's largest file, 10 by default, and always the same as `VITE_CLOUDINARY_MAX_UPLOAD_BYTES` in MB) until the daily `purgeUnusedMedia` run has looked its real size up on Cloudinary. The daily `purgeUnusedMedia` function deletes files nothing uses; it only reports what it would delete until you set `MEDIA_PURGE_DRY_RUN` to `false` and `CLOUDINARY_CLOUD_NAME` to your cloud name, which you should do only after its logs have looked right for a few weeks. Files from before the ledger in a shared folder are never deleted by it (those of 10 to 23 October 2026, in a folder per family, are): families mark the ones they use under *Settings → Index your photos and videos*, and the weekly `reportLegacyMedia` writes to `mediaReports` how many are left unclaimed. Vercel needs neither key nor secret.
 
 5. Start the dev server:
    ```bash
@@ -216,7 +217,8 @@ Every pull request and every push to `main` runs:
 The actions are pinned to commit SHAs rather than tags, since a tag can be
 moved. Dependabot (`.github/dependabot.yml`) opens a weekly pull request that
 moves the pins, and one per lockfile for npm minor and patch updates; major
-updates come one at a time. The Node version for all of it is in `.nvmrc`.
+updates come one at a time. The Node version for all of it is in `.nvmrc`;
+the deployed functions run on Node 22 (see Cloud Functions).
 
 ## Cloud Functions
 
@@ -238,7 +240,7 @@ To switch it on, in Settings → Secrets and variables → Actions → Variables
 | Name | Value |
 | --- | --- |
 | `DEPLOY_FUNCTIONS` | `true` |
-| `FUNCTIONS_ENV` | The contents of your `functions/.env.<project-id>`: one `NAME=value` per line for the parameters you have changed (`MEDIA_PURGE_DRY_RUN`, `CLOUDINARY_CLOUD_NAME`, `PEECHO_API_BASE`, the `MEDIA_*` limits). A parameter left out is deployed with its default, so the media clean-up goes back to a dry run if `MEDIA_PURGE_DRY_RUN=false` is missing here |
+| `FUNCTIONS_ENV` | The contents of your `functions/.env.<project-id>`: one `NAME=value` per line for the parameters you have changed (`MEDIA_PURGE_DRY_RUN`, `CLOUDINARY_CLOUD_NAME`, `PEECHO_API_BASE`, the `MEDIA_*` limits), and always `ENFORCE_APP_CHECK=true` or `ENFORCE_APP_CHECK=false` (without it, or with the variable empty, the deploy stops). A parameter left out is deployed with its default, so the media clean-up goes back to a dry run if `MEDIA_PURGE_DRY_RUN=false` is missing here |
 
 The secrets (`CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `PEECHO_API_KEY`)
 stay in Secret Manager and are not part of this.
@@ -316,8 +318,10 @@ in the meantime.
 ## Firestore rules & indexes
 
 `firestore.rules` and `firestore.indexes.json` are deployed by GitHub Actions
-(`.github/workflows/firebase-firestore.yml`) as soon as a change to either one
-lands on `main` — i.e. on merge. The rules tests run on every pull request,
+(`.github/workflows/firebase-firestore.yml`) on every push to `main`, whether
+or not the push changed them, so a cancelled or failed run is made good by
+the next one. `storage.rules` are deployed by the same run once the
+repository variable `DEPLOY_STORAGE_RULES` is `true` (see Printed books). The rules tests run on every pull request,
 not only on those that touch the rules: they also check that the queries the
 client makes are still allowed, and those queries live all over `src/`.
 
@@ -433,8 +437,14 @@ in your Peecho account.
 Print files are deleted after 30 days by `purgePrintFiles`
 (`PRINT_FILE_RETENTION_DAYS` in `functions/printFiles.js` and
 `src/utils/printBook.js`); the order dialog shows the family that number.
-`storage.rules` is not deployed by the Firestore workflow. Its tests run with
-the others in `npm run test:rules`, which also starts the Storage emulator.
+Once Storage is turned on, set the repository variable `DEPLOY_STORAGE_RULES`
+to `true` (Settings → Secrets and variables → Actions → Variables), and the
+Firestore workflow deploys `storage.rules` with the Firestore rules on every
+push to `main`. The service account's Firebase Rules Admin role covers it;
+if the deploy reports a missing permission on the bucket, also grant it
+Storage Admin (`roles/storage.admin`) on the project. The rules' tests run
+with the others in `npm run test:rules`, which also starts the Storage
+emulator.
 
 ## Dependency audit
 

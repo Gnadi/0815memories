@@ -3,8 +3,8 @@
  *
  * Media is stored on Cloudinary as `raw` resources because it is encrypted
  * before it leaves the browser, and Cloudinary cannot transform bytes it
- * cannot read. That makes getThumbnailUrl() in config/cloudinary.js unusable
- * for family media: a 64px story circle downloads and decrypts exactly the
+ * cannot read. A transformation URL is no use for family media: without a
+ * thumbnail of its own, a 64px story circle downloads and decrypts exactly the
  * same multi-megabyte original as the fullscreen view.
  *
  * So the downscale has to happen here, before encryption, and ship as a second

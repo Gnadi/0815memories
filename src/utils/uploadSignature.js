@@ -1,6 +1,5 @@
 import { auth, functions } from '../config/firebase'
 import { CLOUDINARY_CLOUD_NAME } from '../config/cloudinary'
-import { readStored } from './authStorage'
 
 // Thrown when signUpload refuses for a quota; `reason` is 'rate' (too many
 // uploads this hour) or 'storage' (the family's space is used up). Matched on
@@ -14,6 +13,19 @@ const MAX_BATCH = 20
 // Requests waiting for a signature, per family and kind, and whether a call
 // for them is under way.
 const queues = new Map()
+
+// The family this tab's session works in, set by the auth provider. Uploads
+// used to be signed for the family in localStorage, which every tab shares:
+// an admin who redeemed an invite to a second family in another tab had the
+// next photo of the first tab signed for the second, so its ledger entry
+// belonged to a family no document of which named it, and the clean-up would
+// have deleted the photo.
+let sessionFamilyId = null
+
+/** Called by the auth provider whenever the session's family changes. */
+export function setUploadFamily(familyId) {
+  sessionFamilyId = familyId || null
+}
 
 function signingError(error) {
   if (error?.code === 'functions/resource-exhausted') {
@@ -76,7 +88,7 @@ async function drain(key, familyId, kind) {
  */
 export async function fetchUploadSignature(kind = 'encrypted') {
   if (!auth?.currentUser || !functions) throw new Error('Sign in to upload')
-  const familyId = readStored('fh_familyId')
+  const familyId = sessionFamilyId
   if (!familyId) throw new Error('Sign in to upload')
 
   const key = `${familyId}/${kind}`

@@ -9,6 +9,7 @@ import { thumbAt, tinyPreviewAt } from '../../utils/mediaThumbs'
 import { rememberFeedMemory } from '../../utils/feedPosition'
 import CardFullscreenButton from './CardFullscreenButton'
 import { resolvePolaroidBorder, isLightPolaroidColor, getPolaroidFramePattern } from './polaroidBorder'
+import { cardLinkProps, CARD_FOCUS_RING } from '../../utils/cardLink'
 
 const WIDTH_PRESETS = {
   thin: { frame: 8, captionBottom: 72, titleClass: 'text-base', subtitleClass: 'text-[11px]' },
@@ -65,12 +66,12 @@ export default function MemoryCardPolaroid({ memory, onEdit, onDelete }) {
 
   return (
     <div
-      className={`cursor-pointer relative ${showMenu ? 'z-30' : ''}`}
+      className={`cursor-pointer relative ${showMenu ? 'z-30' : ''} ${CARD_FOCUS_RING}`}
       data-memory-id={memory.id}
-      onClick={() => {
+      {...cardLinkProps(() => {
         rememberFeedMemory(memory.id)
         navigate(`/memory/${memory.id}`)
-      }}
+      }, memory.title)}
       style={{ transform: 'rotate(-1.2deg)', transition: 'transform 200ms' }}
     >
       <div
@@ -150,12 +151,14 @@ export default function MemoryCardPolaroid({ memory, onEdit, onDelete }) {
           {allImages.length > 1 && (
             <>
               <button
+                aria-label={t('common:a11y.previousPhoto')}
                 onClick={prevImg}
                 className="absolute left-2 top-1/2 -translate-y-1/2 z-10 w-7 h-7 bg-black/40 hover:bg-black/60 rounded-full flex items-center justify-center text-white transition-colors"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
               <button
+                aria-label={t('common:a11y.nextPhoto')}
                 onClick={nextImg}
                 className="absolute right-2 top-1/2 -translate-y-1/2 z-10 w-7 h-7 bg-black/40 hover:bg-black/60 rounded-full flex items-center justify-center text-white transition-colors"
               >
@@ -165,8 +168,10 @@ export default function MemoryCardPolaroid({ memory, onEdit, onDelete }) {
                 {imgIndex + 1} / {allImages.length}
               </span>
               <div className="absolute bottom-2 left-1/2 -translate-x-1/2 z-10 flex gap-1">
+                {/* For a pointer only: the arrows do the same with a name and a target big enough to tap, so the dots stay out of the tab order and the screen reader. */}
                 {allImages.map((_, i) => (
                   <button
+                    tabIndex={-1} aria-hidden="true"
                     key={i}
                     onClick={(e) => {
                       e.stopPropagation()
@@ -266,6 +271,7 @@ export default function MemoryCardPolaroid({ memory, onEdit, onDelete }) {
           {isAdmin && (
             <div className="relative -mt-1">
               <button
+                aria-label={t('common:a11y.moreOptions')} aria-haspopup="menu" aria-expanded={showMenu}
                 onClick={(e) => {
                   e.stopPropagation()
                   setShowMenu(!showMenu)

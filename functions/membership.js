@@ -17,12 +17,17 @@
  * clock come in as arguments, so the tests can stub them.
  */
 
+import { MEDIA_RATES } from './mediaSigning.js'
+
 const FAMILY_ID = /^[A-Za-z0-9_-]{1,100}$/
 // An invite's document id: 32 random bytes, base64url (src/utils/inviteToken.js).
 // Checked because it becomes part of a document path.
 const INVITE_TOKEN = /^[A-Za-z0-9_-]{1,200}$/
 // Firebase Auth uids, and the room its custom ones have.
 const UID = /^[A-Za-z0-9:_-]{1,128}$/
+// The count of families an account founded (firestore.rules). The name is
+// repeated from functions/familyDeletion.js; a test keeps the two equal.
+export const FOUNDERS = 'founders'
 
 export class MembershipError extends Error {
   /** @param {'unauthenticated'|'invalid-argument'|'permission-denied'|'failed-precondition'} code */
@@ -39,6 +44,9 @@ export const REAUTH_REQUIRED_MESSAGE = 'Confirm your password again'
 
 // A page of push registrations to delete at once.
 const TOKEN_PAGE = 400
+
+// Read and deleted a page at a time, as fcmTokens are (TOKEN_PAGE).
+const ENTRY_PAGE = 400
 
 const adminUidsOf = (data) => (Array.isArray(data?.adminUids) ? data.adminUids : [])
 
@@ -197,10 +205,17 @@ export async function removeAdmin({ db }, uid, data) {
  * so the owner's way out is deleting the family (functions/familyDeletion.js),
  * which takes the account with it.
  *
+ * What the person wrote for the family stays with it: their memories,
+ * moments, recipes and the Our Year chapters and letters they made together
+ * with someone. Their own Our Year answers (ourYearEntries) go: they are one
+ * person's words, written to be revealed to one partner, and someone who
+ * leaves after a separation should not leave them behind. So does their
+ * upload counter (mediaRates).
+ *
  * The family comes first and the account second. If deleting the account
  * fails, the person is out of their families but can still sign in and try
  * again; the other order would leave a family listing an admin who no longer
- * exists.
+ * exists. The answers go in between, so a retry finds what is left of them.
  *
  * @param {{ db: any, deleteUser: (uid: string) => Promise<void> }} deps
  * @param {{ uid?: string, role?: unknown }} caller  from the verified ID token
@@ -222,8 +237,18 @@ export async function deleteMyAccount({ db, deleteUser }, caller) {
   for (const snap of member.docs) {
     await removeAdmin({ db }, uid, { familyId: snap.id, uid })
   }
-
+  const entries = db.collection('ourYearEntries').where('authorUid', '==', uid)
+  for (;;) {
+    const page = await entries.limit(ENTRY_PAGE).get()
+    if (page.docs.length === 0) break
+    await Promise.all(page.docs.map((snap) => snap.ref.delete()))
+  }
+  await db.collection(MEDIA_RATES).doc(uid).delete()
   await deleteUser(uid)
+  // The count of families it founded (firestore.rules): with no family of
+  // its own left, nothing more than a number about an account that is gone.
+  // Only after the account, or one whose deletion failed could found anew.
+  await db.collection(FOUNDERS).doc(uid).delete()
   return { ok: true }
 }
 

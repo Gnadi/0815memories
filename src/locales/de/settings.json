@@ -2,6 +2,12 @@
   "page": {
     "title": "Einstellungen"
   },
+  "legal": {
+    "title": "Rechtliches",
+    "privacy": "Datenschutzerklärung",
+    "terms": "Nutzungsbedingungen",
+    "contact": "Kontakt"
+  },
   "personal": {
     "title": "Deine Einstellungen",
     "description": "Sie gelten nur für dieses Gerät."
@@ -32,7 +38,7 @@
   },
   "loginImage": {
     "label": "Bild der Login-Seite",
-    "description": "Lade ein Familienfoto hoch, um die Standard-Illustration auf deiner Login-Seite zu ersetzen. Besucher sehen es, wenn sie deinen Familienlink öffnen.",
+    "description": "Lade ein Foto hoch, das die Standard-Illustration auf deiner Login-Seite ersetzt. Jeder, der die Adresse eurer Familie kennt oder errät, sieht es ohne Anmeldung, deshalb wird es unverschlüsselt gespeichert. Wähle ein Bild, das du auch Fremden zeigen würdest, am besten ohne Kinder darauf.",
     "updated": "Login-Bild aktualisiert!",
     "removed": "Login-Bild entfernt.",
     "saveFailed": "Bild konnte nicht gespeichert werden"
@@ -100,7 +106,7 @@
     "htmlLabel": "HTML",
     "cssLabel": "CSS",
     "charCount": "{{used}} / {{max}} Zeichen",
-    "securityNote": "Skripte, Formulare und Einbettungen werden aus Sicherheitsgründen automatisch entfernt. Das Login-Feld bleibt immer oben auf deiner Seite.",
+    "securityNote": "Skripte, Formulare und Einbettungen werden aus Sicherheitsgründen automatisch entfernt. Links können nur auf Seiten von Kaydo führen, und Bilder, Videos und Schriften laden nur aus Bildern, die du hier hochlädst – so erfährt keine andere Website, wer eure Seite öffnet. Das Login-Feld bleibt immer oben auf deiner Seite.",
     "templatesLabel": "Startvorlagen",
     "templates": {
       "retro": "Retro-Web",
@@ -130,6 +136,19 @@
     "copy": "Kopieren",
     "copied": "Kopiert!"
   },
+  "address": {
+    "change": "Adresse ändern",
+    "label": "Neue Adresse",
+    "description": "Ändere die Adresse nur, wenn es wirklich nötig ist: Alle in der Familie brauchen dann den neuen Link. Alte Links funktionieren noch ein Jahr lang und führen zur neuen Adresse; danach kann eine andere Familie die alte übernehmen.",
+    "preview": "Neuer Link: {{url}}",
+    "save": "Adresse ändern",
+    "invalid": "Diese Adresse funktioniert nicht — bitte verwende Buchstaben oder Zahlen",
+    "taken": "Diese Adresse ist bereits vergeben — bitte wähle eine andere",
+    "confirm": "Die Adresse eurer Familie in „{{next}}“ ändern?\n\nLinks auf „{{previous}}“ führen noch ein Jahr lang zur neuen Adresse. Danach kann eine andere Familie „{{previous}}“ übernehmen, und alte Links erreichen euch nicht mehr.",
+    "updated": "Adresse geändert! Teile den neuen Link mit deiner Familie.",
+    "notYet": "Die neue Adresse ist noch nicht aktiv — vielleicht hat eine andere Familie sie gerade übernommen. Lade die Seite gleich neu, um die aktuelle Adresse zu sehen.",
+    "updateFailed": "Die Adresse konnte nicht geändert werden"
+  },
   "password": {
     "label": "Geteiltes Passwort ändern (privater Schlüssel)",
     "description": "Das ist das Passwort, mit dem Familie und Freunde auf die Seite zugreifen.",
@@ -142,10 +161,9 @@
   },
   "familyName": {
     "label": "Familienname",
+    "description": "Wird auf eurer Login-Seite und in der App angezeigt. Eine Änderung lässt die Adresse und die Links eurer Familie, wie sie sind.",
     "placeholder": "z. B. Die Müllers",
-    "invalidUrl": "Der Familienname ergibt eine ungültige URL — bitte verwende Buchstaben oder Zahlen",
-    "taken": "Dieser Familienname ist bereits vergeben — bitte wähle einen anderen",
-    "updated": "Familienname aktualisiert!",
+    "updated": "Familienname aktualisiert! Die Adresse eurer Familie bleibt gleich.",
     "updateFailed": "Name konnte nicht aktualisiert werden"
   },
   "cardStyle": {
@@ -167,12 +185,22 @@
   "export": {
     "label": "Datenexport / NAS-Backup",
     "description": "Lade alle Daten und Medien deiner Familie als ZIP-Datei herunter. Speichere sie zur sicheren Aufbewahrung auf deinem NAS, einer externen Festplatte oder in der Cloud.",
-    "starting": "Export wird gestartet...",
-    "cancel": "Abbrechen",
     "complete": "Export abgeschlossen! Schau in deinem Download-Ordner nach.",
     "exportAgain": "Erneut exportieren",
     "download": "Vollständiges Backup herunterladen (ZIP)",
-    "failed": "Export fehlgeschlagen"
+    "failed": "Export fehlgeschlagen",
+    "completeSaved": "Export abgeschlossen! Das Archiv liegt in der Datei, die du gewählt hast.",
+    "missingFiles_one": "{{count}} von {{total}} Mediendateien konnte nicht gesichert werden. Sie steht in der manifest.json im Archiv. Bitte exportiere später erneut, bevor du dich auf diese Sicherung verlässt.",
+    "missingFiles_other": "{{count}} von {{total}} Mediendateien konnten nicht gesichert werden. Sie stehen in der manifest.json im Archiv. Bitte exportiere später erneut, bevor du dich auf diese Sicherung verlässt.",
+    "stillSealed_one": "{{count}} Kapsel oder Brief ist noch versiegelt und steht ohne Inhalt im Archiv. Exportiere erneut, sobald sie geöffnet ist.",
+    "stillSealed_other": "{{count}} Kapseln oder Briefe sind noch versiegelt und stehen ohne Inhalt im Archiv. Exportiere erneut, sobald sie geöffnet sind.",
+    "phase": {
+      "start": "Export wird gestartet…",
+      "data": "Familiendaten werden geladen…",
+      "media": "Datei {{current}} von {{total}} wird geladen…",
+      "zip": "ZIP-Archiv wird erstellt…",
+      "done": "Export abgeschlossen!"
+    }
   },
   "optimizePhotos": {
     "label": "Fotos optimieren",
@@ -230,12 +258,11 @@
   },
   "upload": {
     "previewAlt": "Vorschau",
-    "clickToUpload": "Zum Hochladen eines Fotos klicken",
-    "uploadFailed": "Upload fehlgeschlagen"
+    "clickToUpload": "Zum Hochladen eines Fotos klicken"
   },
   "deleteFamily": {
     "label": "Familie löschen",
-    "description": "Löscht alles, was diese Familie gespeichert hat: jede Erinnerung, die Tagebücher, den Tresor, die Rezepte und alle Einstellungen sowie die Fotos und Videos, die seit Einführung der heutigen Medienverwaltung hochgeladen wurden. Fotos und Videos aus der Zeit davor lassen sich keiner Familie sicher zuordnen und werden deshalb nicht automatisch gelöscht; sie bleiben verschlüsselt beim Speicheranbieter. Dein Konto wird mitgelöscht, außer du bist Admin einer weiteren Familie. Andere Admins behalten ihr Konto und verlieren den Zugang zu dieser Familie. {{days}} Tage lang wird nichts gelöscht, und so lange kannst du es zurücknehmen. Danach lässt es sich nicht rückgängig machen. Lade deshalb vorher oben ein Backup herunter, wenn du etwas behalten willst.",
+    "description": "Löscht alles, was diese Familie gespeichert hat: jede Erinnerung, die Tagebücher, den Tresor, die Rezepte und alle Einstellungen sowie die Fotos und Videos, die seit Einführung der heutigen Medienverwaltung hochgeladen wurden. Fotos und Videos aus der Zeit davor lassen sich keiner Familie sicher zuordnen und werden deshalb nicht automatisch gelöscht. Sie bleiben beim Speicheranbieter: die meisten verschlüsselt und ohne den gelöschten Schlüssel nicht mehr lesbar, das Bild der Login-Seite und die frühesten Uploads aber unverschlüsselt unter ihrer alten Adresse. Sollen auch sie verschwinden, schreib uns vorher (siehe Datenschutzerklärung). Dein Konto wird mitgelöscht, außer du bist Admin einer weiteren Familie. Andere Admins behalten ihr Konto und verlieren den Zugang zu dieser Familie. {{days}} Tage lang wird nichts gelöscht, und so lange kannst du es zurücknehmen. Danach lässt es sich nicht rückgängig machen. Lade deshalb vorher oben ein Backup herunter, wenn du etwas behalten willst.",
     "confirmLabel": "Gib zur Bestätigung den Namen der Familie ein: {{name}}",
     "submit": "In {{days}} Tagen löschen",
     "scheduledTitle": "Diese Familie wird am {{date}} gelöscht",
@@ -261,7 +288,7 @@
   },
   "deleteAccount": {
     "label": "Mein Konto löschen",
-    "description": "Entfernt dich aus dieser Familie und löscht dein Konto. Die Familie und alles darin bleibt für die anderen erhalten. Das lässt sich nicht rückgängig machen.",
+    "description": "Entfernt dich aus dieser Familie und löscht dein Konto, dazu deine eigenen Antworten in „Unser Jahr“. Alles andere, was du geteilt hast, bleibt für die anderen bei der Familie, auch deine Erinnerungen und Momente und die Kapitel und Briefe von „Unser Jahr“, die ihr gemeinsam gemacht habt. Das lässt sich nicht rückgängig machen.",
     "confirm": "Dein Konto löschen? Du wirst aus dieser Familie entfernt und kannst dich nicht mehr anmelden.",
     "reauthDescription": "Gib dein Passwort ein, um dein Konto endgültig zu löschen.",
     "submit": "Mein Konto löschen",

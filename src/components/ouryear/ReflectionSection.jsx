@@ -184,7 +184,7 @@ export default function ReflectionSection({ chapter, ritual, uid, encryptionKey,
       </div>
 
       <p className="text-xs text-bark-muted mt-4">{t('reflection.submitHint')}</p>
-      {error && <p className="text-xs text-red-500 mt-2">{error}</p>}
+      {error && <p role="alert" className="text-xs text-red-500 mt-2">{error}</p>}
 
       <div className="flex flex-col sm:flex-row gap-2 mt-4">
         <button

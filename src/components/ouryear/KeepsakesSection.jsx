@@ -102,7 +102,7 @@ export default function KeepsakesSection({ chapter, encryptionKey, readOnly, onU
           </div>
         </Slot>
 
-        <Slot icon={<Quote className="w-4 h-4 text-bark-muted flex-shrink-0" />} label={t('keepsakes.quote.label')} hint={t('keepsakes.quote.hint')}>
+        <Slot icon={<Quote className="w-4 h-4 text-bark-muted flex-shrink-0" />} label={t('keepsakes.quote.label')} hint={t('keepsakes.quote.hint')} fieldId="keepsake-quote">
           <DictationField onText={(s) => patch({ quote: appendDictation(keepsakes.quote, s) })}>
             <textarea
               id="keepsake-quote"
@@ -115,7 +115,7 @@ export default function KeepsakesSection({ chapter, encryptionKey, readOnly, onU
           </DictationField>
         </Slot>
 
-        <Slot icon={<Sparkles className="w-4 h-4 text-bark-muted flex-shrink-0" />} label={t('keepsakes.moment.label')} hint={t('keepsakes.moment.hint')}>
+        <Slot icon={<Sparkles className="w-4 h-4 text-bark-muted flex-shrink-0" />} label={t('keepsakes.moment.label')} hint={t('keepsakes.moment.hint')} fieldId="keepsake-moment">
           <DictationField onText={(s) => patch({ moment: appendDictation(keepsakes.moment, s) })}>
             <textarea
               id="keepsake-moment"
@@ -129,7 +129,7 @@ export default function KeepsakesSection({ chapter, encryptionKey, readOnly, onU
         </Slot>
       </div>
 
-      {error && <p className="text-xs text-red-500 mt-3">{error}</p>}
+      {error && <p role="alert" className="text-xs text-red-500 mt-3">{error}</p>}
 
       <button
         type="button"
@@ -266,12 +266,15 @@ function ReadOnlyKeepsakes({ keepsakes }) {
   )
 }
 
-function Slot({ icon, label, hint, children }) {
+// A slot that holds a single field names it (fieldId), so a screen reader
+// reads the slot's title with the field instead of only its placeholder.
+function Slot({ icon, label, hint, fieldId, children }) {
+  const Title = fieldId ? 'label' : 'p'
   return (
     <div>
       <div className="flex items-center gap-2 mb-1">
         {icon}
-        <p className="font-serif text-base font-semibold text-bark">{label}</p>
+        <Title htmlFor={fieldId} className="font-serif text-base font-semibold text-bark">{label}</Title>
       </div>
       <p className="text-xs text-bark-muted mb-2">{hint}</p>
       {children}

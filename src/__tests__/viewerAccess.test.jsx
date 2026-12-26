@@ -39,11 +39,12 @@ describe('the sidebar a viewer is shown', () => {
 
   const ADMIN_ONLY = [
     'nav.scrapbooks', 'nav.collages', 'nav.highlights',
-    'nav.kidJournals', 'nav.blackBox', 'nav.ourYear',
+    'nav.kidJournals', 'nav.ourYear',
   ]
   // Recipes: a viewer reads the ones an admin has shared (firestore.rules).
+  // The Vault: a viewer reads the capsules that have opened.
   // Settings: a viewer's own language, text size and notifications.
-  const EVERYONE = ['nav.home', 'nav.timeline', 'nav.recipes', 'nav.settings']
+  const EVERYONE = ['nav.home', 'nav.timeline', 'nav.recipes', 'nav.blackBox', 'nav.settings']
 
   it('offers an admin everything', () => {
     auth.isAdmin = true
@@ -142,7 +143,6 @@ describe('the route table agrees with the rules', () => {
   const ADMIN_COLLECTIONS = {
     scrapbooks: ['scrapbook'],
     journals: ['journal'],
-    blackbox: ['blackbox'],
     collages: ['collages', 'collage/:id'],
     highlights: ['highlights', 'highlight/:id'],
   }
@@ -179,6 +179,19 @@ describe('the route table agrees with the rules', () => {
     for (const path of ['recipes/new', 'recipes/:id/fork', 'recipes/:id/edit']) {
       expect(app).toContain(`path: '${path}', element: protectAdmin(`)
     }
+  })
+
+  // A viewer reads a capsule once it has opened, and seals or edits none.
+  it('opens the Vault to viewers exactly as far as the rules do', () => {
+    const block = rules.slice(rules.indexOf('match /blackbox/'))
+    const readRule = block.slice(0, block.indexOf('allow create'))
+    expect(readRule).toMatch(/isFamilyViewer\(resource\.data\.familyId\)\s*&& resource\.data\.unlockDate <= request\.time/)
+    const writeRules = block.slice(block.indexOf('allow create'), block.indexOf('\n    }\n'))
+    expect(writeRules).not.toContain('isFamilyViewer')
+    expect(writeRules).not.toContain('isFamilyMember')
+
+    expect(app).toContain("path: 'blackbox', element: protect(")
+    expect(app).toContain("path: 'blackbox/new', element: protectAdmin(")
   })
 
   it('leaves the pages a viewer can genuinely use ungated', () => {

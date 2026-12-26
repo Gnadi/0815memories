@@ -5,8 +5,12 @@ name: Firestore Rules & Indexes
 # fails there — and those queries live all over src/, so no list of paths can
 # say when they are safe to skip. They take about a minute.
 #
-# The deploy to Firebase runs on main only, and only when something it
-# deploys changed (or when started by hand).
+# The deploy to Firebase runs on every push to main (and when started by
+# hand). It used to run only when this push changed the rules, but a push
+# that waits behind another is cancelled when a third arrives, and a deploy
+# can fail: in both cases the next push saw no change of its own and the
+# rules on main never went live. Publishing unchanged rules and indexes is
+# quick and changes nothing, so deploying every time is the simple fix.
 on:
   push:
     branches: [main]
@@ -53,45 +57,11 @@ jobs:
       - name: Test the rules against the emulator
         run: npm run test:rules
 
-  changes:
-    name: Deployable files changed?
-    if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      deploy: ${{ steps.diff.outputs.deploy }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-
-      # A push compares against the commit main pointed to before it. A run
-      # started by hand, or a push whose previous commit is unknown, deploys.
-      - name: Compare with the previous main
-        id: diff
-        env:
-          BEFORE: ${{ github.event.before }}
-        run: |
-          if [ "$GITHUB_EVENT_NAME" != push ] || ! git cat-file -e "${BEFORE}^{commit}" 2>/dev/null; then
-            echo "deploy=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          changed=$(git diff --name-only "$BEFORE" "$GITHUB_SHA" -- \
-            firestore.rules firestore.indexes.json firebase.json .github/workflows/firebase-firestore.yml)
-          if [ -n "$changed" ]; then
-            printf 'Changed:\n%s\n' "$changed"
-            echo "deploy=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "Nothing to deploy: rules, indexes and firebase.json are unchanged."
-            echo "deploy=false" >> "$GITHUB_OUTPUT"
-          fi
-
   deploy:
     name: Deploy to Firebase
-    needs: [validate, changes]
+    needs: validate
     # workflow_dispatch can start this from any branch; only main may use the production credentials.
-    if: needs.changes.outputs.deploy == 'true' && github.ref == 'refs/heads/main'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     # The environment holds the deploy credentials and is limited to main in the
     # repository settings (Deployment branches). The if: above alone can be
     # changed on any branch.
@@ -146,6 +116,22 @@ jobs:
         run: |
           npx firebase-tools deploy \
             --only firestore:rules,firestore:indexes \
+            --project "$FIREBASE_PROJECT_ID" \
+            --non-interactive
+
+      # Storage exists only once a project has turned it on for printed books,
+      # and deploying rules to a missing bucket fails, so this waits for the
+      # repository variable DEPLOY_STORAGE_RULES. storage.rules guard the one
+      # place family photos are stored unencrypted; without this step a fix
+      # to them was tested, merged and never published.
+      - name: Deploy Storage rules
+        if: vars.DEPLOY_STORAGE_RULES == 'true'
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase-service-account.json
+          FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID || secrets.FIREBASE_PROJECT_ID }}
+        run: |
+          npx firebase-tools deploy \
+            --only storage \
             --project "$FIREBASE_PROJECT_ID" \
             --non-interactive
 

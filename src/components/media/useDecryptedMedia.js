@@ -3,6 +3,10 @@ import { useAuth } from '../../context/AuthContext'
 import { decryptBlobOffThread } from '../../utils/decryptPool'
 import { decryptBlob } from '../../utils/encryption'
 import { devError } from '../../utils/devLog'
+import { isCiphertextUrl, sniffMimeType } from '../../utils/mediaType'
+
+// Moved to utils/mediaType.js so that the export can use it without this hook.
+export { isCiphertextUrl }
 
 // ── Session cache ───────────────────────────────────────────────────
 // encryptedUrl -> { objectUrl, size, refs, blob }. `blob` costs nothing extra:
@@ -25,11 +29,18 @@ const MAX_CACHE_BYTES = 150 * 1024 * 1024
 
 // Only entries nothing is displaying may be revoked. Revoking an object URL
 // out from under a mounted <img> blanks it — exactly the flicker we're fixing.
-function evict() {
+//
+// Nor the entry just stored (`keep`): it is about to be handed to whoever
+// asked for it, and the hook pins it only in an effect after the next render.
+// With the budget full of displayed entries, eviction used to walk past all of
+// them to the new one at the tail and hand back a revoked URL — a broken image
+// with no error and no retry. The cache goes over budget for a while instead;
+// the next store or a later eviction takes it back once nothing shows it.
+function evict(keep) {
   if (cachedBytes <= MAX_CACHE_BYTES) return
   for (const [key, entry] of cache) {
     if (cachedBytes <= MAX_CACHE_BYTES) break
-    if (entry.refs > 0) continue
+    if (entry.refs > 0 || key === keep) continue
     cache.delete(key)
     cachedBytes -= entry.size
     URL.revokeObjectURL(entry.objectUrl)
@@ -39,7 +50,7 @@ function evict() {
 function storeInCache(encryptedUrl, objectUrl, size, blob) {
   cache.set(encryptedUrl, { objectUrl, size, refs: 0, blob })
   cachedBytes += size
-  evict()
+  evict(encryptedUrl)
 }
 
 // Drop every decrypted blob. Called on logout — without it, plaintext object
@@ -150,34 +161,6 @@ function unwant(encryptedUrl) {
   }
   wanted.delete(encryptedUrl)
   demoteToPrefetch(encryptedUrl)
-}
-
-// ── MIME sniffing ───────────────────────────────────────────────────
-// Callers pass a category hint like 'image/*', which is not a real MIME type
-// and leaves the browser to content-sniff the blob. Reading the magic bytes of
-// the plaintext is cheap and gives the blob an honest type.
-function sniffMimeType(header) {
-  const b = header
-  if (b.length < 4) return null
-  if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'image/jpeg'
-  if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return 'image/png'
-  if (b[0] === 0x47 && b[1] === 0x49 && b[2] === 0x46) return 'image/gif'
-  if (b[0] === 0x1a && b[1] === 0x45 && b[2] === 0xdf && b[3] === 0xa3) return 'video/webm'
-  // RIFF....WEBP
-  if (b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 && b.length >= 12) {
-    if (b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50) return 'image/webp'
-  }
-  // ....ftyp<brand>
-  if (b.length >= 12 && b[4] === 0x66 && b[5] === 0x74 && b[6] === 0x79 && b[7] === 0x70) {
-    const brand = String.fromCharCode(b[8], b[9], b[10], b[11])
-    if (brand === 'avif' || brand === 'avis') return 'image/avif'
-    if (brand.startsWith('hei') || brand.startsWith('mif')) return 'image/heic'
-    return 'video/mp4'
-  }
-  if (b[0] === 0x4f && b[1] === 0x67 && b[2] === 0x67 && b[3] === 0x53) return 'audio/ogg'
-  if (b[0] === 0x49 && b[1] === 0x44 && b[2] === 0x33) return 'audio/mpeg'
-  if (b[0] === 0xff && (b[1] & 0xe0) === 0xe0) return 'audio/mpeg'
-  return null
 }
 
 // Fetch the ciphertext. `revalidate` forces a trip past every cache between
@@ -336,33 +319,6 @@ export function __queueDepths() {
 // Local previews and inline data need no round trip through the decrypt path.
 function isDirectUrl(url) {
   return url.startsWith('blob:') || url.startsWith('data:')
-}
-
-/**
- * Is this URL known to hold ciphertext?
- *
- * Every media blob this app uploads goes to Cloudinary as a *raw* resource, and
- * utils/encryptedUpload.js has no path that puts a plaintext file under
- * `/raw/upload/`. Everything else on Cloudinary — `/image/upload/`, the login
- * header art, uploads from before encryption existed — is plaintext. sw.js
- * already splits its caching rules on exactly this line.
- *
- * Telling the two apart matters because letting ciphertext reach an <img> is
- * worse than a broken picture. The element issues a no-cors request for the
- * same URL the decrypt path fetches with CORS, and iOS Safari serves that
- * cached no-cors response back to the later fetch, which then fails the CORS
- * check. One stray <img> takes the photo out for the rest of the session —
- * which is what "photos stopped decrypting after the first login" was.
- *
- * So a URL on this list is never handed to an element as-is. When there is no
- * key, the answer is "not yet", never the raw bytes.
- */
-export function isCiphertextUrl(url) {
-  return (
-    typeof url === 'string' &&
-    /^https:\/\/res\.cloudinary\.com\//i.test(url) &&
-    url.includes('/raw/upload/')
-  )
 }
 
 /**

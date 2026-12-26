@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
@@ -6,6 +6,7 @@ import CrossfadeImage from '../media/CrossfadeImage'
 import { tinyPreviewAt } from '../../utils/mediaThumbs'
 import useSwipe from './useSwipe'
 import useCloseOnBack from '../../hooks/useCloseOnBack'
+import useDialogFocus from '../../hooks/useDialogFocus'
 
 /**
  * The fullscreen view of a memory's photos, shared by the detail page's hero
@@ -29,6 +30,11 @@ export default function PhotoLightbox({ images, thumbs = [], thumbsTiny, index, 
   const next = () => setIndex((i) => (i + 1) % count)
   const swipe = useSwipe(prev, next)
   const close = useCloseOnBack(onClose)
+  const dialogRef = useRef(null)
+  // On the stack of open dialogs without an onEscape of its own: this viewer
+  // closes itself on Escape, and being on top keeps a dialog beneath it from
+  // closing in the same keystroke.
+  useDialogFocus(dialogRef, true)
   // setIndex should be stable (a state setter), or this re-runs, and with it
   // the body scroll lock, on every render.
   useEffect(() => {
@@ -47,6 +53,7 @@ export default function PhotoLightbox({ images, thumbs = [], thumbsTiny, index, 
 
   return createPortal(
     <div
+      ref={dialogRef}
       className="fixed inset-0 z-50 bg-black flex items-center justify-center"
       role="dialog"
       aria-modal="true"
@@ -91,12 +98,14 @@ export default function PhotoLightbox({ images, thumbs = [], thumbsTiny, index, 
       {count > 1 && (
         <>
           <button
+            aria-label={t('common:a11y.previousPhoto')}
             className="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center text-white transition-colors"
             onClick={(e) => { e.stopPropagation(); prev() }}
           >
             <ChevronLeft className="w-6 h-6" />
           </button>
           <button
+            aria-label={t('common:a11y.nextPhoto')}
             className="absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center text-white transition-colors"
             onClick={(e) => { e.stopPropagation(); next() }}
           >
@@ -104,8 +113,10 @@ export default function PhotoLightbox({ images, thumbs = [], thumbsTiny, index, 
           </button>
 
           <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex gap-2">
+            {/* For a pointer only: the arrows do the same with a name and a target big enough to tap, so the dots stay out of the tab order and the screen reader. */}
             {images.map((_, i) => (
               <button
+                tabIndex={-1} aria-hidden="true"
                 key={i}
                 onClick={(e) => { e.stopPropagation(); setIndex(i) }}
                 className={`w-2 h-2 rounded-full transition-colors ${i === index ? 'bg-white' : 'bg-white/40'}`}

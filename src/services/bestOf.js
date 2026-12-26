@@ -28,7 +28,7 @@ import {
 } from '../config/firestore'
 import { auth, db } from '../config/firebase'
 import { decryptJSONFields, encryptJSON } from '../utils/encryption'
-import { monthRange } from '../utils/bestOf'
+import { monthRange, storedMonthRange } from '../utils/bestOf'
 import { subscribeDecrypted } from './decrypted'
 import { mediaRefsForCreate } from './mediaRefs'
 import { decryptMemory } from './memories'
@@ -71,7 +71,8 @@ export function bestOfMonthQuery(database, familyId, month) {
 
 /** A month's memories or moments, newest first — the feed's index serves it. */
 export function monthEntriesQuery(database, collectionName, familyId, month) {
-  const [start, end] = monthRange(month)
+  // A memory's date is the day it names, a moment's the moment it was posted.
+  const [start, end] = collectionName === 'memories' ? storedMonthRange(month) : monthRange(month)
   return query(
     collection(database, collectionName),
     where('familyId', '==', familyId),

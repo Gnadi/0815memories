@@ -101,13 +101,23 @@ jobs:
       # the repository. Without it a deploy from here would put every one of
       # them back to its default — the media clean-up back to a dry run, for
       # one. None of them is a secret; those stay in Secret Manager.
+      #
+      # So an empty FUNCTIONS_ENV stops the deploy, and so does one that does
+      # not name ENFORCE_APP_CHECK: read from the same file, it falls back to
+      # false, and a deploy from a list made before App Check was switched on
+      # would switch it off again without a word.
       - name: Write the functions' parameters
         env:
           FUNCTIONS_ENV: ${{ vars.FUNCTIONS_ENV }}
           FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID || secrets.FIREBASE_PROJECT_ID }}
         run: |
           if [ -z "$FUNCTIONS_ENV" ]; then
-            echo "::warning::Variable FUNCTIONS_ENV is empty: every function parameter is deployed with its default."
+            echo "::error::Variable FUNCTIONS_ENV is empty: every function parameter would be deployed with its default."
+            exit 1
+          fi
+          if ! printf '%s\n' "$FUNCTIONS_ENV" | grep -Eq '^ENFORCE_APP_CHECK=(true|false)$'; then
+            echo "::error::FUNCTIONS_ENV does not say ENFORCE_APP_CHECK=true or ENFORCE_APP_CHECK=false."
+            exit 1
           fi
           printf '%s\n' "$FUNCTIONS_ENV" > "functions/.env.$FIREBASE_PROJECT_ID"
 

@@ -5,7 +5,7 @@
     "subtitle": "Wir folgen den Fäden unserer Geschichte."
   },
   "onThisDay": {
-    "banner": "Heute vor 3 Jahren",
+    "banner": "An diesem Tag",
     "bannerSub": "{{date}} · Erinnerungen aus vergangenen Jahren"
   },
   "seasons": {
@@ -22,10 +22,6 @@
     "onThisDaySuffix": " · Heute vor Jahren · {{date}}",
     "seasonSuffix": " im {{season}}",
     "yearSuffix": " · {{year}}"
-  },
-  "filters": {
-    "allSeasons": "allen Jahreszeiten",
-    "allTime": "gesamter Zeitraum"
   },
   "empty": {
     "heading": "Hier gibt es noch keine Erinnerungen",

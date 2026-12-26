@@ -126,6 +126,48 @@ describe('useMediaUploader', () => {
     expect(result.current.images).toEqual([])
   })
 
+  describe('preview URLs', () => {
+    let made
+    beforeEach(() => {
+      made = 0
+      URL.createObjectURL = vi.fn(() => `blob:preview-${++made}`)
+    })
+
+    it('revokes a preview once its photo is removed, and not before', async () => {
+      encryptAndUploadWithThumb.mockResolvedValue({ url: 'u', publicId: 'p', thumbUrl: '', thumbPublicId: '' })
+      const { result } = renderHook(() => useMediaUploader({ fakeKey: true }))
+      let first
+      await act(async () => {
+        first = await result.current.addImage(makeFile())
+        await result.current.addImage(makeFile())
+      })
+      expect(URL.revokeObjectURL).not.toHaveBeenCalled()
+
+      act(() => result.current.removeImage(first.id))
+      expect(URL.revokeObjectURL).toHaveBeenCalledExactlyOnceWith('blob:preview-1')
+    })
+
+    it('revokes the preview of an upload that failed', async () => {
+      encryptAndUploadWithThumb.mockRejectedValue(new Error('boom'))
+      const { result } = renderHook(() => useMediaUploader({ fakeKey: true }))
+      await act(async () => {
+        await result.current.addImage(makeFile())
+      })
+      expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:preview-1')
+    })
+
+    it('revokes every preview left when the form closes', async () => {
+      encryptAndUploadWithThumb.mockResolvedValue({ url: 'u', publicId: 'p', thumbUrl: '', thumbPublicId: '' })
+      const { result, unmount } = renderHook(() => useMediaUploader({ fakeKey: true }))
+      await act(async () => {
+        await result.current.addImage(makeFile())
+        await result.current.addImage(makeFile())
+      })
+      unmount()
+      expect(URL.revokeObjectURL.mock.calls.map(([url]) => url).sort()).toEqual(['blob:preview-1', 'blob:preview-2'])
+    })
+  })
+
   it('rejects videos that exceed maxVideoDurationSec and surfaces an error message', async () => {
     const restore = stubVideoDuration(120)
     try {

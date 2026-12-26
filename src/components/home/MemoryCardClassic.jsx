@@ -8,6 +8,7 @@ import EncryptedPhotoFrame from '../media/EncryptedPhotoFrame'
 import { thumbAt, tinyPreviewAt } from '../../utils/mediaThumbs'
 import { rememberFeedMemory } from '../../utils/feedPosition'
 import CardFullscreenButton from './CardFullscreenButton'
+import { cardLinkProps, CARD_FOCUS_RING } from '../../utils/cardLink'
 
 const SPROCKET_COUNT = 14
 
@@ -64,12 +65,12 @@ export default function MemoryCardClassic({ memory, onEdit, onDelete }) {
 
   return (
     <div
-      className="cursor-pointer py-2 transition-transform odd:-rotate-[1deg] even:rotate-[1deg]"
+      className={`cursor-pointer py-2 transition-transform odd:-rotate-[1deg] even:rotate-[1deg] ${CARD_FOCUS_RING}`}
       data-memory-id={memory.id}
-      onClick={() => {
+      {...cardLinkProps(() => {
         rememberFeedMemory(memory.id)
         navigate(`/memory/${memory.id}`)
-      }}
+      }, memory.title)}
     >
       {/* Film frame */}
       <div className="relative bg-bark rounded-sm shadow-lg">
@@ -115,12 +116,14 @@ export default function MemoryCardClassic({ memory, onEdit, onDelete }) {
               {allImages.length > 1 && (
                 <>
                   <button
+                    aria-label={t('common:a11y.previousPhoto')}
                     onClick={prevImg}
                     className="absolute left-2 top-1/2 -translate-y-1/2 z-10 w-7 h-7 bg-bark/70 hover:bg-bark/85 rounded-full flex items-center justify-center text-cream transition-colors"
                   >
                     <ChevronLeft className="w-4 h-4" />
                   </button>
                   <button
+                    aria-label={t('common:a11y.nextPhoto')}
                     onClick={nextImg}
                     className="absolute right-2 top-1/2 -translate-y-1/2 z-10 w-7 h-7 bg-bark/70 hover:bg-bark/85 rounded-full flex items-center justify-center text-cream transition-colors"
                   >
@@ -128,8 +131,10 @@ export default function MemoryCardClassic({ memory, onEdit, onDelete }) {
                   </button>
 
                   <div className="absolute bottom-2 left-1/2 -translate-x-1/2 z-10 flex gap-1">
+                    {/* For a pointer only: the arrows do the same with a name and a target big enough to tap, so the dots stay out of the tab order and the screen reader. */}
                     {allImages.map((_, i) => (
                       <button
+                        tabIndex={-1} aria-hidden="true"
                         key={i}
                         onClick={(e) => { e.stopPropagation(); setImgIndex(i) }}
                         className={`w-1.5 h-1.5 rounded-full transition-colors ${i === imgIndex ? 'bg-cream' : 'bg-cream/50'}`}
@@ -166,6 +171,7 @@ export default function MemoryCardClassic({ memory, onEdit, onDelete }) {
           {isAdmin ? (
             <div className="relative shrink-0">
               <button
+                aria-label={t('common:a11y.moreOptions')} aria-haspopup="menu" aria-expanded={showMenu}
                 onClick={(e) => {
                   e.stopPropagation()
                   setShowMenu(!showMenu)

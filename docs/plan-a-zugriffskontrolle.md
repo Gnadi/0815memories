@@ -6,6 +6,12 @@ rules knows which lines are load-bearing.
 
 Nothing here is speculative — every claim points at a file.
 
+> **Historical.** This is the plan as it was carried out. The table of where
+> each part lives, under *The fix*, is kept current; elsewhere, `AuthContext` stands for what is
+> now split into `src/context/AuthContext.jsx` (the shell) and
+> `src/context/AuthProviderImpl.jsx` (the provider, lazy-loaded), as of
+> December 2026.
+
 ## What was wrong
 
 `firestore.rules` had `allow read: if true` on `families/{familyId}`, and that
@@ -56,7 +62,7 @@ rather than two.
 | Password changes | `functions/index.js` → `setSharedPassword` |
 | Public login-page fields | `functions/index.js` → `mirrorFamilyPublic` |
 | Admin claims | `functions/index.js` → `syncAdminClaims` |
-| Role → privilege | `src/context/AuthContext.jsx` |
+| Role → privilege | `src/context/AuthProviderImpl.jsx` (`applyClaims`) |
 | Who may read what | `firestore.rules` |
 | Proof it holds | `src/__tests__/authRules.test.js` |
 | One-time data move | `scripts/migrate-access-control.mjs` — run, then removed with the fallbacks for the shape before it |
@@ -312,11 +318,12 @@ ID token and signs a short-lived URL, resolve through it in
 that), and migrate existing assets with Cloudinary's `rename`. It touches the
 media hot path, so it belongs after the above is live and stable.
 
-**The `resolveFamilyId` fallback** in `AuthContext` can go once every admin has
+**The `resolveFamilyId` fallback** in `src/context/AuthProviderImpl.jsx` can go once every admin has
 a claim. `isAdminByDocument` in `firestore.rules` stays — see above.
 
 **`albums` is gated but unreferenced** — no client code touches the collection.
-Worth checking whether it still holds data, and deleting it if not.
+Worth checking whether it still holds data, and deleting it if not. Until
+then `docs/architecture.md` lists it as holding nothing the app uses.
 
 ## What this does not fix
 

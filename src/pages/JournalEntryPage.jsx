@@ -21,16 +21,7 @@ import {
   contentToFields,
   entryDate,
 } from '../utils/journalContent'
-
-// The date input speaks YYYY-MM-DD. Entries have always been stored at UTC
-// midnight of the day picked, so that is how a stored date is read back.
-const storedDay = (date) => date.toISOString().split('T')[0]
-
-function localToday() {
-  const now = new Date()
-  const pad = (n) => String(n).padStart(2, '0')
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
-}
+import { dayFromStored, localToday, storedFromDay } from '../utils/calendarDay'
 
 function AttachButton({ icon: Icon, label, onClick, active = false, disabled }) {
   return (
@@ -131,7 +122,7 @@ export default function JournalEntryPage() {
       title: entry.title || '',
       volume: entry.volume || '',
       emotion: entry.emotion || 'love',
-      date: date ? storedDay(date) : localToday(),
+      date: date ? dayFromStored(date) : localToday(),
     })
     setContent(contentFromEntry(entry))
     setImages(
@@ -179,7 +170,7 @@ export default function JournalEntryPage() {
       const data = {
         ...form,
         ...fields,
-        date: Timestamp.fromDate(new Date(form.date)),
+        date: Timestamp.fromDate(storedFromDay(form.date)),
         photos: images.filter((img) => img.url).map((img) => img.url),
         // Positional, '' where a photo has none: the list card and the entry's
         // grid show these instead of the originals.

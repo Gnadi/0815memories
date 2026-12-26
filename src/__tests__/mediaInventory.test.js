@@ -8,11 +8,13 @@
  * and only on the ledger's word.
  */
 import { describe, it, expect, vi } from 'vitest'
-import { cloudinaryLister, inventoryLegacyMedia, MEDIA_REPORTS } from '../../functions/mediaInventory.js'
+import { cloudinaryLister, inventoryLegacyMedia, INVENTORY_STATE, MEDIA_REPORTS } from '../../functions/mediaInventory.js'
 import { MEDIA_ASSETS, MEDIA_USAGE } from '../../functions/mediaSigning.js'
 import { fakeAdminFirestore } from './fakeAdminFirestore.js'
 
 const NOW = Date.parse('2026-10-26T05:15:00Z')
+const DAY = 24 * 60 * 60 * 1000
+const WEEK = 7 * DAY
 const CLAIMED = 'legacy~raw~kaydo%2Fencrypted%2Foldfile0123456789ab.dat'
 
 function setup() {
@@ -54,10 +56,39 @@ describe('inventoryLegacyMedia', () => {
     expect(db.collectionData(MEDIA_ASSETS)[CLAIMED].bytes).toBe(40)
     expect(db.collectionData(MEDIA_REPORTS)['2026-10-26']).toMatchObject({ unclaimed: 2, createdAt: new Date(NOW) })
 
-    // A second run counts nothing twice.
-    const again = await inventoryLegacyMedia({ db, list, now: () => NOW })
-    expect(again.newlyCounted).toBe(0)
+    // The next inventory, a week later, counts nothing twice.
+    const again = await inventoryLegacyMedia({ db, list, now: () => NOW + WEEK })
+    expect(again).toMatchObject({ newlyCounted: 0, complete: true })
     expect(db.collectionData(MEDIA_USAGE)['fam-1']).toEqual({ bytes: 140, files: 2, unsized: 0 })
+  })
+
+  it('starts the next inventory a week after the last one finished, not before', async () => {
+    const db = setup()
+    await inventoryLegacyMedia({ db, list, now: () => NOW })
+    list.mockClear()
+    expect(await inventoryLegacyMedia({ db, list, now: () => NOW + WEEK - 1000 })).toEqual({ skipped: true })
+    expect(list).not.toHaveBeenCalled()
+  })
+
+  it('stops at its deadline and carries on where it stopped the next day', async () => {
+    const db = setup()
+    // Each page listed takes a minute; there is time for the first only.
+    let clock = NOW
+    const slow = vi.fn(async (...args) => {
+      clock += 60_000
+      return list(...args)
+    })
+    const first = await inventoryLegacyMedia({ db, list: slow, now: () => clock, deadline: NOW + 30_000 })
+    expect(first).toMatchObject({ complete: false, files: 2 })
+    expect(db.collectionData(MEDIA_REPORTS)['2026-10-26']).toBeUndefined()
+    expect(db.collectionData(MEDIA_REPORTS)[INVENTORY_STATE].running).toMatchObject({ typeIndex: 0, cursor: 'p2' })
+
+    list.mockClear()
+    const rest = await inventoryLegacyMedia({ db, list, now: () => NOW + DAY })
+    expect(list.mock.calls[0]).toEqual(['raw', 'p2'])
+    expect(rest).toMatchObject({ complete: true, files: 3, claimed: 1, unclaimed: 2, newlyCounted: 1 })
+    expect(db.collectionData(MEDIA_REPORTS)['2026-10-27']).toMatchObject({ files: 3, startedAt: new Date(NOW) })
+    expect(db.collectionData(MEDIA_REPORTS)[INVENTORY_STATE]).toEqual({ lastCompletedAt: new Date(NOW + DAY) })
   })
 
   it('reports a file whose id no old upload had apart from the unclaimed ones', async () => {

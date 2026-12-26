@@ -21,6 +21,7 @@ import { decryptHighlight } from './highlights'
 import { decryptBestOf } from './bestOf'
 import { decryptChapter, decryptEntry, decryptLetter, decryptRitual } from './ourYear'
 import { collectRichMediaUrls } from '../utils/richText'
+import { isCiphertextUrl, sniffExtension } from '../utils/mediaType'
 
 /**
  * Recursively convert Firestore Timestamps to ISO strings.
@@ -78,14 +79,16 @@ function pathSegment(value) {
 
 /**
  * Collect all media URLs from documents, returning { url, zipPath } entries.
+ *
+ * The path has no extension yet: what a file is shows only once it has been
+ * downloaded and decrypted (see mediaFileName).
  */
 function collectMediaUrls(data, prefix) {
   const entries = []
 
   function addUrl(url, docId, name) {
     if (!url || typeof url !== 'string') return
-    const ext = getExtensionFromUrl(url) || '.bin'
-    entries.push({ url, zipPath: `media/${prefix}/${pathSegment(docId)}/${pathSegment(name)}${ext}` })
+    entries.push({ url, zipPath: `media/${prefix}/${pathSegment(docId)}/${pathSegment(name)}` })
   }
 
   function addArrayUrls(arr, docId, fieldPrefix) {
@@ -165,7 +168,27 @@ function collectMediaUrls(data, prefix) {
 }
 
 /**
+ * The extension a downloaded file gets, from its own first bytes.
+ *
+ * Every encrypted upload is a raw Cloudinary file whose public ID has no
+ * extension, so the URL used to name every file of the archive `.bin`, and a
+ * backup of photos nobody could open by double-clicking. The URL is asked only
+ * for a plaintext file the bytes do not identify: a ciphertext URL's extension,
+ * if it has one, describes the ciphertext.
+ */
+async function mediaExtension(blob, url) {
+  const header = new Uint8Array(await blob.slice(0, 16).arrayBuffer())
+  return sniffExtension(header) || (isCiphertextUrl(url) ? '' : getExtensionFromUrl(url)) || '.bin'
+}
+
+/**
  * Download media blobs with concurrency limit.
+ *
+ * A file that cannot be fetched or decrypted is listed in `failed`, never
+ * written as it came: the archive used to keep the ciphertext of a file whose
+ * decryption failed, which looks like a backed-up photo and is not one. A file
+ * from before encryption is plaintext, and is kept as it is — but only when its
+ * URL says it can be plaintext at all.
  */
 async function downloadMedia(mediaEntries, onProgress, signal, encKey, concurrency = 4) {
   const results = []
@@ -179,27 +202,25 @@ async function downloadMedia(mediaEntries, onProgress, signal, encKey, concurren
       const response = await fetch(entry.url, { signal })
       if (!response.ok) throw new Error(`HTTP ${response.status}`)
       let blob = await response.blob()
-      // Decrypt encrypted media blobs
+      const encrypted = isCiphertextUrl(entry.url)
+      if (encrypted && !encKey) throw new Error('No key to decrypt this file')
       if (encKey) {
         try {
           const buffer = await blob.arrayBuffer()
-          blob = await decryptBlob(encKey, buffer, blob.type || 'application/octet-stream')
-        } catch {
-          // If decryption fails, file may not be encrypted - use as-is
+          blob = await decryptBlob(encKey, buffer, 'application/octet-stream')
+        } catch (err) {
+          if (encrypted) throw new Error(`Could not decrypt: ${err.message}`, { cause: err })
+          // Not encrypted after all: an upload from before encryption existed.
         }
       }
-      results.push({ zipPath: entry.zipPath, blob })
+      const zipPath = entry.zipPath + await mediaExtension(blob, entry.url)
+      results.push({ url: entry.url, zipPath, blob })
     } catch (err) {
       if (err.name === 'AbortError') throw err
       failed.push({ url: entry.url, zipPath: entry.zipPath, error: err.message })
     } finally {
       completed++
-      onProgress({
-        phase: 'media',
-        current: completed,
-        total,
-        message: `Downloading file ${completed} of ${total}...`,
-      })
+      onProgress({ phase: 'media', current: completed, total })
     }
   }
 
@@ -211,6 +232,47 @@ async function downloadMedia(mediaEntries, onProgress, signal, encKey, concurren
   }
 
   return { results, failed }
+}
+
+/**
+ * Write the archive straight into a file the person chose, chunk by chunk.
+ *
+ * generateAsync({ type: 'blob' }) holds the whole archive in memory once more,
+ * on top of the media it is made of, and a family's years of videos ran a
+ * browser tab out of memory right at the end of a long export. Where the
+ * browser can write to a file, the archive goes there as it is made.
+ */
+async function writeZipToFile(zip, fileHandle, signal) {
+  const writable = await fileHandle.createWritable()
+  try {
+    await new Promise((resolve, reject) => {
+      const stream = zip.generateInternalStream({ type: 'uint8array', streamFiles: true })
+      let writing = Promise.resolve()
+      const onAbort = () => {
+        stream.pause()
+        reject(new DOMException('Aborted', 'AbortError'))
+      }
+      signal?.addEventListener('abort', onAbort, { once: true })
+      stream.on('data', (chunk) => {
+        // One chunk at a time: the next is asked for once this one is written,
+        // or the chunks would pile up in memory instead of the archive.
+        stream.pause()
+        writing = writing.then(() => writable.write(chunk)).then(() => {
+          if (!signal?.aborted) stream.resume()
+        }, reject)
+      })
+      stream.on('error', reject)
+      stream.on('end', () => {
+        signal?.removeEventListener('abort', onAbort)
+        writing.then(resolve, reject)
+      })
+      stream.resume()
+    })
+    await writable.close()
+  } catch (err) {
+    await writable.abort().catch(() => {})
+    throw err
+  }
 }
 
 // Each collection is decrypted by its own service, exactly as the app reads
@@ -359,7 +421,7 @@ async function fetchOurYear(familyId, uid, encryptionKey) {
 /**
  * Run a full NAS export: fetch all data, download media, build ZIP, trigger download.
  */
-export async function runNasExport({ familyId, familyName, uid, encryptionKey, onProgress, signal }) {
+export async function runNasExport({ familyId, familyName, uid, encryptionKey, onProgress, signal, fileHandle }) {
   if (!familyId || !db) throw new Error('Not authenticated')
 
   // Loaded on demand, while the data below is fetched: JSZip and file-saver
@@ -368,11 +430,10 @@ export async function runNasExport({ familyId, familyName, uid, encryptionKey, o
   const libraries = Promise.all([import('jszip'), import('file-saver')])
   libraries.catch(() => {}) // awaited below; an earlier failure must not orphan it
 
-  const dateStr = new Date().toISOString().slice(0, 10)
-  const rootFolder = `Kaydo-Export-${dateStr}`
+  const rootFolder = exportFileName().replace(/\.zip$/, '')
 
   // Phase 1: Fetch all Firestore data
-  onProgress({ phase: 'data', current: 0, total: 1, message: 'Fetching family data...' })
+  onProgress({ phase: 'data', current: 0, total: 1 })
 
   const [
     memories, moments, journals, children, blackbox, recipes,
@@ -428,7 +489,7 @@ export async function runNasExport({ familyId, familyName, uid, encryptionKey, o
 
   const members = await fetchMembers(familyId, ownerUid)
 
-  onProgress({ phase: 'data', current: 1, total: 1, message: 'Family data fetched.' })
+  onProgress({ phase: 'data', current: 1, total: 1 })
 
   // Phase 2: Collect and download media (use original URLs for download, not decrypted text)
   // A best-of adds none: its slides show photos and clips of the month's
@@ -467,12 +528,7 @@ export async function runNasExport({ familyId, familyName, uid, encryptionKey, o
   let mediaResults = []
 
   if (uniqueMedia.length > 0) {
-    onProgress({
-      phase: 'media',
-      current: 0,
-      total: uniqueMedia.length,
-      message: `Downloading ${uniqueMedia.length} media files...`,
-    })
+    onProgress({ phase: 'media', current: 0, total: uniqueMedia.length })
     const result = await downloadMedia(uniqueMedia, onProgress, signal, encryptionKey)
     mediaResults = result.results
     failedDownloads = result.failed
@@ -481,7 +537,7 @@ export async function runNasExport({ familyId, familyName, uid, encryptionKey, o
   if (signal?.aborted) throw new DOMException('Aborted', 'AbortError')
 
   // Phase 3: Build ZIP
-  onProgress({ phase: 'zip', current: 0, total: 1, message: 'Building ZIP archive...' })
+  onProgress({ phase: 'zip', current: 0, total: 1 })
 
   // file-saver is CommonJS whose export *is* the function. Rolldown's interop
   // happens to name it `saveAs` as well; Node's, for one, does not.
@@ -510,6 +566,9 @@ export async function runNasExport({ familyId, familyName, uid, encryptionKey, o
       mediaFiles: mediaResults.length,
       failedDownloads: failedDownloads.length,
     },
+    // Which file holds which URL, so that a photo in memories.json can be
+    // found in media/ without guessing.
+    media: mediaResults.map(({ url, zipPath }) => ({ url, file: zipPath })),
     // Capsules and letters that were still sealed when this export ran. They are
     // present as metadata without their contents — deliberately, since an export
     // must not be a way around the seal. Re-export after they open.
@@ -552,11 +611,27 @@ export async function runNasExport({ familyId, familyName, uid, encryptionKey, o
     root.file(zipPath, blob)
   }
 
-  const zipBlob = await zip.generateAsync({ type: 'blob' })
+  if (fileHandle) {
+    await writeZipToFile(zip, fileHandle, signal)
+  } else {
+    const zipBlob = await zip.generateAsync({ type: 'blob' })
+    if (signal?.aborted) throw new DOMException('Aborted', 'AbortError')
+    saveAs(zipBlob, `${rootFolder}.zip`)
+  }
 
-  if (signal?.aborted) throw new DOMException('Aborted', 'AbortError')
+  onProgress({ phase: 'done', current: 1, total: 1 })
 
-  saveAs(zipBlob, `${rootFolder}.zip`)
+  // What the person must hear about: a backup that is missing files, or holds
+  // capsules and letters only as their outlines, is not one to delete a
+  // family on the strength of.
+  return {
+    mediaFiles: mediaResults.length,
+    failedDownloads: failedDownloads.length,
+    stillSealed: manifest.stillSealed.capsules.length + manifest.stillSealed.ourYearLetters.length,
+  }
+}
 
-  onProgress({ phase: 'done', current: 1, total: 1, message: 'Export complete!' })
+/** The name the archive is offered under. */
+export function exportFileName(date = new Date()) {
+  return `Kaydo-Export-${date.toISOString().slice(0, 10)}.zip`
 }

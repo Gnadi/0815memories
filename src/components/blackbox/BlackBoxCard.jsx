@@ -7,12 +7,13 @@ import VideoOnTap from '../media/VideoOnTap'
 import EncryptedAudio from '../media/EncryptedAudio'
 import { formatDateIn } from '../../utils/dateFormat'
 import { photoThumbsFor } from '../../utils/mediaThumbs'
+import { toCalendarDate } from '../../utils/calendarDay'
 
 // A legacy capsule this close to opening is worth mentioning on the card.
 const CHECK_IN_NUDGE_DAYS = 60
 
 export default function BlackBoxCard({ box, kidName, onDelete, onFetchContent, onCheckIn }) {
-  const { t } = useTranslation('blackbox')
+  const { t, i18n } = useTranslation('blackbox')
   const [expanded, setExpanded] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   // The letter is not on `box` — it lives on a document Firestore withholds
@@ -52,8 +53,8 @@ export default function BlackBoxCard({ box, kidName, onDelete, onFetchContent, o
     // date. They have one now — a deadline that check-ins push back — so showing
     // it is both honest and more useful than a euphemism.
     if (!box.unlockDate) return t('card.unknownDate')
-    const d = box.unlockDate.toDate ? box.unlockDate.toDate() : new Date(box.unlockDate)
-    return formatDateIn(d, 'en-US', { year: 'numeric', month: 'long', day: 'numeric' })
+    const d = toCalendarDate(box.unlockDate)
+    return formatDateIn(d, i18n.language, { year: 'numeric', month: 'long', day: 'numeric' })
   }
 
   function getTriggerDescription(box) {
@@ -110,9 +111,11 @@ export default function BlackBoxCard({ box, kidName, onDelete, onFetchContent, o
           </p>
         </div>
 
-        {/* Menu */}
+        {/* Menu — admins only; a viewer reads an opened capsule and nothing more */}
+        {onDelete && (
         <div className="relative flex-shrink-0">
           <button
+            aria-label={t('common:a11y.moreOptions')} aria-haspopup="menu" aria-expanded={menuOpen}
             onClick={() => setMenuOpen((v) => !v)}
             className={`p-1.5 rounded-lg ${unlocked ? 'text-bark-muted hover:text-bark' : 'text-white/60 hover:text-white'}`}
           >
@@ -129,6 +132,7 @@ export default function BlackBoxCard({ box, kidName, onDelete, onFetchContent, o
             </div>
           )}
         </div>
+        )}
       </div>
 
       {/* Status bar */}
@@ -161,6 +165,13 @@ export default function BlackBoxCard({ box, kidName, onDelete, onFetchContent, o
                 {t('card.checkInAction', { months: LEGACY_GRACE_MONTHS })}
               </button>
             </div>
+          )}
+          {/* Another admin's legacy capsule: checking in would keep it closed
+              although its author is no longer checking in. */}
+          {box.triggerType === 'legacy' && !onCheckIn && (
+            <p className="bg-white/5 rounded-xl px-3 py-2.5 text-xs text-white/70 leading-relaxed">
+              {t('card.checkInByAuthor')}
+            </p>
           )}
         </div>
       ) : (

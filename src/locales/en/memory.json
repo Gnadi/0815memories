@@ -13,11 +13,11 @@
   "body": {
     "sharedBy": "Shared by <1>{{name}}</1>"
   },
-  "videos": {
-    "heading": "Videos"
-  },
   "voiceMemos": {
-    "heading": "Voice Memos"
+    "heading": "Voice Memos",
+    "play": "Play voice memo",
+    "pause": "Pause voice memo",
+    "position": "Position in the voice memo"
   },
   "postMemory": {
     "titleEdit": "Edit Memory",
@@ -36,7 +36,6 @@
     "titleLabel": "Title",
     "titlePlaceholder": "Give this memory a title...",
     "storyLabel": "Story",
-    "storyPlaceholder": "Tell the story behind this memory...",
     "saveFailed": "Could not save. Please try again.",
     "quoteLabel": "Quote",
     "quoteHint": "(optional)",
@@ -109,7 +108,6 @@
     "exitFullscreen": "Exit fullscreen",
     "doneEditing": "Done",
     "captionPlaceholder": "Add a caption (optional)",
-    "uploadFailed": "Upload failed. Please try again.",
     "videoTooLong": "Video must be {{seconds}} seconds or shorter.",
     "tooLarge": "This story is too long to save. Please shorten it."
   },

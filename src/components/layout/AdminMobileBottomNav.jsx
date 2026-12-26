@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, lazy, Suspense } from 'react'
+import { Suspense, lazy, useEffect, useId, useRef, useState } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { Home, BookHeart, Plus, Lock, Camera, BookMarked, CalendarHeart, LayoutGrid, Film, X } from 'lucide-react'
@@ -7,6 +7,7 @@ import { LANDING_PATHS } from '../../i18n'
 import { LAYOUT_PRESETS } from '../scrapbook/layoutPresets'
 import { devError } from '../../utils/devLog'
 import usePlatform from '../../hooks/usePlatform'
+import useDialogFocus from '../../hooks/useDialogFocus'
 
 // Lazy: this nav is mounted on every route, so a static import dragged the
 // whole upload stack — media uploader, encrypted image/video, voice recorder,
@@ -119,6 +120,10 @@ export default function AdminMobileBottomNav() {
     setShowChoiceSheet(false)
     navigate(path, { replace })
   }
+
+  const sheetRef = useRef(null)
+  const sheetTitleId = useId()
+  useDialogFocus(sheetRef, showChoiceSheet, undefined, { onEscape: closeSheet })
 
   // The writers load on first use, for the reason PostEntryModal does: a
   // static import brought the memory and scrapbook services, Firestore queries
@@ -247,12 +252,17 @@ export default function AdminMobileBottomNav() {
             className="fixed inset-0 z-50 bg-black/30"
             onClick={closeSheet}
           />
-          <div className="fixed bottom-0 left-0 right-0 z-50 bg-warm-white rounded-t-2xl pb-[max(2rem,env(safe-area-inset-bottom))] shadow-2xl">
+          <div
+            ref={sheetRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={sheetTitleId}
+            className="fixed bottom-0 left-0 right-0 z-50 bg-warm-white rounded-t-2xl pb-[max(2rem,env(safe-area-inset-bottom))] shadow-2xl">
             {/* Handle */}
             <div className="flex justify-center pt-3 pb-4">
               <div className="w-10 h-1 rounded-full bg-cream-dark" />
             </div>
-            <p className="text-center text-sm font-semibold text-bark mb-4 px-4">{t('createSheet.title')}</p>
+            <p id={sheetTitleId} className="text-center text-sm font-semibold text-bark mb-4 px-4">{t('createSheet.title')}</p>
             <div className="flex flex-col gap-2 px-4">
               <button
                 onClick={() => { closeSheet(); setShowCreateModal(true) }}

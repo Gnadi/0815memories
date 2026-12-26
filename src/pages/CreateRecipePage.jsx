@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useId } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, Plus, Trash2, ChefHat, Image as ImageIcon, GitFork, ClipboardList, Pencil } from 'lucide-react'
@@ -32,6 +32,7 @@ const CHANGE_TYPES = ['ADDED', 'REMOVED', 'MODIFIED']
  * whether it is shared stay as they are.
  */
 export default function CreateRecipePage({ mode }) {
+  const formId = useId()
   const { t } = useTranslation('recipes')
   const { id } = useParams()
   const isEdit = mode === 'edit' && !!id
@@ -276,6 +277,7 @@ export default function CreateRecipePage({ mode }) {
         {/* Sticky mobile header */}
         <div className="lg:hidden sticky top-0 z-30 bg-cream/90 backdrop-blur-sm border-b border-cream-dark px-4 py-3 flex items-center gap-3">
           <button
+            aria-label={t('common:a11y.back')}
             onClick={() => navigate(backTo)}
             className="p-2 rounded-xl hover:bg-cream-dark transition-colors"
           >
@@ -294,6 +296,7 @@ export default function CreateRecipePage({ mode }) {
           {/* Desktop header */}
           <div className="hidden lg:flex items-center gap-3 mb-8">
             <button
+              aria-label={t('common:a11y.back')}
               onClick={() => navigate(backTo)}
               className="p-2 rounded-xl hover:bg-cream-dark transition-colors"
             >
@@ -322,10 +325,10 @@ export default function CreateRecipePage({ mode }) {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="sm:col-span-2">
-                  <label className="text-xs font-semibold text-bark-muted uppercase tracking-wide block mb-1">
+                  <label htmlFor={`${formId}-title`} className="text-xs font-semibold text-bark-muted uppercase tracking-wide block mb-1">
                     {t('form.titleLabel')}
                   </label>
-                  <input
+                  <input id={`${formId}-title`}
                     type="text"
                     value={form.title}
                     onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))}
@@ -335,10 +338,10 @@ export default function CreateRecipePage({ mode }) {
                 </div>
 
                 <div>
-                  <label className="text-xs font-semibold text-bark-muted uppercase tracking-wide block mb-1">
+                  <label htmlFor={`${formId}-author`} className="text-xs font-semibold text-bark-muted uppercase tracking-wide block mb-1">
                     {t('form.authorLabel')}
                   </label>
-                  <input
+                  <input id={`${formId}-author`}
                     type="text"
                     value={form.author}
                     onChange={(e) => setForm((p) => ({ ...p, author: e.target.value }))}
@@ -348,10 +351,10 @@ export default function CreateRecipePage({ mode }) {
                 </div>
 
                 <div>
-                  <label className="text-xs font-semibold text-bark-muted uppercase tracking-wide block mb-1">
+                  <label htmlFor={`${formId}-year`} className="text-xs font-semibold text-bark-muted uppercase tracking-wide block mb-1">
                     {t('form.yearLabel')}
                   </label>
-                  <input
+                  <input id={`${formId}-year`}
                     type="number"
                     value={form.year}
                     onChange={(e) => setForm((p) => ({ ...p, year: e.target.value }))}
@@ -362,11 +365,12 @@ export default function CreateRecipePage({ mode }) {
                 </div>
 
                 <div className="sm:col-span-2">
-                  <label className="text-xs font-semibold text-bark-muted uppercase tracking-wide block mb-1">
+                  <label htmlFor={`${formId}-description`} className="text-xs font-semibold text-bark-muted uppercase tracking-wide block mb-1">
                     {t('form.descriptionLabel')}
                   </label>
                   <DictationField onText={(s) => setForm((p) => ({ ...p, description: appendDictation(p.description, s) }))}>
                     <textarea
+                      id={`${formId}-description`}
                       value={form.description}
                       onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))}
                       placeholder={t('form.descriptionPlaceholder')}
@@ -381,10 +385,10 @@ export default function CreateRecipePage({ mode }) {
                 </div>
 
                 <div className="sm:col-span-2">
-                  <label className="text-xs font-semibold text-bark-muted uppercase tracking-wide block mb-1">
+                  <label htmlFor={`${formId}-chefTip`} className="text-xs font-semibold text-bark-muted uppercase tracking-wide block mb-1">
                     {t('form.chefTipLabel')} <span className="font-normal normal-case">{t('form.optional')}</span>
                   </label>
-                  <input
+                  <input id={`${formId}-chefTip`}
                     type="text"
                     value={form.chefNote}
                     onChange={(e) => setForm((p) => ({ ...p, chefNote: e.target.value }))}
@@ -413,6 +417,7 @@ export default function CreateRecipePage({ mode }) {
                     )}
                     {!image.uploading && (
                       <button
+                        aria-label={t('common:a11y.removePhoto')}
                         type="button"
                         onClick={() => setImage(null)}
                         className="absolute top-2 right-2 w-7 h-7 bg-black/50 rounded-full flex items-center justify-center text-white hover:bg-black/70"
@@ -484,6 +489,7 @@ export default function CreateRecipePage({ mode }) {
                       </div>
                     )}
                     <button
+                      aria-label={t('common:a11y.remove')}
                       type="button"
                       onClick={() => removeIngredient(ing.id)}
                       className="p-1.5 rounded-lg text-bark-muted hover:text-red-500 hover:bg-red-50 transition-colors shrink-0"
@@ -526,11 +532,12 @@ export default function CreateRecipePage({ mode }) {
                 <h2 className="font-bold text-bark text-base">{t('form.forkStoryHeading')}</h2>
 
                 <div>
-                  <label className="text-xs font-semibold text-bark-muted uppercase tracking-wide block mb-1">
+                  <label htmlFor={`${formId}-forkReason`} className="text-xs font-semibold text-bark-muted uppercase tracking-wide block mb-1">
                     {t('form.forkReasonLabel')}
                   </label>
                   <DictationField onText={(s) => setForm((p) => ({ ...p, forkReason: appendDictation(p.forkReason, s) }))}>
                     <textarea
+                      id={`${formId}-forkReason`}
                       value={form.forkReason}
                       onChange={(e) => setForm((p) => ({ ...p, forkReason: e.target.value }))}
                       placeholder={t('form.forkReasonPlaceholder')}
@@ -588,6 +595,7 @@ export default function CreateRecipePage({ mode }) {
                           className="flex-1 bg-cream rounded-xl px-3 py-2 text-sm text-bark placeholder-bark-muted border border-cream-dark focus:outline-none focus:border-kaydo transition-colors"
                         />
                         <button
+                          aria-label={t('common:a11y.remove')}
                           type="button"
                           onClick={() => removeChange(change.id)}
                           className="p-1.5 rounded-lg text-bark-muted hover:text-red-500 hover:bg-red-50 transition-colors shrink-0 mt-0.5"

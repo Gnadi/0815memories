@@ -4,8 +4,9 @@
  * A capsule is two documents.
  *
  * `blackbox/{id}` holds the metadata the sealed card is built from — title,
- * trigger, unlock date — and admins can read it whenever. `blackboxContent/{id}`
- * holds the letter, and firestore.rules hands it to nobody before the date. The
+ * trigger, unlock date — and admins can read it whenever; viewers once the
+ * date has passed. `blackboxContent/{id}` holds the letter, and
+ * firestore.rules hands it to nobody before the date. The
  * seal is enforced by the database, not by isUnlocked() in hooks/useBlackBox.js.
  *
  * The split is forced by the query: `blackbox` is listed by familyId, and one
@@ -25,10 +26,11 @@ import {
   where,
   writeBatch,
 } from '../config/firestore'
-import { db } from '../config/firebase'
+import { auth, db } from '../config/firebase'
 import { decryptFields, encryptFields } from '../utils/encryption'
 import { devError } from '../utils/devLog'
 import { subscribeDecrypted } from './decrypted'
+import { decryptMediaTitles, encryptMediaTitles } from './mediaTitles'
 import { mediaRefsForCreate, mediaRefsForUpdate } from './mediaRefs'
 
 const BLACKBOX = 'blackbox'
@@ -59,14 +61,51 @@ export function decryptBoxMetadata(key, data) {
   return decryptFields(key, data, METADATA_ENCRYPTED_FIELDS)
 }
 
-export function decryptBoxContent(key, data) {
-  return decryptFields(key, data, CONTENT_ENCRYPTED_FIELDS)
+// The titles of its videos and of its voice note, each marked on its own
+// (services/mediaTitles.js). The voice note is a single item, not a list.
+async function encryptContentTitles(key, content) {
+  const [videos, [voiceNote]] = await Promise.all([
+    encryptMediaTitles(key, content.videos),
+    encryptMediaTitles(key, [content.voiceNote]),
+  ])
+  return { ...content, videos, voiceNote }
+}
+
+export async function decryptBoxContent(key, data) {
+  const result = await decryptFields(key, data, CONTENT_ENCRYPTED_FIELDS)
+  if (!key) return result
+  const [videos, [voiceNote]] = await Promise.all([
+    decryptMediaTitles(key, result.videos),
+    decryptMediaTitles(key, [result.voiceNote]),
+  ])
+  return { ...result, videos, voiceNote }
 }
 
 /** The family's capsules, newest first: their metadata, never their letters. */
 export function subscribeBoxes(familyId, key, onData, onError) {
   return subscribeDecrypted(
     query(collection(db, BLACKBOX), where('familyId', '==', familyId), orderBy('createdAt', 'desc')),
+    (docs) => Promise.all(docs.map((d) => decryptBoxMetadata(key, d))),
+    onData,
+    onError,
+  )
+}
+
+/**
+ * The capsules that have opened, most recently opened first: what a viewer
+ * sees. The rules let a viewer read a capsule only once its date has passed,
+ * and a list query must not touch one it may not read, so the date is part of
+ * the query. A capsule that opens while the page is open shows on the next
+ * visit.
+ */
+export function subscribeOpenBoxes(familyId, key, onData, onError) {
+  return subscribeDecrypted(
+    query(
+      collection(db, BLACKBOX),
+      where('familyId', '==', familyId),
+      where('unlockDate', '<=', Timestamp.now()),
+      orderBy('unlockDate', 'desc'),
+    ),
     (docs) => Promise.all(docs.map((d) => decryptBoxMetadata(key, d))),
     onData,
     onError,
@@ -81,7 +120,7 @@ export async function addBox(familyId, key, box) {
   // exact mistake that kept these capsules in plaintext.
   const [encryptedMetadata, encryptedContent] = await Promise.all([
     encryptFields(key, metadata, ['title'], { warnMissing: true }),
-    encryptFields(key, content, CONTENT_ENCRYPTED_FIELDS, { warnMissing: true }),
+    encryptFields(key, content, CONTENT_ENCRYPTED_FIELDS, { warnMissing: true }).then((c) => encryptContentTitles(key, c)),
   ])
 
   // One batch, so a capsule never exists as metadata promising a letter that
@@ -92,6 +131,8 @@ export async function addBox(familyId, key, box) {
     ...encryptedMetadata,
     ...mediaRefsForCreate(metadata),
     familyId,
+    // Who may check in on it: only they keep a legacy capsule closed.
+    createdBy: auth?.currentUser?.uid ?? null,
     isSealed: true,
     sealedAt: serverTimestamp(),
     createdAt: serverTimestamp(),

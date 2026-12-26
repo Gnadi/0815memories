@@ -422,6 +422,7 @@ export default function HighlightEditorPage() {
         <div className="flex gap-2 overflow-x-auto hide-scrollbar pb-1">
           {doc.shots.map((s, index) => (
             <button
+              aria-label={t('common:a11y.photoOf', { number: index + 1, total: doc.shots.length })} aria-pressed={index === selectedShot}
               key={`${s.url}-${index}`}
               onClick={() => setSelectedShot(index)}
               className={`flex-shrink-0 w-16 h-16 rounded-xl overflow-hidden border-2 ${

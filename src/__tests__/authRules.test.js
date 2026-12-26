@@ -52,9 +52,23 @@ import {
 import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { CIPHERTEXT, sealed } from './fakeCiphertext'
+import { LOGIN_THEME_PRESETS } from '../utils/loginTheme'
 
 // Set by `firebase emulators:exec`; absent during a plain `npm test`.
 const EMULATOR = globalThis.process?.env?.FIRESTORE_EMULATOR_HOST
+
+// How the app founds a family (src/services/family.js): the family and its
+// founder's count in one batch, as firestore.rules requires (foundingCounted).
+async function foundFamily(db, familyId, data) {
+  const uid = data.adminUid
+  const founderRef = doc(db, 'founders', uid)
+  const founder = await getDoc(founderRef).catch(() => null)
+  const count = founder?.exists() ? founder.data().count : 0
+  const batch = writeBatch(db)
+  batch.set(doc(db, 'families', familyId), data)
+  batch.set(founderRef, { count: count + 1, lastFamilyId: familyId })
+  return batch.commit()
+}
 
 const FAMILY = 'family-1'
 const OTHER_FAMILY = 'family-2'
@@ -686,7 +700,7 @@ describe.skipIf(!EMULATOR)('access control rules', () => {
 
   describe('an account whose email address is not confirmed', () => {
     const KEY = { k: 'the-secret-key', kty: 'oct' }
-    const newFamily = (db) => setDoc(doc(db, 'families', 'family-new'), {
+    const newFamily = (db) => foundFamily(db, 'family-new', {
       adminUid: 'uid-new-owner',
       adminUids: ['uid-new-owner'],
       familyName: 'The Newcomers',
@@ -732,7 +746,7 @@ describe.skipIf(!EMULATOR)('access control rules', () => {
           ...extra,
         }).filter(([, value]) => value !== undefined),
       )
-    const found = (extra) => setDoc(doc(asNewAccount('uid-new-owner'), 'families', 'family-new'), founding(extra))
+    const found = (extra) => foundFamily(asNewAccount('uid-new-owner'), 'family-new', founding(extra))
     const edit = (fields) => updateDoc(doc(asAdmin(ADMIN, FAMILY), 'families', FAMILY), fields)
 
     it('lets the client write what it writes today', async () => {
@@ -781,6 +795,61 @@ describe.skipIf(!EMULATOR)('access control rules', () => {
       const family = doc(asAdmin(ADMIN, FAMILY), 'families', FAMILY)
       await assertSucceeds(setDoc(family, { memoryCardStyle: 'polaroid' }, { merge: true }))
       await assertFails(setDoc(family, { familyName: 'x'.repeat(500000) }, { merge: true }))
+    })
+  })
+
+  // ── The login page a family designs ───────────────────────────────────────
+  //
+  // Mirrored to the world-readable familyPublic and downloaded by every
+  // visitor to the login page, so each field has a size, and the theme and
+  // the card take only the keys the designer writes.
+
+  describe('the login page design', () => {
+    const edit = (fields) => updateDoc(doc(asAdmin(ADMIN, FAMILY), 'families', FAMILY), fields)
+    const designed = {
+      ...LOGIN_THEME_PRESETS.sunset,
+      preset: 'custom',
+      background: { type: 'image', from: '#ff9a56', to: '#ff5e8a', angle: 160, imageUrl: 'https://res.cloudinary.com/demo/image/upload/v1/x.jpg', imagePublicId: 'kaydo/public/family-1/' + 'a'.repeat(32) },
+      welcomeTitle: 'Welcome home',
+      welcomeMessage: 'Come in',
+    }
+
+    it('takes what the designer saves', async () => {
+      await assertSucceeds(edit({ loginPageMode: 'theme', loginTheme: designed, loginCard: { behavior: 'card', style: 'glass' } }))
+      for (const preset of Object.values(LOGIN_THEME_PRESETS)) await assertSucceeds(edit({ loginTheme: preset }))
+      await assertSucceeds(edit({ loginPageMode: 'custom', loginCustomHtml: 'h'.repeat(65536), loginCustomCss: 'c'.repeat(32768) }))
+    })
+
+    it('limits the custom page and its style sheet', async () => {
+      await assertFails(edit({ loginCustomHtml: 'h'.repeat(65537) }))
+      await assertFails(edit({ loginCustomCss: 'c'.repeat(32769) }))
+      await assertFails(edit({ loginCustomHtml: { html: 'x' } }))
+      await assertFails(edit({ loginPageMode: 'fancy' }))
+    })
+
+    it('refuses theme keys of its own and oversized values', async () => {
+      await assertFails(edit({ loginTheme: { ...designed, payload: 'x' } }))
+      await assertFails(edit({ loginTheme: { ...designed, welcomeTitle: 'x'.repeat(201) } }))
+      await assertFails(edit({ loginTheme: { ...designed, textColor: 'x'.repeat(41) } }))
+      await assertFails(edit({ loginTheme: { ...designed, background: { ...designed.background, extra: 'x'.repeat(100000) } } }))
+      await assertFails(edit({ loginTheme: { ...designed, background: { ...designed.background, imageUrl: 'h'.repeat(2049) } } }))
+      await assertFails(edit({ loginTheme: { ...designed, background: { type: 'video' } } }))
+      await assertFails(edit({ loginTheme: 'sunset' }))
+    })
+
+    it('refuses card keys of its own and unknown looks', async () => {
+      await assertFails(edit({ loginCard: { behavior: 'card', note: 'x' } }))
+      await assertFails(edit({ loginCard: { style: 'neon' } }))
+      await assertFails(edit({ loginCard: { behavior: 'popup' } }))
+    })
+
+    it('leaves a theme from before the limits alone until it changes', async () => {
+      await testEnv.withSecurityRulesDisabled(async (context) => {
+        await updateDoc(doc(context.firestore(), 'families', FAMILY), { loginTheme: { ...designed, legacy: true } })
+      })
+      await assertSucceeds(edit({ familyName: 'The Renamed' }))
+      await assertFails(edit({ loginTheme: { ...designed, legacy: false } }))
+      await assertSucceeds(edit({ loginTheme: designed }))
     })
   })
 
@@ -845,7 +914,7 @@ describe.skipIf(!EMULATOR)('access control rules', () => {
     })
 
     it('is still written with a new family', async () => {
-      await assertSucceeds(setDoc(family(asNewAccount('uid-new-owner'), 'family-new'), {
+      await assertSucceeds(foundFamily(asNewAccount('uid-new-owner'), 'family-new', {
         adminUid: 'uid-new-owner',
         adminUids: ['uid-new-owner'],
         familyName: 'The Newcomers',
@@ -857,7 +926,7 @@ describe.skipIf(!EMULATOR)('access control rules', () => {
     it('comes with a family that names its admins, and no other kind', async () => {
       // adminUids is what every rule reads; a family without it is the shape
       // from before it, which nothing migrates any more.
-      await assertFails(setDoc(family(asNewAccount('uid-new-owner'), 'family-new'), {
+      await assertFails(foundFamily(asNewAccount('uid-new-owner'), 'family-new', {
         adminUid: 'uid-new-owner',
         familyName: 'The Newcomers',
         familySlug: 'the-newcomers',
@@ -876,7 +945,7 @@ describe.skipIf(!EMULATOR)('access control rules', () => {
 
     it('must come with a new family', async () => {
       const db = asNewAccount('uid-new-owner')
-      const newFamily = (encryptionKeyJwk) => setDoc(family(db, 'family-new'), {
+      const newFamily = (encryptionKeyJwk) => foundFamily(db, 'family-new', {
         adminUid: 'uid-new-owner',
         adminUids: ['uid-new-owner'],
         familyName: 'The Newcomers',
@@ -936,7 +1005,7 @@ describe.skipIf(!EMULATOR)('access control rules', () => {
 
     it('starts a new family with the "no password yet" mark, which no client takes off or puts on', async () => {
       const founder = asNewAccount('uid-new-owner')
-      const newFamily = (fields) => setDoc(doc(founder, 'families', 'family-fresh'), {
+      const newFamily = (fields) => foundFamily(founder, 'family-fresh', {
         adminUid: 'uid-new-owner',
         adminUids: ['uid-new-owner'],
         familyName: 'The Fresh Ones',

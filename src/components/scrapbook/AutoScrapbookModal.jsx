@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useId, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { X, Loader2, Sparkles, Check, CalendarDays, ListChecks, Star } from 'lucide-react'
 import EncryptedImage from '../media/EncryptedImage'
@@ -12,6 +12,7 @@ import {
   monthKey,
 } from '../../utils/autoScrapbook'
 import { devError } from '../../utils/devLog'
+import useDialogFocus from '../../hooks/useDialogFocus'
 
 // Enough history for a year or two of month suggestions; the feed's default of
 // 50 would leave older months looking empty.
@@ -47,6 +48,9 @@ export default function AutoScrapbookModal({ familyId, encryptionKey, onClose, o
   const [selectionTitle, setSelectionTitle] = useState('')
   const [creating, setCreating] = useState(false)
   const [error, setError] = useState(null)
+  const dialogRef = useRef(null)
+  const titleId = useId()
+  useDialogFocus(dialogRef, true, undefined, { onEscape: creating ? undefined : onClose })
 
   const entries = useMemo(() => collectEntries(memories, moments), [memories, moments])
   const suggestions = useMemo(() => suggestMonths(entries), [entries])
@@ -126,10 +130,10 @@ export default function AutoScrapbookModal({ familyId, encryptionKey, onClose, o
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/50" onClick={creating ? undefined : onClose} />
 
-      <div className="relative bg-warm-white rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-xl">
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} className="relative bg-warm-white rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-xl">
         <div className="flex items-center justify-between p-5 border-b border-cream-dark">
           <div>
-            <h2 className="text-lg font-bold text-bark flex items-center gap-2">
+            <h2 id={titleId} className="text-lg font-bold text-bark flex items-center gap-2">
               <Sparkles className="w-5 h-5 text-kaydo" />
               {t('auto.title')}
             </h2>

@@ -18,6 +18,23 @@ export default function KidsJournalPage() {
   const statsByKid = useJournalSummaries(familyId, kids.map((kid) => kid.id))
   const [showAddKid, setShowAddKid] = useState(false)
   const [editingKid, setEditingKid] = useState(null)
+  const [deleteError, setDeleteError] = useState(null)
+
+  // Deleting a child deletes the entries written for them too, so the
+  // question says how many go with it.
+  const handleDeleteKid = async (kid) => {
+    const count = statsByKid[kid.id]?.count || 0
+    const question = count > 0
+      ? t('list.deleteChildConfirmWithEntries', { name: kid.name, count })
+      : t('list.deleteChildConfirm', { name: kid.name })
+    if (!confirm(question)) return
+    setDeleteError(null)
+    try {
+      await deleteKid(kid.id)
+    } catch {
+      setDeleteError(t('list.deleteChildFailed', { name: kid.name }))
+    }
+  }
 
   useEffect(() => {
     if (!isAdmin) navigate('/home')
@@ -48,6 +65,10 @@ export default function KidsJournalPage() {
           {t('list.addChild')}
         </button>
       </div>
+
+      {deleteError && (
+        <p role="alert" className="mb-4 text-sm text-red-600">{deleteError}</p>
+      )}
 
       {/* Kids grid */}
       {loading ? (
@@ -85,11 +106,7 @@ export default function KidsJournalPage() {
                 setEditingKid(kid)
                 setShowAddKid(true)
               }}
-              onDelete={() => {
-                if (confirm(t('list.deleteChildConfirm', { name: kid.name }))) {
-                  deleteKid(kid.id)
-                }
-              }}
+              onDelete={() => handleDeleteKid(kid)}
             />
           ))}
 

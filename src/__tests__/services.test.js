@@ -21,10 +21,10 @@ import { getFamilyDocument, subscribeDecrypted, subscribeDecryptedDocument } fro
 import { addRecipe, getRecipe, getRecipeLineage, setRecipeViewerVisible, subscribeRecipes, updateRecipe } from '../services/recipes'
 import { addScrapbook, getScrapbook, subscribeScrapbooks } from '../services/scrapbooks'
 import { addMemory, getMemory } from '../services/memories'
-import { addKid, subscribeKids, updateKid } from '../services/kids'
+import { addKid, deleteKid, subscribeKids, updateKid } from '../services/kids'
 import { addJournal, getJournal, getJournalSummary, subscribeJournals, updateJournal } from '../services/journals'
 import { Timestamp } from '../config/firestore'
-import { findAdminFamilies, isSlugAvailable, resolveFamilyBySlug } from '../services/family'
+import { findAdminFamilies, getFamilyAddress, isSlugAvailable, resolveFamilyBySlug, waitForFamilyAddress } from '../services/family'
 import { createInvite, removeAdmin, subscribeOpenInvites } from '../services/admins'
 import { redeemInvite } from '../services/invites'
 import { getBestOf, getMonthEntries, saveBestOf, subscribeBestOf, subscribeBestOfs } from '../services/bestOf'
@@ -337,6 +337,26 @@ describe('kids and journals', () => {
     expect(raw.skyStyle).toBe('kaydo')
   })
 
+  it('kids: deleting a child deletes the entries written for them, and no others', async () => {
+    const date = Timestamp.fromDate(new Date('2024-10-18'))
+    await addKid(FAMILY, key, { name: 'Emma' })
+    const [{ id: kidId }] = await stored('children')
+    await addJournal(FAMILY, kidId, key, { content: 'First tooth', date })
+    await addJournal(FAMILY, kidId, key, { content: 'First word', date })
+    await addJournal(FAMILY, 'kid-b', key, { content: 'Other child', date })
+    await addJournal('other-family', kidId, key, { content: 'Not ours', date })
+
+    await deleteKid(FAMILY, kidId)
+
+    expect(await stored('children')).toEqual([])
+    const left = await stored('journals')
+    expect(left.map((d) => [d.familyId, d.childId])).toHaveLength(2)
+    expect(left.map((d) => [d.familyId, d.childId])).toEqual(expect.arrayContaining([
+      [FAMILY, 'kid-b'],
+      ['other-family', kidId],
+    ]))
+  })
+
   it("journals: one child's entries, their content encrypted", async () => {
     const date = (iso) => Timestamp.fromDate(new Date(iso))
     await addJournal(FAMILY, 'kid-a', key, { title: 'First tooth', content: 'At dinner', date: date('2024-10-18') })
@@ -492,6 +512,30 @@ describe('the family', () => {
     await expect(resolveFamilyBySlug('the-smiths')).resolves.toBeNull()
     await fs.setDoc(fs.doc(null, 'familySlugs', 'ghost'), { familyId: 'fam-gone' })
     await expect(resolveFamilyBySlug('ghost')).resolves.toBeNull()
+  })
+
+  it('leads an address the family moved away from to its new one', async () => {
+    // Retired by functions/slugs.js: still the family's, for the links out there.
+    await fs.setDoc(fs.doc(null, 'familySlugs', 'the-old-millers'), { familyId: 'fam-new', retiredAt: new Date() })
+    await expect(resolveFamilyBySlug('the-old-millers')).resolves.toMatchObject({ id: 'fam-new', movedTo: 'the-millers' })
+    // The current address does not forward anywhere.
+    await expect(resolveFamilyBySlug('the-millers')).resolves.not.toHaveProperty('movedTo')
+  })
+
+  it('shares the address the family holds, not the one its document asks for', async () => {
+    await expect(getFamilyAddress('fam-new', 'the-smiths')).resolves.toBe('the-millers')
+    // A family whose claim lost holds no address.
+    await fs.setDoc(fs.doc(null, 'familyPublic', 'fam-lost'), { familyName: 'The Smiths' })
+    await expect(getFamilyAddress('fam-lost', 'the-millers')).resolves.toBeNull()
+    // Without a public copy yet, the one asked for stands in.
+    await expect(getFamilyAddress('fam-unmirrored', 'the-joneses')).resolves.toBe('the-joneses')
+  })
+
+  it('waits for a change of address to go through, and says what it is otherwise', async () => {
+    const waiting = waitForFamilyAddress('fam-new', 'the-miller-clan', { tries: 5, interval: 5 })
+    setTimeout(() => fs.setDoc(fs.doc(null, 'familyPublic', 'fam-new'), { familySlug: 'the-miller-clan' }), 8)
+    await expect(waiting).resolves.toBe('the-miller-clan')
+    await expect(waitForFamilyAddress('fam-new', 'the-smiths', { tries: 2, interval: 1 })).resolves.toBe('the-miller-clan')
   })
 
   it('never turns a malformed address into a document path', async () => {

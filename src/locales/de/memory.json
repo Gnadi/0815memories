@@ -13,11 +13,11 @@
   "body": {
     "sharedBy": "Geteilt von <1>{{name}}</1>"
   },
-  "videos": {
-    "heading": "Videos"
-  },
   "voiceMemos": {
-    "heading": "Sprachnotizen"
+    "heading": "Sprachnotizen",
+    "play": "Sprachnotiz abspielen",
+    "pause": "Sprachnotiz pausieren",
+    "position": "Position in der Sprachnotiz"
   },
   "postMemory": {
     "titleEdit": "Erinnerung bearbeiten",
@@ -36,7 +36,6 @@
     "titleLabel": "Titel",
     "titlePlaceholder": "Gib dieser Erinnerung einen Titel...",
     "storyLabel": "Geschichte",
-    "storyPlaceholder": "Erzähl die Geschichte hinter dieser Erinnerung...",
     "saveFailed": "Speichern fehlgeschlagen. Bitte versuche es erneut.",
     "quoteLabel": "Zitat",
     "quoteHint": "(optional)",
@@ -109,7 +108,6 @@
     "exitFullscreen": "Vollbild beenden",
     "doneEditing": "Fertig",
     "captionPlaceholder": "Bildunterschrift (optional)",
-    "uploadFailed": "Hochladen fehlgeschlagen. Bitte versuche es erneut.",
     "videoTooLong": "Das Video darf höchstens {{seconds}} Sekunden lang sein.",
     "tooLarge": "Diese Geschichte ist zu lang zum Speichern. Bitte kürze sie."
   },

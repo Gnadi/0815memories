@@ -104,7 +104,13 @@
     "tapToAddPhoto": "Zum Hinzufügen eines Fotos tippen",
     "doubleClickToEdit": "Zum Bearbeiten doppelklicken",
     "remove": "Entfernen",
-    "bringToFront": "In den Vordergrund holen"
+    "bringToFront": "In den Vordergrund holen",
+    "element": {
+      "photo": "Foto",
+      "text": "Text",
+      "sticker": "Sticker"
+    },
+    "keyboardHint": "Mit Enter auswählen. Die Pfeiltasten verschieben das ausgewählte Element, mit Umschalt in größeren Schritten. [ und ] drehen es, + und − ändern die Größe, Entf entfernt es."
   },
   "tools": {
     "layouts": "Layouts",

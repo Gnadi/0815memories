@@ -9,6 +9,7 @@
 
 import { LAYOUT_PRESETS } from '../components/scrapbook/layoutPresets'
 import { thumbAt } from './mediaThumbs'
+import { toCalendarDate } from './calendarDay'
 
 export const COVER_SCHEMES = [
   // Light backgrounds → dark titles
@@ -43,12 +44,8 @@ export const MAX_PAGES = 40
 
 const uid = () => crypto.randomUUID()
 
-function toDate(value) {
-  if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value
-  if (value && typeof value.toDate === 'function') return value.toDate()
-  if (value && typeof value.seconds === 'number') return new Date(value.seconds * 1000)
-  return null
-}
+// Entries are grouped by the day they name (utils/calendarDay.js).
+const toDate = toCalendarDate
 
 /**
  * Memories and moments, flattened to one shape the builder understands.

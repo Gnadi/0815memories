@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { Mic, Square } from 'lucide-react'
 import useDictation from '../hooks/useDictation'
+import { useReloadGuard } from '../hooks/useReloadGuard'
 
 /**
  * Notice shown under a field while the microphone is open, or when dictation
@@ -26,6 +27,9 @@ export function DictationStatus({ listening, error }) {
 export default function DictationField({ onText, disabled = false, children }) {
   const { t } = useTranslation('common')
   const { supported, listening, error, toggle } = useDictation(onText)
+  // Every free-text field of the app is wrapped in this one: what is typed
+  // there is lost to a reload, so a new version waits while it is open.
+  useReloadGuard()
 
   if (!supported) return children
 

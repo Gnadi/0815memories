@@ -1,4 +1,7 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
+
+// The app's Cloudinary cloud, where the designer uploads a background.
+vi.mock('../config/cloudinary', () => ({ CLOUDINARY_CLOUD_NAME: 'x' }))
 import {
   LOGIN_THEME_PRESETS,
   THEME_FONTS,
@@ -25,6 +28,13 @@ describe('themeToStyles', () => {
     })
     expect(pageStyle.backgroundImage).toContain('res.cloudinary.com')
     expect(pageStyle.backgroundSize).toBe('cover')
+  })
+
+  it('takes a background only from the app\'s own cloud', () => {
+    // Any other host would learn the IP address of everyone opening the page.
+    for (const imageUrl of ['https://tracker.example/bg.jpg', 'https://res.cloudinary.com/someone-else/bg.jpg']) {
+      expect(themeToStyles({ background: { type: 'image', imageUrl } }).pageStyle.backgroundImage).toBeUndefined()
+    }
   })
 
   it('rejects non-https and malformed image URLs', () => {

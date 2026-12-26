@@ -15,7 +15,7 @@ import CustomLoginCanvas from '../components/CustomLoginCanvas'
 import LoginDecorations from '../components/LoginDecorations'
 import { themeToStyles, themeDecorationEmojis, themeText } from '../utils/loginTheme'
 import { normalizeLoginCard, CARD_STYLES } from '../utils/loginCard'
-import { getSubdomainSlug } from '../utils/familySlug'
+import { getSubdomainSlug, subdomainUrl } from '../utils/familySlug'
 import { getFamilyPublic, resolveFamilyBySlug } from '../services/family'
 import useDialogFocus from '../hooks/useDialogFocus'
 import { usePictureRoom } from '../hooks/usePictureRoom'
@@ -178,6 +178,14 @@ function LoginPageContent() {
 
     resolveFamilyBySlug(slug)
       .then((family) => {
+        // An address the family has moved away from: on to the new one, so a
+        // bookmark gets updated and the family's link is the one passed on.
+        if (family?.movedTo) {
+          if (routeSlug) navigate(`/family/${family.movedTo}${window.location.search}`, { replace: true })
+          else window.location.replace(subdomainUrl(family.movedTo))
+          // Still resolving: the new address takes it from here.
+          return true
+        }
         if (family) {
           const resolved = toResolvedFamily(family)
           setResolvedFamilyId(family.id)
@@ -186,10 +194,11 @@ function LoginPageContent() {
         } else {
           setError(t('login.errors.familyNotFound'))
         }
+        return false
       })
       .catch(() => setError(t('login.errors.couldNotLoadFamily')))
-      .finally(() => setResolving(false))
-  }, [routeSlug, t])
+      .then((moved) => { if (!moved) setResolving(false) })
+  }, [routeSlug, navigate, t])
 
   // Load customization for families accessed via ?family= query param, or
   // remembered by this device (no slug)
@@ -275,7 +284,11 @@ function LoginPageContent() {
       // safe to display. Admin errors are shown only where ADMIN_ERROR_KEYS
       // lists them: a raw Firebase Auth error would tell a stranger whether an
       // account exists.
-      setError(t(err.i18nKey || ADMIN_ERROR_KEYS[err.code] || 'login.errors.generic'))
+      const message = t(err.i18nKey || ADMIN_ERROR_KEYS[err.code] || 'login.errors.generic')
+      // TEMPORARY, to be removed before merging: Vercel previews show the raw
+      // cause, to find out why the admin sign-in fails there and nowhere else.
+      const preview = window.location.hostname.endsWith('.vercel.app')
+      setError(preview ? `${message} [${err?.code || 'no code'}: ${String(err?.message || err).slice(0, 200)}]` : message)
     } finally {
       setLoading(false)
     }
@@ -630,6 +643,14 @@ function CustomLoginCard({
           </Link>
         </p>
       )}
+
+      {/* A custom page has no footer, so the card carries its links: the
+          privacy policy is to be in reach where the password is asked for. */}
+      <p className={`mt-5 flex justify-center gap-4 text-xs ${dark ? 'text-cream/70' : 'text-bark-muted'}`}>
+        <Link to="/privacy-policy" className="hover:underline">{t('footer.privacy')}</Link>
+        <Link to="/terms" className="hover:underline">{t('footer.terms')}</Link>
+        <Link to="/contact" className="hover:underline">{t('footer.contact')}</Link>
+      </p>
     </div>
   )
 }

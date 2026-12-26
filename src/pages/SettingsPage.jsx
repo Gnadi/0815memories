@@ -4,6 +4,7 @@ import Sidebar from '../components/layout/Sidebar'
 import MobileHeader from '../components/layout/MobileHeader'
 import PersonalSettingsPanel from '../components/settings/PersonalSettingsPanel'
 import SettingsPanel from '../components/admin/SettingsPanel'
+import LegalLinks from '../components/settings/LegalLinks'
 
 // Open to viewers for their own device's settings. The family's settings stay
 // with the admins: SettingsPanel reads and writes the family document, which
@@ -25,6 +26,9 @@ export default function SettingsPage() {
               <SettingsPanel />
             </div>
           )}
+          <div className="mt-6">
+            <LegalLinks />
+          </div>
         </main>
       </div>
     </div>

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import RichTextEditorLazy from '../admin/RichTextEditorLazy'
 import RichContent from '../memory/RichContent'
@@ -20,6 +20,7 @@ const TAB_IDLE = 'text-bark-muted hover:text-bark'
  * screen is converted, and the other side's older text is replaced by it.
  */
 export default function RecipeInstructionsField({ value, onChange, disabled = false }) {
+  const labelId = useId()
   const { t } = useTranslation('recipes')
   const [preview, setPreview] = useState(false)
   const { format, rich, markdown } = value
@@ -39,9 +40,10 @@ export default function RecipeInstructionsField({ value, onChange, disabled = fa
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-        <label className="text-xs font-semibold text-bark-muted uppercase tracking-wide">
+        {/* Not a <label for>: in rich mode the field is an editor, not an input. */}
+        <span id={labelId} className="text-xs font-semibold text-bark-muted uppercase tracking-wide">
           {t('form.instructionsLabel')}
-        </label>
+        </span>
         <div role="radiogroup" aria-label={t('form.instructionsFormat.label')} className="flex gap-1 p-1 rounded-xl bg-cream-dark/60">
           {['rich', 'markdown'].map((f) => (
             <button
@@ -87,6 +89,7 @@ export default function RecipeInstructionsField({ value, onChange, disabled = fa
               onText={(s) => onChange({ ...value, markdown: appendDictation(markdown, s) })}
             >
               <textarea
+                aria-labelledby={labelId}
                 value={markdown}
                 onChange={(e) => onChange({ ...value, markdown: e.target.value })}
                 placeholder={t('form.markdown.placeholder')}

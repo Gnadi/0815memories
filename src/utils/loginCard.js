@@ -1,6 +1,7 @@
 // Login-box configuration for custom-designed login pages. Stored as the
-// `loginCard` map on the world-readable family doc, so every field is
-// validated with a safe fallback — a malformed doc must never break login.
+// `loginCard` map on the family document and mirrored to the world-readable
+// familyPublic, which the login page reads; every field is validated with a
+// safe fallback, since a malformed document must never break login.
 
 export const LOGIN_CARD_BEHAVIORS = ['minimized', 'card']
 export const LOGIN_CARD_STYLES = ['light', 'dark', 'glass']

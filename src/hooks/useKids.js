@@ -26,6 +26,6 @@ export function useKids(familyId, encryptionKey) {
     loading,
     addKid: (kid) => addKid(familyId, encryptionKey, kid),
     updateKid: (id, updates) => updateKid(encryptionKey, id, updates),
-    deleteKid: (id) => deleteKid(id),
+    deleteKid: (id) => deleteKid(familyId, id),
   }
 }

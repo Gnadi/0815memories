@@ -9,17 +9,39 @@
 # one — and note that a lone owner cannot approve their own pull requests, so
 # that rule only makes sense with a second person in each line.
 
-# Who may read and write what
+# Who may read and write what. storage.rules guards the print files, the one
+# place family photos are kept unencrypted.
 /firestore.rules                @Gnadi
 /firestore.indexes.json         @Gnadi
+/storage.rules                  @Gnadi
 
 # Viewer login, admin claims, the public mirror, push
 /functions/                     @Gnadi
 
-# Client-side encryption
+# Client-side encryption, sign-in and the family key. AuthContext.jsx is a
+# shell now; the sign-in, the viewer login and the key are in
+# AuthProviderImpl.jsx and useFamilyKey.js, so the whole folder is owned.
 /src/utils/encryption.js        @Gnadi
 /src/utils/encryptedUpload.js   @Gnadi
-/src/context/AuthContext.jsx    @Gnadi
+/src/utils/decryptPool.js       @Gnadi
+/src/utils/decryptWorker.js     @Gnadi
+/src/context/                   @Gnadi
+
+# Firestore access and the lists of which fields are encrypted (AGENTS.md:
+# only the services name them), and the module the demo swaps out.
+/src/services/                  @Gnadi
+/src/config/firestore.js        @Gnadi
+
+# The login page a family designs is served to anyone with the address; these
+# decide what of it is allowed to run or load.
+/src/utils/loginPageSanitizer.js  @Gnadi
+/src/utils/loginResources.js      @Gnadi
+/scripts/cspMeta.mjs              @Gnadi
+
+# The supply chain: dependencies, and the patches postinstall applies to them.
+/package.json                   @Gnadi
+/package-lock.json              @Gnadi
+/patches/                       @Gnadi
 
 # CI, deploys, and who owns what
 /.github/                       @Gnadi

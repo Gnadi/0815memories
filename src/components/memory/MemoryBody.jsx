@@ -1,3 +1,4 @@
+import { Trans } from 'react-i18next'
 import { Calendar, MapPin } from 'lucide-react'
 import { formatDate } from '../../utils/helpers'
 import VoiceMemoPlayer from './VoiceMemoPlayer'
@@ -72,7 +73,12 @@ export default function MemoryBody({ memory }) {
       {memory.authorName && (
         <div className="mt-8 pt-6 border-t border-cream-dark">
           <p className="text-sm text-bark-muted">
-            Shared by <span className="font-medium text-bark">{memory.authorName}</span>
+            <Trans
+              ns="memory"
+              i18nKey="body.sharedBy"
+              values={{ name: memory.authorName }}
+              components={{ 1: <span className="font-medium text-bark" /> }}
+            />
           </p>
         </div>
       )}

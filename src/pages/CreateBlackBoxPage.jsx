@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useId } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { X, Lock, Mic, Image as ImageIcon, Calendar, Star, BookOpen, Video, Camera, ArrowLeft, Baby } from 'lucide-react'
@@ -10,25 +10,27 @@ import { useBlackBox, addMonths, LEGACY_GRACE_MONTHS } from '../hooks/useBlackBo
 import { useKids } from '../hooks/useKids'
 import { useMediaUploader, videoPosterFields } from '../hooks/useMediaUploader'
 import { devError } from '../utils/devLog'
+import { isCalendarDay, storedFromParts, toCalendarDate } from '../utils/calendarDay'
+import { formatDateIn } from '../utils/dateFormat'
 import DictationField from '../components/DictationField'
 import { appendDictation } from '../hooks/useDictation'
 
 const MILESTONES = ['18thBirthday', '21stBirthday', 'graduation', 'wedding', 'firstJob']
 
+const MILESTONE_YEARS = { '18thBirthday': 18, '21stBirthday': 21, graduation: 22, wedding: 25, firstJob: 22 }
+
+// The birthday is a calendar day, and so is the day the capsule opens: both
+// are stored at midnight UTC (utils/calendarDay.js). Counting the years on the
+// local reading would carry the time zone into the stored date.
 function computeMilestoneDate(birthdate, milestone) {
-  if (!birthdate) return null
-  const bd = birthdate.toDate ? birthdate.toDate() : new Date(birthdate)
-  const d = new Date(bd)
-  if (milestone === '18thBirthday') d.setFullYear(d.getFullYear() + 18)
-  else if (milestone === '21stBirthday') d.setFullYear(d.getFullYear() + 21)
-  else if (milestone === 'graduation') d.setFullYear(d.getFullYear() + 22)
-  else if (milestone === 'wedding') d.setFullYear(d.getFullYear() + 25)
-  else if (milestone === 'firstJob') d.setFullYear(d.getFullYear() + 22)
-  return d
+  const bd = toCalendarDate(birthdate)
+  if (!bd) return null
+  return storedFromParts(bd.getFullYear() + (MILESTONE_YEARS[milestone] ?? 0), bd.getMonth() + 1, bd.getDate())
 }
 
 export default function CreateBlackBoxPage() {
-  const { t } = useTranslation('blackbox')
+  const { t, i18n } = useTranslation('blackbox')
+  const formId = useId()
   const { isAdmin, familyId, encryptionKey } = useAuth()
   const navigate = useNavigate()
   const { kids, loading: kidsLoading } = useKids(familyId, encryptionKey)
@@ -93,16 +95,19 @@ export default function CreateBlackBoxPage() {
     }
     if (form.triggerType === 'specificDate') {
       const { specificYear, specificMonth, specificDay } = form
-      if (specificYear && specificMonth && specificDay) {
-        return new Date(`${specificYear}-${String(specificMonth).padStart(2, '0')}-${String(specificDay).padStart(2, '0')}`)
+      const parts = [specificYear, specificMonth, specificDay].map(Number)
+      if (specificYear && specificMonth && specificDay && isCalendarDay(...parts)) {
+        return storedFromParts(...parts)
       }
     }
     return null
   }
 
   const unlockDate = getUnlockDate()
+  // In the app's language: this is the date the confirmation reads out before
+  // the capsule is sealed for good.
   const unlockDateStr = unlockDate
-    ? unlockDate.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
+    ? formatDateIn(toCalendarDate(unlockDate), i18n.language, { year: 'numeric', month: 'long', day: 'numeric' })
     : null
 
   const handleImagePick = async (e, inputRef) => {
@@ -133,7 +138,8 @@ export default function CreateBlackBoxPage() {
       if (form.triggerType === 'milestone' && !selectedKid?.birthdate) {
         setSubmitError(t('errors.milestoneNeedsBirthday'))
       } else if (form.triggerType === 'specificDate') {
-        setSubmitError(t('errors.incompleteDate'))
+        const complete = form.specificYear && form.specificMonth && form.specificDay
+        setSubmitError(t(complete ? 'errors.invalidDate' : 'errors.incompleteDate'))
       } else {
         setSubmitError(t('errors.noUnlockDate'))
       }
@@ -185,6 +191,7 @@ export default function CreateBlackBoxPage() {
         {/* Mobile sticky top bar */}
         <div className="lg:hidden sticky top-0 z-10 bg-cream border-b border-cream-dark px-4 py-3 flex items-center justify-between">
           <button
+            aria-label={t('common:a11y.back')}
             type="button"
             onClick={() => navigate('/blackbox')}
             className="text-bark-muted hover:text-bark p-1"
@@ -193,6 +200,7 @@ export default function CreateBlackBoxPage() {
           </button>
           <h1 className="text-sm font-bold text-bark">{t('create.headerTitle')}</h1>
           <button
+            aria-label={t('common:a11y.close')}
             type="button"
             onClick={() => navigate('/blackbox')}
             className="text-bark-muted hover:text-bark p-1"
@@ -217,6 +225,7 @@ export default function CreateBlackBoxPage() {
                 </p>
               </div>
               <button
+                aria-label={t('common:a11y.close')}
                 type="button"
                 onClick={() => navigate('/blackbox')}
                 className="text-bark-muted hover:text-bark mt-1 ml-4 flex-shrink-0"
@@ -247,8 +256,8 @@ export default function CreateBlackBoxPage() {
                 )}
                 {kids.length > 0 && (
                   <div>
-                    <label className="block text-sm font-medium text-bark mb-1">{t('create.forLabel')}</label>
-                    <select
+                    <label htmlFor={`${formId}-for`} className="block text-sm font-medium text-bark mb-1">{t('create.forLabel')}</label>
+                    <select id={`${formId}-for`}
                       value={form.childId}
                       onChange={(e) => setForm((p) => ({ ...p, childId: e.target.value }))}
                       className="w-full px-3 py-2 border border-cream-dark rounded-xl text-sm bg-cream focus:outline-none focus:ring-2 focus:ring-kaydo/30"
@@ -263,8 +272,8 @@ export default function CreateBlackBoxPage() {
 
                 {/* Title */}
                 <div>
-                  <label className="block text-sm font-medium text-bark mb-1">{t('create.titleLabel')}</label>
-                  <input
+                  <label htmlFor={`${formId}-title`} className="block text-sm font-medium text-bark mb-1">{t('create.titleLabel')}</label>
+                  <input id={`${formId}-title`}
                     type="text"
                     value={form.title}
                     onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))}
@@ -279,6 +288,7 @@ export default function CreateBlackBoxPage() {
                     <div className="flex items-center justify-between bg-cream rounded-xl px-3 py-2 border border-cream-dark">
                       <span className="text-sm text-bark">{t('create.voiceNoteRecorded')}</span>
                       <button
+                        aria-label={t('common:a11y.removeVoiceMemo')}
                         type="button"
                         onClick={() => setVoiceNote(null)}
                         className="text-bark-muted hover:text-kaydo"
@@ -328,6 +338,7 @@ export default function CreateBlackBoxPage() {
                           </div>
                         ) : (
                           <button
+                            aria-label={t('common:a11y.removePhoto')}
                             type="button"
                             onClick={() => removeImage(p.id)}
                             className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-bark text-white rounded-full flex items-center justify-center"
@@ -355,7 +366,7 @@ export default function CreateBlackBoxPage() {
                       {t('create.camera')}
                     </button>
                   </div>
-                  {imageError && <p className="text-xs text-kaydo">{imageError}</p>}
+                  {imageError && <p role="alert" className="text-xs text-kaydo">{imageError}</p>}
                   <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={(e) => handleImagePick(e, fileInputRef)} />
                   <input ref={cameraInputRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => handleImagePick(e, cameraInputRef)} />
                 </div>
@@ -380,6 +391,7 @@ export default function CreateBlackBoxPage() {
                         )}
                         {!v.uploading && (
                           <button
+                            aria-label={t('common:a11y.removeVideo')}
                             type="button"
                             onClick={() => removeVideo(v.id)}
                             className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-bark text-white rounded-full flex items-center justify-center"
@@ -407,7 +419,7 @@ export default function CreateBlackBoxPage() {
                       {t('create.record')}
                     </button>
                   </div>
-                  {videoError && <p className="text-xs text-kaydo">{videoError}</p>}
+                  {videoError && <p role="alert" className="text-xs text-kaydo">{videoError}</p>}
                   <input ref={videoFileInputRef} type="file" accept="video/*" className="hidden" onChange={(e) => handleVideoPick(e, videoFileInputRef)} />
                   <input ref={videoCameraInputRef} type="file" accept="video/*" capture="environment" className="hidden" onChange={(e) => handleVideoPick(e, videoCameraInputRef)} />
                 </div>
@@ -462,8 +474,8 @@ export default function CreateBlackBoxPage() {
                   {form.triggerType === 'specificDate' && (
                     <div className="grid grid-cols-3 gap-2" onClick={(e) => e.stopPropagation()}>
                       <div>
-                        <label className="text-xs text-bark-muted">{t('create.month')}</label>
-                        <input
+                        <label htmlFor={`${formId}-month`} className="text-xs text-bark-muted">{t('create.month')}</label>
+                        <input id={`${formId}-month`}
                           type="number" min="1" max="12" placeholder={t('datePlaceholder.month')}
                           value={form.specificMonth}
                           onChange={(e) => setForm((p) => ({ ...p, specificMonth: e.target.value }))}
@@ -471,8 +483,8 @@ export default function CreateBlackBoxPage() {
                         />
                       </div>
                       <div>
-                        <label className="text-xs text-bark-muted">{t('create.day')}</label>
-                        <input
+                        <label htmlFor={`${formId}-day`} className="text-xs text-bark-muted">{t('create.day')}</label>
+                        <input id={`${formId}-day`}
                           type="number" min="1" max="31" placeholder={t('datePlaceholder.day')}
                           value={form.specificDay}
                           onChange={(e) => setForm((p) => ({ ...p, specificDay: e.target.value }))}
@@ -480,8 +492,8 @@ export default function CreateBlackBoxPage() {
                         />
                       </div>
                       <div>
-                        <label className="text-xs text-bark-muted">{t('create.year')}</label>
-                        <input
+                        <label htmlFor={`${formId}-year`} className="text-xs text-bark-muted">{t('create.year')}</label>
+                        <input id={`${formId}-year`}
                           type="number" min={new Date().getFullYear()} placeholder={t('datePlaceholder.year')}
                           value={form.specificYear}
                           onChange={(e) => setForm((p) => ({ ...p, specificYear: e.target.value }))}
@@ -532,23 +544,21 @@ export default function CreateBlackBoxPage() {
             {/* Hero section */}
             <div className="relative rounded-3xl overflow-hidden bg-gradient-to-br from-stone-800 via-amber-950 to-stone-900 min-h-44 flex items-end p-6">
               <div>
-                <p className="text-2xl font-bold text-white">A gift for the future.</p>
-                <p className="text-sm text-white/60 mt-1">
-                  Your words will become the memories that sustain them tomorrow.
-                </p>
+                <p className="text-2xl font-bold text-white">{t('create.heroTitle')}</p>
+                <p className="text-sm text-white/60 mt-1">{t('create.heroSubtitle')}</p>
               </div>
             </div>
 
             {/* Desktop CTA */}
             <div className="hidden lg:block space-y-3">
-              {submitError && <p className="text-xs text-red-500 text-center">{submitError}</p>}
+              {submitError && <p role="alert" className="text-xs text-red-500 text-center">{submitError}</p>}
               <button
                 type="submit"
                 disabled={ctaDisabled}
                 className="w-full flex items-center justify-center gap-2 bg-kaydo text-white py-4 rounded-2xl text-sm font-bold hover:bg-kaydo/90 transition-colors disabled:opacity-50"
               >
                 <Lock className="w-4 h-4" />
-                {saving ? 'Sealing…' : 'Seal into The Black Box'}
+                {saving ? t('create.sealing') : t('create.seal')}
               </button>
             </div>
           </form>
@@ -556,7 +566,7 @@ export default function CreateBlackBoxPage() {
 
         {/* Mobile sticky bottom CTA */}
         <div className="lg:hidden sticky bottom-0 bg-cream border-t border-cream-dark px-4 py-4 space-y-2">
-          {submitError && <p className="text-xs text-red-500 text-center">{submitError}</p>}
+          {submitError && <p role="alert" className="text-xs text-red-500 text-center">{submitError}</p>}
           <button
             type="submit"
             form="blackbox-form"
@@ -564,7 +574,7 @@ export default function CreateBlackBoxPage() {
             className="w-full flex items-center justify-center gap-2 bg-kaydo text-white py-4 rounded-2xl text-sm font-bold hover:bg-kaydo/90 transition-colors disabled:opacity-50"
           >
             <Lock className="w-4 h-4" />
-            {saving ? 'Sealing…' : 'Seal into The Black Box'}
+            {saving ? t('create.sealing') : t('create.seal')}
           </button>
         </div>
 

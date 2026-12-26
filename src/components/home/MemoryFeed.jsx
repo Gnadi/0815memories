@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import MemoryCard from './MemoryCard'
+import LoadError from '../LoadError'
 import useMediaQuery from '../../hooks/useMediaQuery'
 
 // Wide enough for two columns of cards that are still close to the ~44rem the
@@ -12,11 +13,20 @@ const WIDE_FEED_QUERY = '(min-width: 88rem)'
 const COLUMN_CLASS =
   'flex flex-col lg:[&>*]:relative lg:[&>*]:transition-[translate,rotate,box-shadow] lg:[&>*]:duration-200 lg:[&>*:hover]:z-10 lg:[&>*:hover]:-translate-y-1'
 
-export default function MemoryFeed({ memories, onEdit, onDelete }) {
+export default function MemoryFeed({ memories, error = null, onEdit, onDelete }) {
   const { t } = useTranslation('home')
   // Splitting in JS rather than hiding one of two layouts with a breakpoint:
   // a hidden copy would still mount and decrypt every card's photos.
   const wide = useMediaQuery(WIDE_FEED_QUERY)
+
+  // A feed that could not be loaded is not an empty one.
+  if (memories.length === 0 && error) {
+    return (
+      <section className="mb-8 mx-auto w-full max-w-[44rem]">
+        <LoadError error={error} />
+      </section>
+    )
+  }
 
   if (memories.length === 0) {
     return (

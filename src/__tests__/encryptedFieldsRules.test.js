@@ -38,7 +38,9 @@ const COLLECTIONS = {
   // writes; momentTextRules.test.js covers the moments from before the mark.
   moments: { base: () => ({ familyId: FAMILY, textEncrypted: true }), fields: ['caption', 'location', 'category', 'label'] },
   children: { base: () => ({ familyId: FAMILY }), fields: ['name', 'birthTime', 'birthPlace'] },
-  journals: { base: () => ({ familyId: FAMILY }), fields: ['content', 'contentRich'] },
+  // Marked, as src/services/journals.js marks every entry it writes;
+  // journalRules.test.js covers the entries from before the mark.
+  journals: { base: () => ({ familyId: FAMILY, textEncrypted: true }), fields: ['content', 'contentRich', 'title', 'emotion', 'volume'] },
   recipes: {
     base: () => ({ familyId: FAMILY }),
     fields: ['title', 'description', 'instructions', 'instructionsRich', 'chefNote', 'forkReason', 'author', 'ingredients'],
@@ -46,7 +48,7 @@ const COLLECTIONS = {
   scrapbooks: { base: () => ({ familyId: FAMILY }), fields: ['title', 'pages'] },
   collages: { base: () => ({ familyId: FAMILY }), fields: ['title', 'doc'] },
   highlights: { base: () => ({ familyId: FAMILY }), fields: ['title', 'doc'] },
-  blackbox: { base: () => ({ familyId: FAMILY, unlockDate: future() }), fields: ['title'] },
+  blackbox: { base: () => ({ familyId: FAMILY, unlockDate: future(), createdBy: ADMIN }), fields: ['title'] },
   ourYearRituals: { base: () => ({ familyId: FAMILY, participantUids: [ADMIN, PARTNER] }), fields: ['occasionLabel', 'partners'] },
   ourYearChapters: {
     base: () => ({ familyId: FAMILY, participantUids: [ADMIN, PARTNER] }),
@@ -168,7 +170,7 @@ describe.skipIf(!EMULATOR)('Encrypted fields in the security rules', () => {
     const write = (message) => {
       const db = asAdmin()
       const batch = writeBatch(db)
-      batch.set(doc(db, 'blackbox', 'box'), { familyId: FAMILY, title: ciphertext, unlockDate: future() })
+      batch.set(doc(db, 'blackbox', 'box'), { familyId: FAMILY, title: ciphertext, unlockDate: future(), createdBy: ADMIN })
       batch.set(doc(db, 'blackboxContent', 'box'), { familyId: FAMILY, message })
       return batch.commit()
     }

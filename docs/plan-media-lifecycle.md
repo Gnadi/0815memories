@@ -238,8 +238,11 @@ before phase 4.
   just before it, and a write landing between that look and the transaction is
   not. The trigger logs a document naming a file the ledger no longer knows,
   so a loss would not go unnoticed.
+- It reads page after page until a minute before its timeout, so a busy day
+  is not left behind for good; `complete: false` in its log says it stopped
+  short.
 - It ships with `MEDIA_PURGE_DRY_RUN=true` and only logs the public ids it
-  would delete. It also needs `CLOUDINARY_CLOUD_NAME`; without it, it reports
+  would delete: every due one, counted, and the first thousand by name. It also needs `CLOUDINARY_CLOUD_NAME`; without it, it reports
   only. It is switched on only after a few weeks of logs show nothing that is
   still in use.
 
@@ -282,7 +285,7 @@ work is split between the families' browsers and a report for the operator.
   media is downloaded. A sealed capsule's letter and a closed chapter are
   refused by the rules and skipped. A run that gets through everything notes
   `mediaIndexedAt` on the family document.
-- `reportLegacyMedia` (weekly, Mondays 05:15), logic in
+- `reportLegacyMedia` (an inventory a week, run daily at 05:15 so one that does not finish carries on the next day), logic in
   `functions/mediaInventory.js`: lists every file under `kaydo/` through the
   Admin API, counts the size of each claimed old file into its family's usage
   once, and writes `mediaReports/<date>` (closed to clients) with the totals,

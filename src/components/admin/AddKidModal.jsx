@@ -1,27 +1,32 @@
-import { useState, useRef } from 'react'
+import { useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useReloadGuard } from '../../hooks/useReloadGuard'
 import { X, User } from 'lucide-react'
 import { Timestamp } from '../../config/firestore'
 import { useAuth } from '../../context/AuthContext'
 import { encryptAndUpload } from '../../utils/encryptedUpload'
 import EncryptedImage from '../media/EncryptedImage'
 import { devError } from '../../utils/devLog'
+import { dayFromStored, storedFromDay } from '../../utils/calendarDay'
+import useDialogFocus from '../../hooks/useDialogFocus'
 
 export default function AddKidModal({ kid, onClose, onSave }) {
   const { t } = useTranslation('journal')
   const { encryptionKey } = useAuth()
+  // What is filled in here is lost to a reload.
+  useReloadGuard()
   const [form, setForm] = useState({
     name: kid?.name || '',
-    birthdate: kid?.birthdate
-      ? new Date(kid.birthdate.seconds ? kid.birthdate.seconds * 1000 : kid.birthdate)
-          .toISOString()
-          .split('T')[0]
-      : '',
+    birthdate: dayFromStored(kid?.birthdate),
   })
   const [photo, setPhoto] = useState(
     kid?.profilePhoto ? { preview: kid.profilePhoto, url: kid.profilePhoto, uploading: false } : null
   )
   const [saving, setSaving] = useState(false)
+  const dialogRef = useRef(null)
+  const titleId = useId()
+  const formId = useId()
+  useDialogFocus(dialogRef, true, undefined, { onEscape: saving ? undefined : onClose })
   const [error, setError] = useState('')
   const fileInputRef = useRef(null)
 
@@ -49,7 +54,7 @@ export default function AddKidModal({ kid, onClose, onSave }) {
     try {
       const data = {
         name: form.name.trim(),
-        birthdate: Timestamp.fromDate(new Date(form.birthdate)),
+        birthdate: Timestamp.fromDate(storedFromDay(form.birthdate)),
         profilePhoto: photo?.url || '',
         profilePhotoPublicId: photo?.publicId || '',
       }
@@ -70,10 +75,10 @@ export default function AddKidModal({ kid, onClose, onSave }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/50" onClick={onClose} />
-      <div className="relative bg-warm-white rounded-2xl w-full max-w-sm shadow-xl">
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} className="relative bg-warm-white rounded-2xl w-full max-w-sm shadow-xl">
         <div className="flex items-center justify-between p-5 border-b border-cream-dark">
-          <h2 className="text-lg font-bold text-bark">{kid ? t('kidModal.editTitle') : t('kidModal.addTitle')}</h2>
-          <button onClick={onClose} className="text-bark-muted hover:text-bark">
+          <h2 id={titleId} className="text-lg font-bold text-bark">{kid ? t('kidModal.editTitle') : t('kidModal.addTitle')}</h2>
+          <button aria-label={t('common:a11y.close')} onClick={onClose} className="text-bark-muted hover:text-bark">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -115,8 +120,8 @@ export default function AddKidModal({ kid, onClose, onSave }) {
 
           {/* Name */}
           <div>
-            <label className="block text-sm font-medium text-bark mb-1">{t('kidModal.nameLabel')}</label>
-            <input
+            <label htmlFor={`${formId}-name`} className="block text-sm font-medium text-bark mb-1">{t('kidModal.nameLabel')}</label>
+            <input id={`${formId}-name`}
               type="text"
               value={form.name}
               onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
@@ -128,8 +133,8 @@ export default function AddKidModal({ kid, onClose, onSave }) {
 
           {/* Birthdate */}
           <div>
-            <label className="block text-sm font-medium text-bark mb-1">{t('kidModal.birthdayLabel')}</label>
-            <input
+            <label htmlFor={`${formId}-birthday`} className="block text-sm font-medium text-bark mb-1">{t('kidModal.birthdayLabel')}</label>
+            <input id={`${formId}-birthday`}
               type="date"
               value={form.birthdate}
               onChange={(e) => setForm((p) => ({ ...p, birthdate: e.target.value }))}
@@ -138,7 +143,7 @@ export default function AddKidModal({ kid, onClose, onSave }) {
             />
           </div>
 
-          {error && <p className="text-xs text-red-500">{error}</p>}
+          {error && <p role="alert" className="text-xs text-red-500">{error}</p>}
           <button
             type="submit"
             disabled={saving || photo?.uploading}

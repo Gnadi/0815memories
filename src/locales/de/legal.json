@@ -86,13 +86,13 @@
     "seoTitle": "Datenschutzerklärung — Kaydo",
     "seoDescription": "Wie Kaydo die personenbezogenen Daten deiner Familie erhebt, verwendet und schützt.",
     "title": "Datenschutzerklärung",
-    "effective": "Gültig ab: 28. Juni 2026",
+    "effective": "Gültig ab: 21. Dezember 2026",
     "intro": "Die Erinnerungen deiner Familie sind zutiefst persönlich, und ihr Schutz steht im Mittelpunkt unseres Handelns. Diese Datenschutzerklärung erläutert, welche Daten wir erheben, warum wir sie erheben und welche Rechte du daran hast.",
     "sections": [
       {
         "heading": "1. Verantwortlicher",
         "paragraphs": [
-          "Verantwortlich für die Verarbeitung deiner personenbezogenen Daten ist der Betreiber von Kaydo. Du erreichst uns über die auf unserer Kontaktseite genannten Kontaktdaten."
+          "Verantwortlich für die Verarbeitung deiner personenbezogenen Daten ist der Betreiber von Kaydo. Für Fragen zum Datenschutz erreichst du uns unter privacy@kaydo.app; alle Kontaktdaten stehen auf unserer Kontaktseite."
         ]
       },
       {
@@ -100,7 +100,10 @@
         "paragraphs": [
           "Kontodaten: dein Name, deine E-Mail-Adresse und die Zugangsdaten, mit denen du dich anmeldest.",
           "Von dir erstellte Inhalte: Fotos, Videos, Audioaufnahmen, Tagebücher, Rezepte und andere Erinnerungen, die du hochlädst, samt Angaben wie Bildunterschriften, Daten und den Familienmitgliedern, mit denen du teilst.",
-          "Technische Daten: Informationen, die dein Gerät automatisch übermittelt, etwa Gerätetyp, Browser und grundlegende Protokolldaten, die für Betrieb und Sicherheit des Dienstes erforderlich sind.",
+          "Daten über Kinder: Wenn du ein Kind anlegst, speichern wir seinen Namen und sein Geburtsdatum, auf Wunsch Geburtszeit und Geburtsort, ein Profilfoto sowie die Tagebucheinträge, Briefe, Fotos, Videos und Sprachnachrichten, die du für das Kind schreibst. Mehr dazu in Abschnitt 10.",
+          "Familienadresse und Login-Seite: der Name eurer Familie, eure Adresse (zum Beispiel name.kaydo.app) sowie Foto und Gestaltung eurer Login-Seite.",
+          "Technische Daten: Informationen, die dein Gerät automatisch übermittelt, etwa Gerätetyp, Browser und grundlegende Protokolldaten, die für Betrieb und Sicherheit des Dienstes erforderlich sind. Wenn du Benachrichtigungen einschaltest, außerdem eine Kennung deines Geräts für die Zustellung.",
+          "Feedback: Bewertung, Kategorie und Text, wenn du uns über das Feedback-Formular schreibst.",
           "Wir erheben nur, was wir zur Bereitstellung des Dienstes benötigen, und verkaufen deine personenbezogenen Daten nicht."
         ]
       },
@@ -123,7 +126,12 @@
         "heading": "5. Weitergabe und Auftragsverarbeiter",
         "paragraphs": [
           "Deine Inhalte sind standardmäßig auf deinen Familienbereich beschränkt. Sie sind nur für die von dir eingeladenen Personen sichtbar.",
-          "Wir setzen sorgfältig ausgewählte Dienstleister für Hosting und Betrieb des Dienstes ein (zum Beispiel Cloud-Hosting und Medienspeicherung). Diese handeln als unsere Auftragsverarbeiter, verarbeiten Daten nur auf unsere Weisung und sind durch entsprechende Datenschutzvereinbarungen gebunden.",
+          "Für Hosting und Betrieb setzen wir die folgenden Dienstleister ein. Sie handeln als unsere Auftragsverarbeiter, verarbeiten Daten nur auf unsere Weisung und sind durch Datenschutzvereinbarungen gebunden.",
+          "Google Firebase (Google): Anmeldung, Datenbank, Server-Funktionen in der Region Frankfurt (europe-west3), Speicher für Druckdateien und die Zustellung von Benachrichtigungen (Firebase Cloud Messaging).",
+          "Cloudinary: Speicherung deiner Fotos, Videos und Sprachnachrichten, die vor dem Hochladen in deinem Browser verschlüsselt werden, sowie des Fotos eurer Login-Seite.",
+          "Vercel: Bereitstellung der Website. Auf den öffentlichen Seiten (Startseite, Funktionsseiten, rechtliche Seiten) misst Vercel Web Analytics die Besuche und Vercel Speed Insights die Ladezeiten. Übermittelt wird die Adresse der Seite ohne angehängte Parameter, zusammen mit technischen Angaben wie Browser, Gerätetyp und Land. Aus dem angemeldeten Bereich und von den Adressen der Familien wird nichts gemeldet.",
+          "Peecho (Niederlande): Wenn du ein Buch oder Poster drucken lässt, erhält die Druckerei Peecho die Druckdatei und den Titel. Lieferadresse und Zahlungsdaten gibst du direkt bei Peecho ein; dafür gilt die Datenschutzerklärung von Peecho.",
+          "Push-Dienste: Wenn du Benachrichtigungen einschaltest, stellt sie der Push-Dienst deines Browsers oder Betriebssystems zu, etwa von Google, Apple oder Mozilla.",
           "Diktierfunktion: Wenn du ein Textfeld per Sprache ausfüllst, übernimmt die Spracherkennung deines Browsers die Umwandlung in Text. Je nach Browser (zum Beispiel Chrome oder Safari) wird dafür das Audio an den Hersteller des Browsers gesendet; Kaydo selbst erhält und speichert diese Aufnahme nicht. Der entstehende Text wird wie jeder andere Inhalt verschlüsselt gespeichert. Du kannst die Funktion jederzeit weglassen und stattdessen tippen.",
           "Wir geben deine personenbezogenen Daten nicht an Werbetreibende weiter und nutzen deine Inhalte nicht zum Aufbau von Werbeprofilen."
         ]
@@ -131,13 +139,20 @@
       {
         "heading": "6. Internationale Übermittlungen",
         "paragraphs": [
-          "Soweit Daten außerhalb deines Landes oder des Europäischen Wirtschaftsraums verarbeitet werden, stellen wir geeignete Garantien sicher, etwa Standardvertragsklauseln oder einen gleichwertigen rechtlichen Mechanismus."
+          "Google, Cloudinary und Vercel können Daten auch außerhalb des Europäischen Wirtschaftsraums verarbeiten, insbesondere in den USA. Grundlage dafür ist das EU-US Data Privacy Framework, soweit der Anbieter danach zertifiziert ist, sonst die Standardvertragsklauseln der EU-Kommission. Deine Fotos, Videos, Sprachnachrichten und Texte sind dabei verschlüsselt, mit den in Abschnitt 9 genannten Ausnahmen."
         ]
       },
       {
         "heading": "7. Speicherdauer",
         "paragraphs": [
-          "Wir bewahren dein Konto und deine Inhalte so lange auf, wie dein Konto aktiv ist. Wenn du Inhalte oder dein Konto löschst, entfernen oder anonymisieren wir diese innerhalb eines angemessenen Zeitraums, soweit wir nicht zur Aufbewahrung bestimmter Aufzeichnungen gesetzlich verpflichtet sind."
+          "Wir bewahren dein Konto und deine Inhalte so lange auf, wie dein Konto aktiv ist. Für einzelne Daten gelten diese Fristen:",
+          "Löschen der Familie: Nach dem Antrag bleiben 14 Tage, in denen sich die Löschung zurücknehmen lässt. Danach werden die Daten der Familie gelöscht.",
+          "Löschen des eigenen Kontos als Admin, dem die Familie nicht gehört: Dein Konto und deine eigenen Antworten in „Unser Jahr“ werden sofort gelöscht. Was du mit der Familie geteilt hast, bleibt bei ihr, etwa Erinnerungen, Momente, Rezepte und die gemeinsam gemachten Kapitel und Briefe von „Unser Jahr“.",
+          "Mediendateien gelöschter Inhalte bleiben gespeichert, bis eine Bereinigung sie entfernt, frühestens 30 Tage nach dem Löschen; bis auf die Bilder der Login-Seite sind sie verschlüsselt. Dateien, die vor dem 10. Oktober 2026 hochgeladen wurden, entfernt sie nicht, auch nicht beim Löschen der Familie: Bei ihnen lässt sich nicht sicher feststellen, zu welcher Familie sie gehören. Die meisten sind verschlüsselt und nach dem Löschen der Familie ohne ihren Schlüssel nicht mehr lesbar; die Bilder der Login-Seite und die frühesten Uploads sind es nicht und bleiben unter ihrer Adresse abrufbar. Verlangst du ihre Löschung, wende dich an uns (Abschnitt 8).",
+          "Druckdateien bestellter Bücher und Poster: 30 Tage.",
+          "Feedback: 12 Monate.",
+          "Geräte, auf denen sich Mitleser mit dem Familienpasswort angemeldet haben: bis zu 180 Tage.",
+          "Soweit wir gesetzlich zur Aufbewahrung bestimmter Aufzeichnungen verpflichtet sind, bewahren wir diese für die vorgeschriebene Dauer auf."
         ]
       },
       {
@@ -151,13 +166,18 @@
       {
         "heading": "9. Sicherheit",
         "paragraphs": [
-          "Wir setzen technische und organisatorische Maßnahmen zum Schutz deiner Daten ein, darunter Verschlüsselung bei der Übertragung und Zugriffskontrollen. Auch wenn kein System vollkommen sicher sein kann, arbeiten wir kontinuierlich am Schutz deiner Informationen."
+          "Wir setzen technische und organisatorische Maßnahmen zum Schutz deiner Daten ein, darunter Verschlüsselung bei der Übertragung und Zugriffskontrollen.",
+          "Fotos, Videos, Sprachnachrichten und die Texte deiner Inhalte werden in deinem Browser mit AES-256 verschlüsselt, bevor sie hochgeladen werden. Den Schlüssel deiner Familie verwahren wir in unserer Datenbank, damit jedes Gerät der Familie die Inhalte öffnen kann. Das ist keine Ende-zu-Ende-Verschlüsselung: Wer die Datenbank betreibt, könnte die Inhalte technisch entschlüsseln.",
+          "Nicht verschlüsselt sind: der Name und die Adresse der Familie, Datumsangaben, das Geburtsdatum eines Kindes, die E-Mail-Adressen der Admins, Foto und Gestaltung der Login-Seite (für jeden sichtbar, der die Adresse der Familie kennt oder errät), Feedback sowie die Druckdatei eines bestellten Buchs oder Posters. Inhalte aus der Zeit, bevor sie verschlüsselt wurden, werden verschlüsselt, sobald ein Admin die App öffnet.",
+          "Wer eine Familie verlässt oder entfernt wird, verliert den Zugang zur App. Mediendateien, deren Adressen und Schlüssel ein ehemaliges Mitglied schon hatte, kann es aber weiterhin abrufen und entschlüsseln, weil der Schlüssel nicht gewechselt wird.",
+          "Auch wenn kein System vollkommen sicher sein kann, arbeiten wir kontinuierlich am Schutz deiner Informationen."
         ]
       },
       {
         "heading": "10. Kinder",
         "paragraphs": [
-          "Kaydo ist für Familien konzipiert und kann Inhalte über Kinder enthalten, Konten müssen jedoch von einer erwachsenen Person erstellt und verwaltet werden. Wir lassen es nicht wissentlich zu, dass Kinder ohne Elternteil oder Erziehungsberechtigte ein eigenes Konto erstellen."
+          "Kaydo ist für Familien konzipiert und enthält Inhalte über Kinder, Konten müssen jedoch von einer erwachsenen Person erstellt und verwaltet werden. Wir lassen es nicht wissentlich zu, dass Kinder ohne Elternteil oder Erziehungsberechtigte ein eigenes Konto erstellen.",
+          "Über ein Kind, das du anlegst, speichern wir Namen, Geburtsdatum, auf Wunsch Geburtszeit und Geburtsort, ein Profilfoto sowie die Einträge, Briefe und Medien seines Tagebuchs. Das Geburtsdatum ist nicht verschlüsselt, alles andere schon. Tagebuch und Briefe sehen nur die Admins der Familie. Wenn du ein Kind löschst, werden seine Tagebucheinträge mitgelöscht."
         ]
       },
       {

@@ -9,7 +9,6 @@
  * which the mirrorFamilyPublic function copies from a fixed allowlist.
  */
 import {
-  addDoc,
   collection,
   doc,
   getDoc,
@@ -19,10 +18,12 @@ import {
   serverTimestamp,
   setDoc,
   where,
+  writeBatch,
 } from '../config/firestore'
 import { db } from '../config/firebase'
 import { mediaRefsForMerge } from './mediaRefs'
 import { isReservedSlug } from '../utils/familySlug'
+import { MAX_FOUNDED_FAMILIES } from '../constants/families'
 
 const FAMILIES = 'families'
 const FAMILY_PUBLIC = 'familyPublic'
@@ -50,9 +51,26 @@ export async function updateFamily(familyId, fields) {
   await setDoc(doc(db, FAMILIES, familyId), { ...fields, ...mediaRefsForMerge(fields) }, { merge: true })
 }
 
-/** A new family, with its key: the rules refuse one without (hasEncryptionKey). */
+const FOUNDERS = 'founders'
+
+/**
+ * A new family, with its key: the rules refuse one without (hasEncryptionKey).
+ *
+ * Written in one batch with the account's count of founded families, which
+ * the rules require to go up by one with it. An account at the limit gets an
+ * error with the code 'too-many-families' instead.
+ */
 export async function createFamily({ uid, name, slug, encryptionKeyJwk }) {
-  const ref = await addDoc(collection(db, FAMILIES), {
+  const ref = doc(collection(db, FAMILIES))
+  const founderRef = doc(db, FOUNDERS, uid)
+  const founder = await getDoc(founderRef)
+  const count = founder.exists() ? Number(founder.data().count) || 0 : 0
+  if (count >= MAX_FOUNDED_FAMILIES) {
+    throw Object.assign(new Error('This account has founded as many families as it may'), { code: 'too-many-families' })
+  }
+
+  const batch = writeBatch(db)
+  batch.set(ref, {
     adminUid: uid,
     adminUids: [uid],
     familyName: name,
@@ -63,6 +81,8 @@ export async function createFamily({ uid, name, slug, encryptionKeyJwk }) {
     needsSharedPassword: true,
     createdAt: serverTimestamp(),
   })
+  batch.set(founderRef, { count: count + 1, lastFamilyId: ref.id })
+  await batch.commit()
   return ref.id
 }
 
@@ -96,7 +116,8 @@ const isSlug = (value) => typeof value === 'string' && /^[a-z0-9-]{1,100}$/.test
  * document grows. Callers here are unauthenticated by definition: this is the
  * login page and the signup form.
  *
- * Returns { id, ...publicFields } or null.
+ * Returns { id, ...publicFields } or null, with `movedTo` set to the family's
+ * current address when `slug` is one it moved away from.
  */
 export async function resolveFamilyBySlug(slug) {
   if (!db || !isSlug(slug)) return null
@@ -106,11 +127,48 @@ export async function resolveFamilyBySlug(slug) {
   if (!familyId) return null
 
   const found = await getDoc(doc(db, FAMILY_PUBLIC, familyId))
+  if (!found.exists()) return null
+  const current = found.data().familySlug
+  if (current === slug) return { id: found.id, ...found.data() }
+
+  // An address the family moved away from stays its own for a year and leads
+  // to the new one (functions/slugs.js): old links and bookmarks keep working.
+  if (claim.data().retiredAt && isSlug(current)) return { id: found.id, ...found.data(), movedTo: current }
+
   // The mirror moves a moment after the registry on a rename; a copy that does
   // not carry the address yet is not this family's login page.
-  if (!found.exists() || found.data().familySlug !== slug) return null
+  return null
+}
 
-  return { id: found.id, ...found.data() }
+/**
+ * The address the family is reached at, for the links it shares: the slug its
+ * public copy carries, which is the one it holds in the registry. The family
+ * document's familySlug is only the one asked for — a claim can lose a race to
+ * another family, and the link would then lead there. `wanted` stands in while
+ * there is no public copy: in the demo, and a moment after signup.
+ *
+ * @returns {Promise<string|null>} null when the family holds no address
+ */
+export async function getFamilyAddress(familyId, wanted) {
+  const found = await getFamilyPublic(familyId)
+  if (!found) return isSlug(wanted) ? wanted : null
+  return isSlug(found.familySlug) ? found.familySlug : null
+}
+
+/**
+ * The family's address once a change to `slug` has gone through, or after a
+ * few seconds the address it still has. A Cloud Function claims the address
+ * after the family document asks for it, and the claim can lose to another
+ * family; until it is through, the old link is the one that works.
+ */
+export async function waitForFamilyAddress(familyId, slug, { tries = 10, interval = 1000 } = {}) {
+  let address = null
+  for (let i = 0; i < tries; i++) {
+    address = await getFamilyAddress(familyId)
+    if (address === slug) break
+    await new Promise((resolve) => setTimeout(resolve, interval))
+  }
+  return address
 }
 
 /**

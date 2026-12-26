@@ -11,6 +11,7 @@ import VideoOnTap from '../components/media/VideoOnTap'
 import EncryptedAudio from '../components/media/EncryptedAudio'
 import JournalContent from '../components/journal/JournalContent'
 import { entryDate } from '../utils/journalContent'
+import { dayFromStored } from '../utils/calendarDay'
 import { photoThumbsFor } from '../utils/mediaThumbs'
 
 const HEADER_BUTTON = 'w-11 h-11 rounded-full flex items-center justify-center transition-colors flex-shrink-0'
@@ -100,7 +101,7 @@ export default function JournalDetailPage() {
               <span aria-hidden="true">{emotion.emoji}</span> {t('emotions:' + emotion.key)}
             </span>
             {formattedDate && (
-              <time dateTime={date.toISOString()} className="text-sm text-bark-muted">{formattedDate}</time>
+              <time dateTime={dayFromStored(date)} className="text-sm text-bark-muted">{formattedDate}</time>
             )}
           </div>
 

@@ -45,7 +45,7 @@ export default function HomePage() {
   const { isAdmin, isDemo, familyId, encryptionKey } = useAuth()
   // Not in the demo: there is no server to ask, and nobody to invite.
   const passwordHint = useSharedPasswordHint(familyId, isAdmin && !isDemo)
-  const { memories, featuredMemory, loading, addMemory, updateMemory, deleteMemory } = useMemories(familyId, encryptionKey)
+  const { memories, featuredMemory, loading, error: memoriesError, addMemory, updateMemory, deleteMemory } = useMemories(familyId, encryptionKey)
   const { moments, addMoment, updateMoment, deleteMoment } = useMoments(familyId, encryptionKey)
   const bestOf = useCurrentBestOf({ familyId, encryptionKey, isAdmin })
 
@@ -143,6 +143,7 @@ export default function HomePage() {
           </div>
           <MemoryFeed
             memories={nonFeaturedMemories}
+            error={memoriesError}
             onEdit={handleEdit}
             onDelete={handleDelete}
           />

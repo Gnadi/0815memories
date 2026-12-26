@@ -38,7 +38,7 @@ vi.mock('firebase/firestore', () => ({
   serverTimestamp: vi.fn(() => 'SERVER_TS'),
   Timestamp: { fromDate: (d) => ({ __ts: d.toISOString(), toDate: () => d }) },
 }))
-vi.mock('../config/firebase', () => ({ db: {} }))
+vi.mock('../config/firebase', () => ({ db: {}, auth: { currentUser: { uid: 'uid-author' } } }))
 vi.mock('../utils/devLog', () => ({ devWarn: vi.fn(), devError: vi.fn() }))
 
 import { generateEncryptionKey, decryptText } from '../utils/encryption'
@@ -48,6 +48,7 @@ import {
   isUnlocked,
   daysUntilUnlock,
   addMonths,
+  mayCheckIn,
   LEGACY_GRACE_MONTHS,
 } from '../hooks/useBlackBox'
 
@@ -218,17 +219,21 @@ describe('useBlackBox fetchContent', () => {
 })
 
 describe('useBlackBox checkIn', () => {
-  it('pushes the deadline out from the existing date', async () => {
+  it('sets the deadline a grace window from today', async () => {
     const { key } = await generateEncryptionKey()
     const { result } = renderHook(() => useBlackBox('fam1', key))
 
-    const future = new Date(Date.now() + 30 * 86_400_000)
+    const soon = new Date(Date.now() + 30 * 86_400_000)
+    const before = addMonths(new Date(), LEGACY_GRACE_MONTHS).getTime()
     await act(async () => {
-      await result.current.checkIn({ id: 'b1', unlockDate: { toDate: () => future } })
+      await result.current.checkIn({ id: 'b1', unlockDate: { toDate: () => soon } })
     })
+    const after = addMonths(new Date(), LEGACY_GRACE_MONTHS).getTime()
 
     const [, update] = updateDoc.mock.calls[0]
-    expect(new Date(update.unlockDate.__ts)).toEqual(addMonths(future, LEGACY_GRACE_MONTHS))
+    const set = new Date(update.unlockDate.__ts).getTime()
+    expect(set).toBeGreaterThanOrEqual(before)
+    expect(set).toBeLessThanOrEqual(after)
   })
 
   it('measures from today when the deadline already slipped past', async () => {
@@ -245,6 +250,19 @@ describe('useBlackBox checkIn', () => {
     expect(new Date(update.unlockDate.__ts).getTime()).toBeGreaterThan(
       addMonths(past, LEGACY_GRACE_MONTHS).getTime(),
     )
+  })
+
+  it('does not stack windows when checking in again', async () => {
+    const { key } = await generateEncryptionKey()
+    const { result } = renderHook(() => useBlackBox('fam1', key))
+
+    // A deadline already a full window out, as right after a check-in.
+    const farOut = addMonths(new Date(Date.now() + 86_400_000), LEGACY_GRACE_MONTHS)
+    await act(async () => {
+      await result.current.checkIn({ id: 'b1', unlockDate: { toDate: () => farOut } })
+    })
+
+    expect(updateDoc).not.toHaveBeenCalled()
   })
 })
 
@@ -316,5 +334,29 @@ describe('daysUntilUnlock', () => {
 
   it('has no answer without a date', () => {
     expect(daysUntilUnlock({ unlockDate: null })).toBeNull()
+  })
+})
+
+// Only the author keeps a legacy capsule closed; firestore.rules holds the
+// same line, this is what decides whether the card offers the button.
+describe('mayCheckIn', () => {
+  it('is for whoever sealed the capsule', () => {
+    expect(mayCheckIn({ createdBy: 'uid-a' }, 'uid-a')).toBe(true)
+    expect(mayCheckIn({ createdBy: 'uid-a' }, 'uid-b')).toBe(false)
+  })
+
+  it('is for any admin on a capsule from before the author was recorded', () => {
+    expect(mayCheckIn({}, 'uid-b')).toBe(true)
+  })
+})
+
+describe('useBlackBox addBox, the author', () => {
+  it('records who sealed the capsule on the listed document', async () => {
+    const { key } = await generateEncryptionKey()
+    const { result } = renderHook(() => useBlackBox('fam-1', key))
+    await act(() => result.current.addBox(capsule()))
+    const [[, metadata], [, content]] = batchSet.mock.calls
+    expect(metadata.createdBy).toBe('uid-author')
+    expect(content.createdBy).toBeUndefined()
   })
 })

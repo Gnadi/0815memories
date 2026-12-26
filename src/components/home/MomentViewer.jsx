@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo, useCallback } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   X,
   ChevronLeft,
@@ -7,6 +7,7 @@ import {
   MapPin,
   MoreHorizontal,
   Pause,
+  Play,
   Pencil,
   Trash2,
   Volume2,
@@ -22,6 +23,7 @@ import { thumbAt, tinyPreviewAt } from '../../utils/mediaThumbs'
 import { focusStyleAt } from '../../utils/mediaFocus'
 import useMediaQuery from '../../hooks/useMediaQuery'
 import useCloseOnBack from '../../hooks/useCloseOnBack'
+import useDialogFocus from '../../hooks/useDialogFocus'
 
 // How long a photo stays up before the story moves on.
 const PHOTO_MS = 5000
@@ -79,6 +81,12 @@ export default function MomentViewer({ moments, initialIndex, onClose, isAdmin, 
   const [currentMediaIndex, setCurrentMediaIndex] = useState(0)
   const [clipShare, setClipShare] = useState(0) // 0–1, how much of the current clip has played
   const [paused, setPaused] = useState(false)
+  // Paused with the pause button, the space bar or k, until resumed the same
+  // way. Holding the story pauses it only while held, and five seconds were
+  // too short to have a caption read out, with no way to stop the clock but a
+  // pointer held down.
+  const [userPaused, setUserPaused] = useState(false)
+  const stopped = paused || userPaused
   const [infoVisible, setInfoVisible] = useState(true)
   const [showMenu, setShowMenu] = useState(false)
   // Clips play with their sound. The switch is for this viewing only, so the
@@ -236,6 +244,7 @@ export default function MomentViewer({ moments, initialIndex, onClose, isAdmin, 
     const start = pointerStart.current
     pointerStart.current = null
     if (!start) return
+    tapByPointer.current = true
     const dx = e.clientX - start.x
     const dy = e.clientY - start.y
     if (Math.abs(dx) > SWIPE_THRESHOLD && Math.abs(dx) > Math.abs(dy)) {
@@ -248,6 +257,15 @@ export default function MomentViewer({ moments, initialIndex, onClose, isAdmin, 
   const handlePointerCancel = () => {
     setPaused(false)
     pointerStart.current = null
+  }
+  // The tap zones act on pointerup, which tells a tap from a swipe. Enter, a
+  // switch or a screen reader's activation sends only a click, so a click
+  // that no pointerup came before acts too.
+  const tapByPointer = useRef(false)
+  const handleTapClick = (e, tapAction) => {
+    e.stopPropagation()
+    if (tapByPointer.current) tapByPointer.current = false
+    else tapAction()
   }
 
   useEffect(() => {
@@ -304,10 +322,10 @@ export default function MomentViewer({ moments, initialIndex, onClose, isAdmin, 
   // Clips are started from here rather than with autoplay: an autoplay the
   // browser refuses for its sound fails silently, and the story would sit on a
   // clip that never starts. A refused play() can be retried muted.
-  const pausedRef = useRef(paused)
+  const pausedRef = useRef(stopped)
   useEffect(() => {
-    pausedRef.current = paused
-  }, [paused])
+    pausedRef.current = stopped
+  }, [stopped])
   const playClip = useCallback((el) => {
     if (!el || pausedRef.current) return
     el.play()?.catch?.((err) => {
@@ -337,17 +355,17 @@ export default function MomentViewer({ moments, initialIndex, onClose, isAdmin, 
       setHeld(false)
     }
   }, [paused])
-  const showPaused = paused && held
+  const showPaused = (paused && held) || userPaused
 
   // Holding the story pauses the clip, letting go resumes it.
   useEffect(() => {
     if (!isVideo) return
     const vid = videoRef.current
     if (!vid) return
-    if (paused) vid.pause()
+    if (stopped) vid.pause()
     // A clip without a frame yet is started by its loadeddata instead.
     else if (vid.readyState >= 2) playClip(vid)
-  }, [isVideo, paused, playClip])
+  }, [isVideo, stopped, playClip])
 
   // In the tap's own handler, where the browser lets sound begin, and on the
   // element as well as in state: the muted property must change before the
@@ -375,12 +393,32 @@ export default function MomentViewer({ moments, initialIndex, onClose, isAdmin, 
     </button>
   )
 
-  // Keyboard navigation (registered once; delegates through refs to stay fresh)
+  const renderPauseButton = (className, iconClassName) => (
+    <button
+      type="button"
+      onClick={(e) => { e.stopPropagation(); setUserPaused((p) => !p) }}
+      onPointerDown={(e) => e.stopPropagation()}
+      className={className}
+      aria-label={userPaused ? t('moment.aria.resume') : t('moment.aria.pause')}
+      data-testid="moment-pause"
+    >
+      {userPaused ? <Play className={iconClassName} /> : <Pause className={iconClassName} />}
+    </button>
+  )
+
+  // Keyboard navigation (registered once; delegates through refs to stay fresh).
+  // Space and k pause and resume, as in the monthly review; space is left to a
+  // clip's own controls, to a button tabbed to and to a field being typed in.
   useEffect(() => {
     const handleKey = (e) => {
       if (e.key === 'ArrowRight') goNextRef.current?.()
       else if (e.key === 'ArrowLeft') goPrevRef.current?.()
       else if (e.key === 'Escape') onCloseRef.current?.()
+      else if (e.key === ' ' || e.key === 'k') {
+        if (e.target instanceof Element && e.target.closest('button, a, input, textarea, select, video, [contenteditable="true"]')) return
+        e.preventDefault()
+        setUserPaused((p) => !p)
+      }
     }
     window.addEventListener('keydown', handleKey)
     return () => window.removeEventListener('keydown', handleKey)
@@ -420,6 +458,16 @@ export default function MomentViewer({ moments, initialIndex, onClose, isAdmin, 
     [authorName]
   )
 
+  const mobileRef = useRef(null)
+  const desktopRef = useRef(null)
+  // On the stack of open dialogs without an onEscape of its own: this viewer
+  // closes itself on Escape, and being on top keeps a dialog beneath it from
+  // closing in the same keystroke.
+  // The phone and desktop layouts are different elements; passing the ref of
+  // the one on screen re-runs the hook when a resize swaps them.
+  // Focus starts on the story, where Space pauses it, not on the close button.
+  useDialogFocus(isDesktop ? desktopRef : mobileRef, Boolean(moment), undefined, { focusDialog: true })
+
   if (!moment) return null
 
   // Progress bar segments — one per media item in the current moment, drawn
@@ -436,7 +484,7 @@ export default function MomentViewer({ moments, initialIndex, onClose, isAdmin, 
   // pill, as in the monthly review. It folds rather than unmounting: its fill
   // is the photo's clock, and a remount would start it over. The row keeps the
   // bar's height and lets the pill hang over it, so nothing below moves.
-  const clockRunning = !paused && imageSettled
+  const clockRunning = !stopped && imageSettled
   const renderProgressBar = (track, fill, pill) => (
     <div className="flex items-center gap-[3px] h-[3px] w-full" aria-hidden="true">
       {mediaItems.map((_, i) => {
@@ -463,9 +511,10 @@ export default function MomentViewer({ moments, initialIndex, onClose, isAdmin, 
                 data-testid="progress-fill"
                 data-fill="clock"
                 className={`h-full w-full origin-left ${fill}`}
+                // The play state inside the shorthand, as in the monthly
+                // review: set beside it, React warns once the story is paused.
                 style={{
-                  animation: `kaydo-story-fill ${PHOTO_MS}ms linear forwards`,
-                  animationPlayState: clockRunning ? 'running' : 'paused',
+                  animation: `kaydo-story-fill ${PHOTO_MS}ms linear forwards ${clockRunning ? 'running' : 'paused'}`,
                 }}
                 onAnimationEnd={handleSlideEnded}
               />
@@ -543,10 +592,75 @@ export default function MomentViewer({ moments, initialIndex, onClose, isAdmin, 
   }
 
   // ─── MOBILE: full-screen story ───
+  // The admin menu and the category and place tags, the same in the full-screen
+  // view on phones and the card on larger screens; only their sizes differ.
+  // Written out once per layout they had begun to drift apart (the menu's
+  // labels were translated in neither). The pointer events stop here so a tap
+  // on the menu never counts as a tap on the moment behind it.
+  const stop = (e) => e.stopPropagation()
+  const renderAdminMenu = (className, iconClassName) => isAdmin && (
+    <div className="relative">
+      <button
+        onClick={(e) => { stop(e); setShowMenu((v) => !v) }}
+        onPointerDown={stop}
+        className={className}
+        aria-label={t('moment.aria.moreOptions')}
+        aria-haspopup="menu"
+        aria-expanded={showMenu}
+      >
+        <MoreHorizontal className={iconClassName} />
+      </button>
+      {showMenu && (
+        <div
+          role="menu"
+          className="absolute right-0 top-8 bg-white rounded-xl shadow-lg py-2 z-30 min-w-[140px]"
+          onPointerDown={stop}
+        >
+          <button
+            role="menuitem"
+            onClick={handleEdit}
+            className="w-full flex items-center gap-2 px-4 py-2 text-sm text-bark hover:bg-cream-dark"
+          >
+            <Pencil className="w-4 h-4" /> {t('moment.edit')}
+          </button>
+          <button
+            role="menuitem"
+            onClick={handleDelete}
+            className="w-full flex items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50"
+          >
+            <Trash2 className="w-4 h-4" /> {t('moment.delete')}
+          </button>
+        </div>
+      )}
+    </div>
+  )
+
+  const renderTags = (className, chipPadding) => (moment.category || moment.location) && (
+    <div className={className}>
+      {moment.category && (
+        <span className={`inline-flex items-center gap-1 ${chipPadding} rounded-full text-xs font-semibold bg-amber-100 text-amber-800`}>
+          <Heart className="w-3 h-3" />
+          {moment.category}
+        </span>
+      )}
+      {moment.location && (
+        <span className={`inline-flex items-center gap-1 ${chipPadding} rounded-full text-xs font-semibold bg-green-100 text-green-800`}>
+          <MapPin className="w-3 h-3" />
+          {moment.location}
+        </span>
+      )}
+    </div>
+  )
+
   if (!isDesktop) {
     return (
       <div
-        className="fixed inset-0 z-50 bg-bark touch-none"
+        ref={mobileRef}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-label={t('momentsPage.title')}
+        className="fixed inset-0 z-50 bg-bark touch-none outline-none"
         onPointerDown={handlePointerDown}
         onPointerUp={(e) => handlePointerUp(e, null)}
         onPointerCancel={handlePointerCancel}
@@ -577,43 +691,14 @@ export default function MomentViewer({ moments, initialIndex, onClose, isAdmin, 
               </div>
             </div>
             <div className="flex items-center gap-2">
+              {renderPauseButton('text-white/80 hover:text-white', 'w-6 h-6')}
               {renderSoundButton('text-white/80 hover:text-white', 'w-6 h-6')}
-              {isAdmin && (
-                <div className="relative">
-                  <button
-                    onClick={(e) => { e.stopPropagation(); setShowMenu((v) => !v) }}
-                    onPointerDown={(e) => e.stopPropagation()}
-                    className="text-white/80 hover:text-white"
-                    aria-label="More options"
-                  >
-                    <MoreHorizontal className="w-6 h-6" />
-                  </button>
-                  {showMenu && (
-                    <div
-                      className="absolute right-0 top-8 bg-white rounded-xl shadow-lg py-2 z-30 min-w-[140px]"
-                      onPointerDown={(e) => e.stopPropagation()}
-                    >
-                      <button
-                        onClick={handleEdit}
-                        className="w-full flex items-center gap-2 px-4 py-2 text-sm text-bark hover:bg-cream-dark"
-                      >
-                        <Pencil className="w-4 h-4" /> Edit
-                      </button>
-                      <button
-                        onClick={handleDelete}
-                        className="w-full flex items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50"
-                      >
-                        <Trash2 className="w-4 h-4" /> Delete
-                      </button>
-                    </div>
-                  )}
-                </div>
-              )}
+              {renderAdminMenu('text-white/80 hover:text-white', 'w-6 h-6')}
               <button
                 onClick={(e) => { e.stopPropagation(); close() }}
                 onPointerDown={(e) => e.stopPropagation()}
                 className="text-white/80 hover:text-white"
-                aria-label="Close"
+                aria-label={t('moment.aria.close')}
               >
                 <X className="w-6 h-6" />
               </button>
@@ -625,18 +710,20 @@ export default function MomentViewer({ moments, initialIndex, onClose, isAdmin, 
         <button
           onPointerDown={(e) => { e.stopPropagation(); handlePointerDown(e) }}
           onPointerUp={(e) => { e.stopPropagation(); handlePointerUp(e, goPrev) }}
+          onClick={(e) => handleTapClick(e, goPrev)}
           onPointerCancel={(e) => { e.stopPropagation(); handlePointerCancel() }}
           disabled={isAtStart}
           className="absolute left-0 top-0 bottom-48 w-1/3 z-10 touch-none disabled:cursor-default"
-          aria-label="Previous"
+          aria-label={t('moment.aria.previous')}
         />
         <button
           onPointerDown={(e) => { e.stopPropagation(); handlePointerDown(e) }}
           onPointerUp={(e) => { e.stopPropagation(); handlePointerUp(e, goNext) }}
+          onClick={(e) => handleTapClick(e, goNext)}
           onPointerCancel={(e) => { e.stopPropagation(); handlePointerCancel() }}
           disabled={false}
           className="absolute right-0 top-0 bottom-48 w-1/3 z-10 touch-none disabled:cursor-default"
-          aria-label="Next"
+          aria-label={t('moment.aria.next')}
         />
 
         {/* Bottom info card — first media item only */}
@@ -647,7 +734,7 @@ export default function MomentViewer({ moments, initialIndex, onClose, isAdmin, 
                 onClick={(e) => { e.stopPropagation(); setInfoVisible(false) }}
                 onPointerDown={(e) => e.stopPropagation()}
                 className="absolute top-2 right-2 text-bark-muted hover:text-bark"
-                aria-label="Hide info"
+                aria-label={t('moment.aria.hideInfo')}
               >
                 <X className="w-4 h-4" />
               </button>
@@ -657,22 +744,7 @@ export default function MomentViewer({ moments, initialIndex, onClose, isAdmin, 
                   "{moment.caption}"
                 </p>
               )}
-              {(moment.category || moment.location) && (
-                <div className="flex flex-wrap gap-2 mb-3">
-                  {moment.category && (
-                    <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">
-                      <Heart className="w-3 h-3" />
-                      {moment.category}
-                    </span>
-                  )}
-                  {moment.location && (
-                    <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-800">
-                      <MapPin className="w-3 h-3" />
-                      {moment.location}
-                    </span>
-                  )}
-                </div>
-              )}
+              {renderTags('flex flex-wrap gap-2 mb-3', 'px-3 py-1')}
             </div>
           </div>
         )}
@@ -682,7 +754,7 @@ export default function MomentViewer({ moments, initialIndex, onClose, isAdmin, 
 
   // ─── DESKTOP: centered card modal ───
   return (
-    <div className="flex fixed inset-0 z-50 items-center justify-center">
+    <div ref={desktopRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t('momentsPage.title')} className="flex fixed inset-0 z-50 items-center justify-center outline-none">
       {/* Dark backdrop */}
       <div className="absolute inset-0 bg-black/70" onClick={close} />
 
@@ -691,7 +763,7 @@ export default function MomentViewer({ moments, initialIndex, onClose, isAdmin, 
         onClick={goPrev}
         disabled={isAtStart}
         className="relative z-10 mr-4 w-10 h-10 rounded-full bg-white/20 hover:bg-white/40 flex items-center justify-center text-white disabled:opacity-30 disabled:cursor-not-allowed transition-colors flex-shrink-0"
-        aria-label="Previous"
+        aria-label={t('moment.aria.previous')}
       >
         <ChevronLeft className="w-6 h-6" />
       </button>
@@ -715,38 +787,13 @@ export default function MomentViewer({ moments, initialIndex, onClose, isAdmin, 
             </div>
           </div>
           <div className="flex items-center gap-1">
+            {renderPauseButton('text-bark-muted hover:text-bark p-1', 'w-5 h-5')}
             {renderSoundButton('text-bark-muted hover:text-bark p-1', 'w-5 h-5')}
-            {isAdmin && (
-              <div className="relative">
-                <button
-                  onClick={() => setShowMenu((v) => !v)}
-                  className="text-bark-muted hover:text-bark p-1"
-                  aria-label="More options"
-                >
-                  <MoreHorizontal className="w-5 h-5" />
-                </button>
-                {showMenu && (
-                  <div className="absolute right-0 top-8 bg-white rounded-xl shadow-lg py-2 z-30 min-w-[140px]">
-                    <button
-                      onClick={handleEdit}
-                      className="w-full flex items-center gap-2 px-4 py-2 text-sm text-bark hover:bg-cream-dark"
-                    >
-                      <Pencil className="w-4 h-4" /> Edit
-                    </button>
-                    <button
-                      onClick={handleDelete}
-                      className="w-full flex items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50"
-                    >
-                      <Trash2 className="w-4 h-4" /> Delete
-                    </button>
-                  </div>
-                )}
-              </div>
-            )}
+            {renderAdminMenu('text-bark-muted hover:text-bark p-1', 'w-5 h-5')}
             <button
               onClick={close}
               className="text-bark-muted hover:text-bark p-1"
-              aria-label="Close"
+              aria-label={t('moment.aria.close')}
             >
               <X className="w-5 h-5" />
             </button>
@@ -767,7 +814,7 @@ export default function MomentViewer({ moments, initialIndex, onClose, isAdmin, 
           )}
           {!currentItem && (
             <div className="absolute inset-0 flex items-center justify-center">
-              <span className="text-bark-muted text-sm">No media</span>
+              <span className="text-bark-muted text-sm">{t('moment.noMedia')}</span>
             </div>
           )}
         </div>
@@ -779,7 +826,7 @@ export default function MomentViewer({ moments, initialIndex, onClose, isAdmin, 
               <button
                 onClick={() => setInfoVisible(false)}
                 className="absolute top-2 right-2 text-bark-muted hover:text-bark"
-                aria-label="Hide info"
+                aria-label={t('moment.aria.hideInfo')}
               >
                 <X className="w-4 h-4" />
               </button>
@@ -789,22 +836,7 @@ export default function MomentViewer({ moments, initialIndex, onClose, isAdmin, 
                   <span className="italic">{moment.caption}</span>
                 </p>
               )}
-              {(moment.category || moment.location) && (
-                <div className="flex flex-wrap gap-1.5 mt-2">
-                  {moment.category && (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">
-                      <Heart className="w-3 h-3" />
-                      {moment.category}
-                    </span>
-                  )}
-                  {moment.location && (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-800">
-                      <MapPin className="w-3 h-3" />
-                      {moment.location}
-                    </span>
-                  )}
-                </div>
-              )}
+              {renderTags('flex flex-wrap gap-1.5 mt-2', 'px-2.5 py-0.5')}
             </div>
           </div>
         )}
@@ -816,7 +848,7 @@ export default function MomentViewer({ moments, initialIndex, onClose, isAdmin, 
         onClick={goNext}
         disabled={false}
         className="relative z-10 ml-4 w-10 h-10 rounded-full bg-white/20 hover:bg-white/40 flex items-center justify-center text-white disabled:opacity-30 disabled:cursor-not-allowed transition-colors flex-shrink-0"
-        aria-label="Next"
+        aria-label={t('moment.aria.next')}
       >
         <ChevronRight className="w-6 h-6" />
       </button>

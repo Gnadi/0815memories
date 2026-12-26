@@ -5,14 +5,16 @@
     "year": "YYYY"
   },
   "page": {
-    "title": "The Black Box",
+    "title": "The Vault",
     "description": "A scheduled emotional delivery system. Seal a message today — it will only unlock on the exact day you choose: a birthday, a wedding, a graduation, or whenever the time is right.",
-    "preserveMoment": "Preserve a Moment"
+    "preserveMoment": "Preserve a Moment",
+    "viewerDescription": "Letters, photos and voice notes your family sealed for later. Here are the ones that have opened."
   },
   "empty": {
     "heading": "No sealed messages yet",
     "body": "Create your first time-release message — a gift for the future.",
-    "cta": "Seal Your First Message"
+    "cta": "Seal Your First Message",
+    "viewerBody": "No capsule has opened yet. When one does, you can read it here."
   },
   "confirmDelete": "Delete this sealed message permanently? This cannot be undone.",
   "create": {
@@ -48,7 +50,7 @@
     "noticeDateSuffix": ". Your legacy is safe with us.",
     "heroTitle": "A gift for the future.",
     "heroSubtitle": "Your words will become the memories that sustain them tomorrow.",
-    "seal": "Seal into The Black Box",
+    "seal": "Seal into the Vault",
     "sealing": "Sealing…"
   },
   "milestones": {
@@ -62,6 +64,7 @@
     "noContent": "Please add a message, photo, video, or voice note.",
     "milestoneNeedsBirthday": "Please select a child with a birthday to use a milestone trigger.",
     "incompleteDate": "Please fill in the complete unlock date (month, day, and year).",
+    "invalidDate": "This date does not exist. Please check the day and the month.",
     "noUnlockDate": "Please set an unlock date.",
     "sealFailed": "Failed to seal. Please try again.",
     "unlockDateInPast": "That date has already passed, so the capsule would open immediately. Pick a date in the future."
@@ -82,9 +85,10 @@
     "hideContents": "Hide Contents ↑",
     "loadingContents": "Opening…",
     "contentsUnavailable": "This capsule's contents could not be opened. It may still be sealed.",
-    "checkInExplainer": "This capsule opens on the date above unless you check in before then. Checking in pushes it back.",
+    "checkInExplainer": "This capsule opens on the date above unless you check in before then. Checking in sets it to a year from today.",
     "checkInDue": "Opens in {{days}} day(s) unless you check in.",
-    "checkInAction": "I'm still here — push it back {{months}} months"
+    "checkInAction": "I'm still here — {{months}} months from today",
+    "checkInByAuthor": "This capsule opens on the date above unless the admin who sealed it checks in before then."
   },
   "confirmSeal": "Seal this capsule until {{date}}?\n\nThe date can be pushed further out later, but never brought forward — not even by you."
 }

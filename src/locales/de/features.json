@@ -52,7 +52,7 @@
         {
           "heading": "Verschlüsselt, bevor es dein Gerät verlässt",
           "paragraphs": [
-            "Fotos, Videos und Sprachnachrichten werden mit AES-256 direkt in deinem Browser verschlüsselt, bevor sie hochgeladen werden. Auf unseren Servern kommt nur Chiffretext an.",
+            "Fotos, Videos und Sprachnachrichten werden mit AES-256 direkt in deinem Browser verschlüsselt, bevor sie hochgeladen werden; gespeichert wird Chiffretext. Den Schlüssel der Familie verwahren wir in unserer Datenbank, damit jedes Gerät der Familie sie öffnen kann: Das schützt, wenn Dateien abhandenkommen, ist aber keine Ende-zu-Ende-Verschlüsselung.",
             "Kaydo zeigt keine Werbung, hat keine Werbe-Tracker, und deine Fotos trainieren nie eine KI. Kaydo ist Open Source: Jeder kann den Code lesen und prüfen, was er tut."
           ]
         },
@@ -97,7 +97,7 @@
         {
           "heading": "Verschlüsselt und nur für die Admins",
           "paragraphs": [
-            "Zeitkapseln im Tresor sowie die Tagebücher und Briefe deiner Kinder werden mit AES-256-GCM direkt in deinem Browser verschlüsselt, bevor sie hochgeladen werden. Auf unseren Servern kommt nur Chiffretext an.",
+            "Zeitkapseln im Tresor sowie die Tagebücher und Briefe deiner Kinder werden mit AES-256-GCM direkt in deinem Browser verschlüsselt, bevor sie hochgeladen werden. Den Schlüssel der Familie verwahren wir in unserer Datenbank, damit die Geräte deiner Familie sie öffnen können: Kaydo ist privat, aber nicht Ende-zu-Ende-verschlüsselt.",
             "Öffnen können sie nur die Admins der Familie. Der engste Kreis, der den Familien-Feed mit dem gemeinsamen Passwort ansieht, bekommt Tresor und Tagebücher nie zu sehen."
           ]
         },
@@ -178,7 +178,7 @@
           "paragraphs": [
             "Exportiere dein fertiges Sammelalbum als PDF, zum Aufheben, zum Verschicken an die Verwandtschaft oder zum Selbstdrucken.",
             "Du kannst es auch als gedrucktes Buch bei der Druckerei Peecho bestellen. Bezahlt wird direkt bei Peecho; das ist das Einzige in Kaydo, das Geld kostet.",
-            "Eine Druckerei kann nur drucken, was sie lesen kann. Deshalb ist die Druckdatei die eine Datei, die Kaydo nicht verschlüsselt. Kaydo sagt dir das, bevor die Datei entsteht, gibt sie nur den Admins deiner Familie frei und löscht sie nach 30 Tagen."
+            "Eine Druckerei kann nur drucken, was sie lesen kann. Deshalb ist die Druckdatei nicht verschlüsselt. Kaydo sagt dir das, bevor die Datei entsteht, gibt sie nur den Admins deiner Familie frei und löscht sie nach 30 Tagen."
           ]
         },
         {

@@ -162,7 +162,8 @@ describe('FeedbackModal', () => {
     await user.type(screen.getByLabelText('Your feedback'), 'something broke')
     await user.click(screen.getByRole('button', { name: 'Send feedback' }))
 
-    expect(await screen.findByText(/could not be sent/)).toBeInTheDocument()
+    // Announced, not only shown: a screen reader user would otherwise not know.
+    expect(await screen.findByRole('alert')).toHaveTextContent(/could not be sent/)
     expect(screen.getByLabelText('Your feedback')).toHaveValue('something broke')
   })
 

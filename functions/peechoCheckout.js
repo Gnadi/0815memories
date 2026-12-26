@@ -12,6 +12,8 @@
  * key. It also builds the file links itself, from Storage, rather than taking
  * them from the browser: a listing can only ever point at a print file of a
  * family the caller is an admin of.
+ * The page count and size the browser sends are checked against the file
+ * (printFileShape.js): Peecho prices the listing by them.
  *
  * Nothing here imports firebase-admin or firebase-functions: Firestore, the
  * bucket, fetch and the clock come in as arguments, so the tests can stub them.
@@ -126,6 +128,8 @@ export function readCheckoutRequest(data) {
  * @param {import('firebase-admin/firestore').Firestore} deps.db
  * @param {{ file: (path: string) => { exists: () => Promise<[boolean]> } }} deps.bucket
  * @param {(file: object) => Promise<string>} deps.downloadUrl  firebaseDownloadUrl
+ * @param {(file: object) => Promise<{ pages: number, widthMm: number, heightMm: number }>} deps.shapeOf
+ *   printFileShape
  * @param {typeof fetch} deps.fetch
  * @param {string} deps.apiKey   Peecho merchant API key
  * @param {string} deps.apiBase  PEECHO_PROD or PEECHO_TEST
@@ -135,7 +139,7 @@ export function readCheckoutRequest(data) {
  * @returns {Promise<{ checkoutUrl: string, expiresAt: string }>}
  */
 export async function createCheckout(deps, uid, data) {
-  const { db, bucket, downloadUrl, fetch, apiKey, apiBase, now = Date.now } = deps
+  const { db, bucket, downloadUrl, shapeOf, fetch, apiKey, apiBase, now = Date.now } = deps
   if (!apiKey) throw new CheckoutError('unavailable', 'Printing is not set up')
   const request = readCheckoutRequest(data)
 
@@ -152,6 +156,16 @@ export async function createCheckout(deps, uid, data) {
   const pdf = bucket.file(`${folder}/book.pdf`)
   const [pdfExists] = await pdf.exists()
   if (!pdfExists) throw new CheckoutError('not-found', 'Print file not found')
+  const shape = await shapeOf(pdf).catch((error) => {
+    console.error('[print] print file unreadable', error?.message)
+    throw new CheckoutError('invalid-argument', 'Print file is not a readable PDF')
+  })
+  // A millimetre either way: the size went from millimetres to PDF points
+  // and back.
+  const near = (a, b) => Math.abs(a - b) <= 1
+  if (shape.pages !== request.pages || !near(shape.widthMm, request.widthMm) || !near(shape.heightMm, request.heightMm)) {
+    throw new CheckoutError('invalid-argument', 'Print file does not match the order')
+  }
   const cover = bucket.file(`${folder}/cover.jpg`)
   const [coverExists] = await cover.exists()
 

@@ -20,7 +20,9 @@ vi.mock('../context/AuthContext', () => ({
 import { decryptBlob } from '../utils/encryption'
 import useDecryptedMedia, {
   clearDecryptedMediaCache,
+  peekDecryptedMedia,
   putDerivedMedia,
+  retainDecryptedMedia,
 } from '../components/media/useDecryptedMedia'
 import EncryptedImage from '../components/media/EncryptedImage'
 
@@ -238,6 +240,22 @@ describe('useDecryptedMedia', () => {
     unmount()
     act(() => { putDerivedMedia('big-2', { size: 200 * 1024 * 1024 }) })
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:decrypted-1')
+  })
+
+  it('hands out a fresh entry unrevoked when displayed ones fill the budget', () => {
+    const shown = putDerivedMedia('shown', { size: 200 * 1024 * 1024 })
+    const release = retainDecryptedMedia('shown')
+
+    const fresh = putDerivedMedia('fresh', { size: 1024 })
+    expect(URL.revokeObjectURL).not.toHaveBeenCalledWith(fresh)
+    expect(peekDecryptedMedia('fresh')).toBe(fresh)
+
+    // Once it is no longer the newest and nothing displays it, it goes.
+    const next = putDerivedMedia('next', { size: 1024 })
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith(fresh)
+    expect(URL.revokeObjectURL).not.toHaveBeenCalledWith(shown)
+    expect(peekDecryptedMedia('next')).toBe(next)
+    release()
   })
 
   it('releases every object URL on logout', async () => {

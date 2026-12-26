@@ -67,9 +67,14 @@ depend only on them will be closed with a pointer here:
 - The login page's design (`familyPublic/{familyId}`) is public by design:
   it has to render before anyone is signed in.
 - App feedback is stored unencrypted on purpose; the form says so.
-- Moments (the short photo entries) store their caption, place, category and
-  label unencrypted in Firestore, and so does a child's birth date. The images
-  themselves and the rest of the content are encrypted.
+- Some fields are stored unencrypted in Firestore: dates, the family's name, a
+  child's birth date, and the login page's photo and design. Moments written
+  before November 2026, and journal entries and video and voice memo titles
+  written before December 2026, keep their text in clear until an admin opens
+  the app and their browser encrypts them; until then that is expected, after
+  it a report. New content of either kind that is stored in clear is a bug.
+- The print file of an ordered book or poster is unencrypted, so that the
+  print shop can read it; the order dialog says so before it is made.
 - Access to media that was already uploaded cannot be taken away from a former
   member who kept the family key and the addresses of the files. The key is not
   rotated, and the encrypted files can be fetched without signing in, by their

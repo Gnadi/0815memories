@@ -31,11 +31,12 @@ import { FieldValue, getFirestore } from 'firebase-admin/firestore'
 import { getMessaging } from 'firebase-admin/messaging'
 import { getStorage } from 'firebase-admin/storage'
 import { adminUidsOf, syncClaimsForFamily } from './adminClaims.js'
-import { anniversaryWindow, countAnniversaryMemories } from './anniversary.js'
+import { anniversaryWindows, countAnniversaries, zonedDateParts } from './anniversary.js'
 import { bestOfCopy, bestOfUrl, countMonthMedia, familiesWithBestOf, previousMonthWindow } from './bestOf.js'
 import { purgeExpiredPrintFiles } from './printFiles.js'
 import { DEFAULT_PRINT_RESERVATIONS_PER_WINDOW, reservePrintUpload as reserveUpload, ReservationError } from './printReservations.js'
 import { createCheckout, CheckoutError, PEECHO_PROD, firebaseDownloadUrl } from './peechoCheckout.js'
+import { printFileShape } from './printFileShape.js'
 import { signUpload as signMediaUpload, SigningError } from './mediaSigning.js'
 import { cloudinarySizer, syncMediaSizes } from './mediaSizes.js'
 import { LEGACY_REFS_PER_DAY, MEDIA_COLLECTIONS, trackMediaRefs } from './mediaRefs.js'
@@ -44,12 +45,13 @@ import { cloudinaryLister, inventoryLegacyMedia } from './mediaInventory.js'
 import { mirrorFamily } from './slugs.js'
 import { givenUp } from './retries.js'
 import { MembershipError, deleteFcmTokens, deleteMyAccount as deleteAccount, redeemInvite, removeAdmin, requireRecentLogin } from './membership.js'
-import { cancelDeletion, deleteFamily, DeletionError, familiesToDelete, requestDeletion } from './familyDeletion.js'
+import { cancelDeletion, deleteFamily, DeletionError, familiesToDelete, familyDeadline, requestDeletion } from './familyDeletion.js'
 import { PasswordChangeError, checkViewerLogin, forgetViewerDevices, replaceSharedPassword } from './viewerLogin.js'
 import {
   COPY,
   MULTICAST_CHUNK,
   anniversaryCopy,
+  announces,
   chunk,
   forEachAtMost,
   groupTokensByLang,
@@ -148,7 +150,7 @@ async function sendToFamily(familyId, build, { excludeUid = null } = {}) {
 
 export const notifyOnMemory = onDocumentCreated('memories/{memoryId}', (event) => {
   const data = event.data?.data()
-  if (!data?.familyId) return
+  if (!announces(data)) return
   return sendToFamily(
     data.familyId,
     (lang) => ({ ...COPY.memory[lang], url: `/memory/${event.params.memoryId}` }),
@@ -158,13 +160,13 @@ export const notifyOnMemory = onDocumentCreated('memories/{memoryId}', (event) =
 
 export const notifyOnMoment = onDocumentCreated('moments/{momentId}', (event) => {
   const data = event.data?.data()
-  if (!data?.familyId) return
+  if (!announces(data)) return
   return sendToFamily(data.familyId, (lang) => ({ ...COPY.moment[lang], url: '/' }), {
     excludeUid: data.createdByUid,
   })
 })
 
-// ── "Three years ago today" ─────────────────────────────────────────────────
+// ── "A year ago today" ─────────────────────────────────────────────────────
 
 // Families pushed to at once by the scheduled notifications. One after the
 // other, a send of a few hundred milliseconds each fit about a thousand
@@ -183,20 +185,22 @@ const pushFailed = (job) => (item, error) => {
  * from sending it twice.
  */
 export const dailyAnniversaryCheck = onSchedule(
-  // One query, then one send per family that has something to remember. The
-  // sends are the part that grows, so the default 60s stays too tight.
+  // One query a year back, then one send per family that has something to
+  // remember. The sends are the part that grows, so the default 60s stays too
+  // tight.
   { schedule: '0 8 * * *', timeZone: ANNIVERSARY_TIMEZONE, timeoutSeconds: 300 },
   async () => {
-    const window = anniversaryWindow(new Date(), ANNIVERSARY_TIMEZONE)
-    const counts = await countAnniversaryMemories(getFirestore(), window)
+    const now = new Date()
+    const thisYear = zonedDateParts(now, ANNIVERSARY_TIMEZONE).year
+    const families = await countAnniversaries(getFirestore(), anniversaryWindows(now, ANNIVERSARY_TIMEZONE))
 
-    const { failed } = await forEachAtMost([...counts], FAMILIES_AT_ONCE, ([familyId, count]) =>
+    const { failed } = await forEachAtMost([...families], FAMILIES_AT_ONCE, ([familyId, found]) =>
       sendToFamily(familyId, (lang) => ({
-        ...anniversaryCopy(lang, count, window.year),
+        ...anniversaryCopy(lang, { ...found, thisYear }),
         url: '/timeline?filter=onthisday',
       })), pushFailed('anniversary'))
 
-    console.log(`[anniversary] year=${window.year} notified=${counts.size - failed} failed=${failed}`)
+    console.log(`[anniversary] notified=${families.size - failed} failed=${failed}`)
   },
 )
 
@@ -210,7 +214,9 @@ export const dailyAnniversaryCheck = onSchedule(
  * already, and the notification opens straight onto the story.
  */
 export const monthlyBestOfCheck = onSchedule(
-  { schedule: '0 18 1 * *', timeZone: ANNIVERSARY_TIMEZONE, timeoutSeconds: 300 },
+  // The month is read a page at a time (countMonthMedia); the memory is room
+  // for the counts of every family and a page.
+  { schedule: '0 18 1 * *', timeZone: ANNIVERSARY_TIMEZONE, timeoutSeconds: 300, memory: '512MiB' },
   async () => {
     const window = previousMonthWindow(new Date(), ANNIVERSARY_TIMEZONE)
     const families = familiesWithBestOf(await countMonthMedia(getFirestore(), window))
@@ -281,7 +287,9 @@ const PEECHO_API_BASE = defineString('PEECHO_API_BASE', {
  * functions/peechoCheckout.js. Admin only; the key never leaves the server.
  */
 export const createPrintCheckout = onCall(
-  { enforceAppCheck: ENFORCE_APP_CHECK, secrets: [PEECHO_API_KEY] },
+  // The memory is for reading the print file (printFileShape): storage.rules
+  // let a book of up to 300 MB through, and pdf-lib holds all of it.
+  { enforceAppCheck: ENFORCE_APP_CHECK, secrets: [PEECHO_API_KEY], memory: '1GiB', timeoutSeconds: 120 },
   async (request) => {
     try {
       return await createCheckout(
@@ -289,6 +297,7 @@ export const createPrintCheckout = onCall(
           db: getFirestore(),
           bucket: getStorage().bucket(),
           downloadUrl: (file) => firebaseDownloadUrl(file, process.env.FIREBASE_STORAGE_EMULATOR_HOST),
+          shapeOf: printFileShape,
           fetch,
           apiKey: PEECHO_API_KEY.value(),
           apiBase: PEECHO_API_BASE.value().replace(/\/+$/, ''),
@@ -331,7 +340,9 @@ const MEDIA_FAMILY_STORAGE_MB = defineInt('MEDIA_FAMILY_STORAGE_MB', {
 // The largest file Cloudinary accepts on the plan (10 MB for raw files on the
 // free one, which every encrypted upload is). A file whose size is not looked
 // up yet counts against the family's storage at this size; see checkQuota in
-// functions/mediaSigning.js.
+// functions/mediaSigning.js. The browser refuses larger files by the same
+// limit, VITE_CLOUDINARY_MAX_UPLOAD_BYTES (src/constants/media.js): change
+// both together.
 const MEDIA_MAX_FILE_MB = defineInt('MEDIA_MAX_FILE_MB', {
   default: 10,
   description: "Cloudinary's largest file on the plan, in MB",
@@ -438,6 +449,7 @@ export const purgeUnusedMedia = onSchedule(
     secrets: [CLOUDINARY_API_SECRET, CLOUDINARY_API_KEY],
   },
   async () => {
+    const started = Date.now()
     const cloudName = CLOUDINARY_CLOUD_NAME.value()
     const dryRun = MEDIA_PURGE_DRY_RUN.value() || !cloudName
     if (!cloudName) {
@@ -445,8 +457,11 @@ export const purgeUnusedMedia = onSchedule(
     } else {
       // Before the clean-up, so a file it deletes gives back its real size
       // rather than its estimate.
+      // The sizes get up to four of the nine minutes, the clean-up the rest;
+      // what is left over is read the next night.
       const sizes = await syncMediaSizes({
         db: getFirestore(),
+        deadline: Date.now() + 4 * 60 * 1000,
         lookup: cloudinarySizer({
           fetch,
           cloudName,
@@ -465,11 +480,17 @@ export const purgeUnusedMedia = onSchedule(
         secret: CLOUDINARY_API_SECRET.value(),
       }),
       dryRun,
+      // A minute of the nine left for the rest; what is not done is read
+      // again the next night.
+      deadline: started + 8 * 60 * 1000,
     })
-    const { wouldDelete, ...counts } = stats
+    const { wouldDeleteIds, ...counts } = stats
     console.log(`[media] purge ${JSON.stringify(counts)}`)
     // Public ids name a family and a random file, nothing of what is in it.
-    if (wouldDelete?.length) console.log('[media] would delete:', wouldDelete.map(loggable).join(' '))
+    // In lines of a hundred, so no line comes near the log's size limit.
+    for (let i = 0; i < (wouldDeleteIds?.length ?? 0); i += 100) {
+      console.log('[media] would delete:', wouldDeleteIds.slice(i, i + 100).map(loggable).join(' '))
+    }
   },
 )
 
@@ -477,11 +498,13 @@ export const purgeUnusedMedia = onSchedule(
  * Weekly inventory of the files from before the ledger — see
  * functions/mediaInventory.js. Counts the claimed ones into their families'
  * usage and reports the unclaimed ones in `mediaReports/<date>` and the log.
- * Deletes nothing.
+ * Deletes none of them. Runs every day: a run that does not get through the
+ * account carries on the next day, and a new inventory starts a week after
+ * the last one finished; on the other days it reads one document and stops.
  */
 export const reportLegacyMedia = onSchedule(
   {
-    schedule: '15 5 * * 1',
+    schedule: '15 5 * * *',
     timeZone: ANNIVERSARY_TIMEZONE,
     timeoutSeconds: 540,
     secrets: [CLOUDINARY_API_SECRET, CLOUDINARY_API_KEY],
@@ -492,16 +515,24 @@ export const reportLegacyMedia = onSchedule(
       console.warn('[media] CLOUDINARY_CLOUD_NAME is not set; no inventory')
       return
     }
+    const started = Date.now()
     const cloudinary = { fetch, cloudName, apiKey: CLOUDINARY_API_KEY.value(), secret: CLOUDINARY_API_SECRET.value() }
-    const { unclaimedSample, misfiledSample, ...counts } = await inventoryLegacyMedia({
+    const result = await inventoryLegacyMedia({
       db: getFirestore(),
       list: cloudinaryLister(cloudinary),
       // Files stored as another kind than their signature was for; deleted
       // under the same switch as the daily clean-up.
       destroy: cloudinaryDestroyer(cloudinary),
       dryRun: MEDIA_PURGE_DRY_RUN.value(),
+      // Two minutes of the nine left for a page in progress and the report.
+      deadline: started + 7 * 60 * 1000,
     })
+    if (result.skipped) return
+    const { unclaimedSample, misfiledSample, ...counts } = result
+    // A run that stopped short logs its counts so far; the report comes with
+    // the run that finishes.
     console.log(`[media] legacy inventory ${JSON.stringify(counts)}`)
+    if (!result.complete) return
     if (misfiledSample.length) {
       console.error('[media] files stored as another kind than signed, for example:', misfiledSample.map(loggable).join(' '))
     }
@@ -539,7 +570,9 @@ export const cancelFamilyDeletion = deletionCall(cancelDeletion, 'cancelled')
 /**
  * Once a day: delete the families whose date has come, and carry on with the
  * ones an earlier run could not finish. One family failing does not stop the
- * others; it is tried again tomorrow.
+ * others; it is tried again tomorrow. Each family gets a share of the run
+ * (familyDeadline), so a large one finishes over several days instead of
+ * keeping the others waiting.
  */
 export const deleteScheduledFamilies = onSchedule(
   {
@@ -561,12 +594,20 @@ export const deleteScheduledFamilies = onSchedule(
         })
       : null
 
-    for (const familyId of await familiesToDelete(db, started)) {
+    // A minute short of the timeout, so the run ends between two steps rather
+    // than in the middle of one.
+    const runDeadline = started + 480 * 1000
+    const families = await familiesToDelete(db, started)
+    for (const [index, familyId] of families.entries()) {
+      const deadline = familyDeadline(Date.now(), runDeadline, families.length - index)
+      if (deadline === null) {
+        // Not an error: these are tomorrow's first, and nothing of them began.
+        console.log(`[deletion] out of time; ${families.length - index} families left for the next run`)
+        break
+      }
       try {
         const stats = await deleteFamily(
-          // A minute short of the timeout, so the run ends between two steps
-          // rather than in the middle of one.
-          { db, bucket: getStorage().bucket(), auth: getAuth(), destroy, deadline: started + 480 * 1000 },
+          { db, bucket: getStorage().bucket(), auth: getAuth(), destroy, deadline },
           familyId,
         )
         const line = `[deletion] family=${loggable(familyId)} ${JSON.stringify(stats)}`

@@ -16,6 +16,7 @@
  * Nothing here imports firebase-admin or firebase-functions: Firestore, the
  * clock and the id generator come in as arguments, so the tests can stub them.
  */
+import { FAMILY_DELETIONS } from './familyDeletionMarkers.js'
 
 export const PRINT_RESERVATIONS = 'printReservations'
 
@@ -29,9 +30,6 @@ export const RESERVATION_VALID_MS = 60 * 60 * 1000
 export const DEFAULT_PRINT_RESERVATIONS_PER_WINDOW = 5
 export const PRINT_QUOTA_WINDOW_DAYS = 30
 
-// The marker collection of functions/familyDeletion.js, which imports
-// printFiles.js and so must not be imported from a module that it also reads.
-const FAMILY_DELETIONS = 'familyDeletions'
 const FAMILY_ID = /^[A-Za-z0-9_-]{1,100}$/
 const DAY_MS = 24 * 60 * 60 * 1000
 

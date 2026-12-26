@@ -11,6 +11,12 @@ let auth
 vi.mock('../context/AuthContext', () => ({ useAuth: () => auth }))
 const encryptFamilyMoments = vi.fn()
 vi.mock('../services/momentEncryption', () => ({ encryptFamilyMoments: (...a) => encryptFamilyMoments(...a) }))
+const encryptFamilyJournals = vi.fn()
+const encryptFamilyMediaTitles = vi.fn()
+vi.mock('../services/legacyTextEncryption', () => ({
+  encryptFamilyJournals: (...a) => encryptFamilyJournals(...a),
+  encryptFamilyMediaTitles: (...a) => encryptFamilyMediaTitles(...a),
+}))
 vi.mock('../utils/devLog', () => ({ devError: vi.fn() }))
 
 const KEY = { type: 'secret' }
@@ -25,6 +31,11 @@ async function freshComponent() {
 beforeEach(() => {
   encryptFamilyMoments.mockReset()
   encryptFamilyMoments.mockResolvedValue({ encrypted: 2, failed: 0 })
+  encryptFamilyJournals.mockReset()
+  encryptFamilyJournals.mockResolvedValue({ encrypted: 0, failed: 0 })
+  encryptFamilyMediaTitles.mockReset()
+  encryptFamilyMediaTitles.mockResolvedValue({ encrypted: 0, failed: 0, stopped: false })
+  window.localStorage.clear()
   auth = { familyId: 'fam-1', encryptionKey: KEY, isAdmin: true, isDemo: false }
 })
 
@@ -67,5 +78,41 @@ describe('MomentTextEncryption', () => {
     first.unmount()
     render(<MomentTextEncryption />)
     await waitFor(() => expect(encryptFamilyMoments).toHaveBeenCalledTimes(2))
+  })
+})
+
+describe('the journal entries and media titles from before', () => {
+  it('are encrypted after the moments, with the same key', async () => {
+    const MomentTextEncryption = await freshComponent()
+    render(<MomentTextEncryption />)
+    await waitFor(() => expect(encryptFamilyMediaTitles).toHaveBeenCalledTimes(1))
+    expect(encryptFamilyJournals.mock.calls[0].slice(0, 2)).toEqual(['fam-1', KEY])
+    expect(encryptFamilyMediaTitles.mock.calls[0].slice(0, 2)).toEqual(['fam-1', KEY])
+  })
+
+  // Finding them means reading every memory and moment of the family.
+  it('are looked for in the media lists once per device and family', async () => {
+    let MomentTextEncryption = await freshComponent()
+    const { unmount } = render(<MomentTextEncryption />)
+    await waitFor(() => expect(encryptFamilyMediaTitles).toHaveBeenCalledTimes(1))
+    unmount()
+
+    MomentTextEncryption = await freshComponent()
+    render(<MomentTextEncryption />)
+    await waitFor(() => expect(encryptFamilyJournals).toHaveBeenCalledTimes(2))
+    await new Promise((r) => setTimeout(r, 0))
+    expect(encryptFamilyMediaTitles).toHaveBeenCalledTimes(1)
+  })
+
+  it('are looked for again when a title could not be encrypted', async () => {
+    encryptFamilyMediaTitles.mockResolvedValue({ encrypted: 0, failed: 1, stopped: false })
+    let MomentTextEncryption = await freshComponent()
+    const { unmount } = render(<MomentTextEncryption />)
+    await waitFor(() => expect(encryptFamilyMediaTitles).toHaveBeenCalledTimes(1))
+    unmount()
+
+    MomentTextEncryption = await freshComponent()
+    render(<MomentTextEncryption />)
+    await waitFor(() => expect(encryptFamilyMediaTitles).toHaveBeenCalledTimes(2))
   })
 })

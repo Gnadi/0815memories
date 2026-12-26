@@ -27,6 +27,7 @@ export function useScrapbookWriter(familyId, encryptionKey) {
 export function useScrapbooks(familyId, encryptionKey, { withPages = false } = {}) {
   const [scrapbooks, setScrapbooks] = useState([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
 
   useEffect(() => {
     if (!familyId || !db) {
@@ -36,14 +37,16 @@ export function useScrapbooks(familyId, encryptionKey, { withPages = false } = {
 
     return subscribeScrapbooks(familyId, encryptionKey, { withPages }, (list) => {
       setScrapbooks(list)
+      setError(null)
       setLoading(false)
-    }, (error) => {
-      if (import.meta.env.DEV) console.error('Failed to load scrapbooks:', error)
+    }, (err) => {
+      if (import.meta.env.DEV) console.error('Failed to load scrapbooks:', err)
+      setError(err)
       setLoading(false)
     })
   }, [familyId, encryptionKey, withPages])
 
   const writer = useScrapbookWriter(familyId, encryptionKey)
 
-  return { scrapbooks, loading, ...writer }
+  return { scrapbooks, loading, error, ...writer }
 }

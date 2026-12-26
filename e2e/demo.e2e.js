@@ -61,9 +61,22 @@ test("last month's best-of is put together in the tab and plays as a story", asy
   // need nothing from outside this origin.
   await page.getByTestId('bestof-circle').click()
   await expect(page).toHaveURL(/\/best-of\/\d{4}-\d{2}$/)
-  await expect(page.getByTestId('bestof-slide-intro')).toBeVisible({ timeout: 45_000 })
+  const intro = page.getByTestId('bestof-slide-intro')
+  const count = page.getByTestId('bestof-slide-count')
+  await expect(intro).toBeVisible({ timeout: 45_000 })
+  // The intro moves on by itself after eight beats. On a slow runner that
+  // happened just as the arrow was pressed, and the two steps together skipped
+  // the count. So the story is held first, and if its clock got there before
+  // the hold, stepped back: the arrow then starts from the intro.
+  // Once held it stays put; asked before the hold is shown, a slide in the
+  // middle of its change is neither.
+  await page.keyboard.press(' ')
+  await expect(page.getByText('Paused')).toBeVisible()
+  await expect(intro.or(count)).toBeVisible()
+  if (await count.isVisible()) await page.keyboard.press('ArrowLeft')
+  await expect(intro).toBeVisible()
   await page.keyboard.press('ArrowRight')
-  await expect(page.getByTestId('bestof-slide-count')).toBeVisible()
+  await expect(count).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(page).toHaveURL(/\/home$/)
 

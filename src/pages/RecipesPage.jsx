@@ -6,13 +6,14 @@ import { useRecipes } from '../hooks/useRecipes'
 import RecipeCard from '../components/recipes/RecipeCard'
 import Sidebar from '../components/layout/Sidebar'
 import MobileHeader from '../components/layout/MobileHeader'
+import LoadError from '../components/LoadError'
 
 export default function RecipesPage() {
   const { t } = useTranslation('recipes')
   const { isAdmin, familyId, encryptionKey } = useAuth()
   const navigate = useNavigate()
   // A viewer sees the recipes an admin has shared, and nothing to change them.
-  const { recipes, loading, deleteRecipe } = useRecipes(familyId, encryptionKey, { viewer: !isAdmin })
+  const { recipes, loading, error, deleteRecipe } = useRecipes(familyId, encryptionKey, { viewer: !isAdmin })
 
   return (
     <div className="min-h-screen bg-cream flex">
@@ -48,6 +49,8 @@ export default function RecipesPage() {
             <div className="flex items-center justify-center py-16">
               <div className="w-6 h-6 border-2 border-kaydo border-t-transparent rounded-full animate-spin" />
             </div>
+          ) : recipes.length === 0 && error ? (
+            <LoadError error={error} />
           ) : recipes.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-16 gap-4 text-center">
               <div className="w-16 h-16 rounded-full bg-bark/10 flex items-center justify-center">

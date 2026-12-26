@@ -7,7 +7,7 @@ import { Analytics } from '@vercel/analytics/react'
 import { SpeedInsights } from '@vercel/speed-insights/react'
 import { Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { I18nextProvider, useTranslation } from 'react-i18next'
-import i18n, { ensureAppTranslations, isRtl, LANDING_PATHS } from './i18n'
+import i18n, { ensureAppTranslations, isRtl, LANDING_PATHS, shownLanguage } from './i18n'
 import { AuthProvider } from './context/AuthContext'
 import { useAuth } from './context/AuthContext'
 import ProtectedRoute from './components/layout/ProtectedRoute'
@@ -257,21 +257,24 @@ function SiteAnalytics() {
   ) : null
 }
 
-// Keeps the <html lang> attribute in sync with the active language. The static
-// pre-rendered "/" stays "en" (no window during pre-render); this updates it
-// client-side after hydration and on every language change.
+// Keeps the <html lang> attribute in sync with the language the page is shown
+// in. The static pre-rendered "/" stays "en" (no window during pre-render);
+// this updates it client-side after hydration, on every language change and on
+// every navigation, since Arabic and French cover only some pages.
 function HtmlLangSync() {
   const { i18n: i18nInstance } = useTranslation()
+  const { pathname } = useLocation()
   useEffect(() => {
     if (typeof document === 'undefined') return
     const apply = (lng) => {
-      document.documentElement.lang = (lng || 'en').split('-')[0]
-      document.documentElement.dir = isRtl(lng) ? 'rtl' : 'ltr'
+      const shown = shownLanguage(lng, pathname)
+      document.documentElement.lang = shown
+      document.documentElement.dir = isRtl(shown) ? 'rtl' : 'ltr'
     }
     apply(i18nInstance.language)
     i18nInstance.on('languageChanged', apply)
     return () => i18nInstance.off('languageChanged', apply)
-  }, [i18nInstance])
+  }, [i18nInstance, pathname])
   return null
 }
 
@@ -397,7 +400,7 @@ export const routes = [
       { path: 'journal/:childId/new', element: protectAdmin(<JournalEntryPage />) },
       { path: 'journal/:childId/edit/:entryId', element: protectAdmin(<JournalEntryPage />) },
       { path: 'journal/:childId/view/:entryId', element: protectAdmin(<JournalDetailPage />) },
-      { path: 'blackbox', element: protectAdmin(<BlackBoxPage />) },
+      { path: 'blackbox', element: protect(<BlackBoxPage />) },
       { path: 'blackbox/new', element: protectAdmin(<CreateBlackBoxPage />) },
       // Recipes are read by viewers too, the ones an admin has shared; writing
       // one stays with the admins.

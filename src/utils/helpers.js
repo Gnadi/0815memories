@@ -1,5 +1,6 @@
 import i18n from '../i18n'
 import { formatDateIn, relativeTimeFormat } from './dateFormat'
+import { toCalendarDate } from './calendarDay'
 
 /**
  * Returns true if `date` falls on the same month and day as `referenceDate`
@@ -9,7 +10,8 @@ import { formatDateIn, relativeTimeFormat } from './dateFormat'
  * @param {Date} [referenceDate]
  */
 export function isOnThisDay(date, referenceDate = new Date()) {
-  const d = date?.toDate ? date.toDate() : new Date(date)
+  const d = toCalendarDate(date)
+  if (!d) return false
   return d.getMonth() === referenceDate.getMonth() && d.getDate() === referenceDate.getDate()
 }
 
@@ -19,8 +21,8 @@ export function isOnThisDay(date, referenceDate = new Date()) {
 const currentLocale = () => i18n.language || 'en'
 
 export function formatDate(date) {
-  if (!date) return ''
-  const d = date.toDate ? date.toDate() : new Date(date)
+  const d = toCalendarDate(date)
+  if (!d) return ''
   return formatDateIn(d, currentLocale(), {
     year: 'numeric',
     month: 'long',
@@ -45,8 +47,8 @@ const relativeFormat = () => relativeTimeFormat(currentLocale(), { numeric: 'aut
 const capitalize = (text) => text.charAt(0).toLocaleUpperCase(currentLocale()) + text.slice(1)
 
 export function formatRelativeDate(date) {
-  if (!date) return ''
-  const d = date.toDate ? date.toDate() : new Date(date)
+  const d = toCalendarDate(date)
+  if (!d) return ''
   const diffDays = calendarDaysAgo(d, new Date())
 
   // A future date would read "in 3 days", which is wrong for what these labels

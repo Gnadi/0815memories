@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { useMemories } from './useMemories'
 import { thumbAt } from '../utils/mediaThumbs'
+import { toCalendarDate } from '../utils/calendarDay'
 
 /**
  * Returns a flat, de-duplicated list of every photo URL found across all
@@ -29,7 +30,7 @@ export function useMemoryPhotos(familyId, encryptionKey) {
           thumbUrl: thumbAt(m, i) || '',
           memoryId: m.id,
           memoryTitle: m.title || '',
-          date: m.date?.toDate?.() || (m.date instanceof Date ? m.date : null),
+          date: toCalendarDate(m.date),
         })
       })
     }

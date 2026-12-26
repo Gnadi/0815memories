@@ -1,5 +1,6 @@
 import { useRef, useEffect, useState, forwardRef } from 'react'
 import { DndContext, PointerSensor, TouchSensor, useSensor, useSensors } from '@dnd-kit/core'
+import { useTranslation } from 'react-i18next'
 import CanvasElement from './CanvasElement'
 import { snapToCenter } from './centerSnap'
 
@@ -35,6 +36,7 @@ export default forwardRef(function ScrapbookCanvas(
   },
   ref
 ) {
+  const { t } = useTranslation('scrapbook')
   const containerRef = useRef(null)
   const [scale, setScale] = useState(1)
   // Which centre lines the dragged element is sitting on, while it is dragged.
@@ -134,6 +136,9 @@ export default forwardRef(function ScrapbookCanvas(
       <div style={{ width: CANVAS_W * scale, height: CANVAS_H * scale, position: 'relative', boxShadow: '0 8px 32px rgba(0,0,0,0.18), 0 2px 8px rgba(0,0,0,0.10)' }}>
         <DndContext
           sensors={sensors}
+          // dnd-kit's own instructions describe its keyboard sensor, which
+          // this canvas does not use: CanvasElement handles the keys itself.
+          accessibility={{ screenReaderInstructions: { draggable: t('canvas.keyboardHint') } }}
           modifiers={[snapModifier]}
           onDragMove={handleDragMove}
           onDragEnd={handleDragEnd}

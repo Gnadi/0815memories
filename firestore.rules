@@ -124,15 +124,43 @@ service cloud.firestore {
     // (limits mirror src/utils/loginPageSanitizer.js) and constrain the mode
     // enum. `request.resource.data` is the post-merge document, so these hold
     // for setDoc(..., { merge: true }) writes too.
+    //
+    // loginTheme and loginCard take only the keys the designer writes
+    // (src/pages/LoginDesignerPage.jsx, utils/loginTheme.js, utils/loginCard.js),
+    // each with a size: any other key went into familyPublic at any size. A
+    // theme saved before these limits is left alone until it is changed, so a
+    // family whose old theme does not fit can still save everything else.
+    function shortString(m, key, max) {
+      return !(key in m) || (m[key] is string && m[key].size() <= max);
+    }
+    function loginBackgroundOk(b) {
+      return b is map
+        && b.keys().hasOnly(['type', 'color', 'from', 'to', 'angle', 'imageUrl', 'imagePublicId'])
+        && (!('type' in b) || b.type in ['color', 'gradient', 'image'])
+        && shortString(b, 'color', 40) && shortString(b, 'from', 40) && shortString(b, 'to', 40)
+        && (!('angle' in b) || b.angle is number)
+        && shortString(b, 'imageUrl', 2048)
+        && (!('imagePublicId' in b) || b.imagePublicId == null || (b.imagePublicId is string && b.imagePublicId.size() <= 300));
+    }
+    function loginThemeOk(t) {
+      return t is map
+        && t.keys().hasOnly(['preset', 'background', 'font', 'textColor', 'accentColor', 'decorations', 'welcomeTitle', 'welcomeMessage'])
+        && shortString(t, 'preset', 40) && shortString(t, 'font', 40) && shortString(t, 'decorations', 40)
+        && shortString(t, 'textColor', 40) && shortString(t, 'accentColor', 40)
+        && shortString(t, 'welcomeTitle', 200) && shortString(t, 'welcomeMessage', 200)
+        && (!('background' in t) || loginBackgroundOk(t.background));
+    }
+    function unchangedField(key) {
+      return resource != null && key in resource.data && request.resource.data[key] == resource.data[key];
+    }
     function loginCustomOk() {
       let d = request.resource.data;
       return (!('loginCustomHtml' in d) || (d.loginCustomHtml is string && d.loginCustomHtml.size() <= 65536))
         && (!('loginCustomCss' in d) || (d.loginCustomCss is string && d.loginCustomCss.size() <= 32768))
         && (!('loginPageMode' in d) || d.loginPageMode in ['classic', 'theme', 'custom'])
-        && (!('loginTheme' in d) || (d.loginTheme is map
-            && (!('welcomeTitle' in d.loginTheme) || (d.loginTheme.welcomeTitle is string && d.loginTheme.welcomeTitle.size() <= 200))
-            && (!('welcomeMessage' in d.loginTheme) || (d.loginTheme.welcomeMessage is string && d.loginTheme.welcomeMessage.size() <= 200))))
-        && (!('loginCard' in d) || (d.loginCard is map
+        && (!('loginTheme' in d) || unchangedField('loginTheme') || loginThemeOk(d.loginTheme))
+        && (!('loginCard' in d) || unchangedField('loginCard') || (d.loginCard is map
+            && d.loginCard.keys().hasOnly(['behavior', 'style'])
             && (!('behavior' in d.loginCard) || d.loginCard.behavior in ['minimized', 'card'])
             && (!('style' in d.loginCard) || d.loginCard.style in ['light', 'dark', 'glass'])));
     }
@@ -209,6 +237,27 @@ service cloud.firestore {
           && request.resource.data.encryptionKeyJwk.k is string;
     }
 
+    // How many families an account may found. Each family has its own storage
+    // and print quota, and any account with a confirmed email can found one;
+    // with no limit, one account could found families until the shared
+    // Cloudinary plan and storage bucket were full. The app founds a family
+    // only for an account that has none, so the limit is met only by scripts.
+    // Mirrored as MAX_FOUNDED_FAMILIES in src/services/family.js.
+    //
+    // `founders/{uid}` counts the families the account has founded and not
+    // deleted (functions/familyDeletion.js counts a deleted one off). The
+    // count goes up by one in the very batch that creates the family, which
+    // each rule checks of the other, so a family is never created without it
+    // and two at once cannot both take the last place.
+    function foundingCounted(familyId) {
+      let path = /databases/$(database)/documents/founders/$(request.auth.uid);
+      let before = exists(path) ? get(path).data.count : 0;
+      let after = getAfter(path).data;
+      return after.count == before + 1
+          && after.count <= 3
+          && after.lastFamilyId == familyId;
+    }
+
     // Families — readable by the family only. The password check that used to
     // need a public read now happens in the viewerLogin Cloud Function.
     // A client updates the family's own fields and nothing else: the admin
@@ -240,7 +289,8 @@ service cloud.firestore {
                     && !('deletion' in request.resource.data)
                     && needsSharedPasswordOnCreate()
                     && familyShapeOk(true)
-                    && loginCustomOk();
+                    && loginCustomOk()
+                    && foundingCounted(familyId);
       allow update: if request.auth != null
                     && request.resource.data.adminUid == resource.data.adminUid
                     && familyShapeOk(false)
@@ -286,6 +336,28 @@ service cloud.firestore {
     match /familySlugs/{slug} {
       allow get: if true;
       allow list, write: if false;
+    }
+
+    // The count of families an account has founded (foundingCounted above).
+    // Its own account reads it, and raises it by one in the batch that creates
+    // a family; nothing else writes it but the Cloud Functions.
+    match /founders/{uid} {
+      function foundsInThisBatch() {
+        let familyPath = /databases/$(database)/documents/families/$(request.resource.data.lastFamilyId);
+        return request.resource.data.keys().hasOnly(['count', 'lastFamilyId'])
+            && request.resource.data.lastFamilyId is string
+            && !exists(familyPath)
+            && existsAfter(familyPath);
+      }
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow create: if request.auth != null && request.auth.uid == uid
+                    && request.resource.data.count == 1
+                    && foundsInThisBatch();
+      allow update: if request.auth != null && request.auth.uid == uid
+                    && request.resource.data.count == resource.data.count + 1
+                    && request.resource.data.count <= 3
+                    && foundsInThisBatch();
+      allow list, delete: if false;
     }
 
     // Every file uploaded to Cloudinary: which family and admin it belongs to,
@@ -522,6 +594,25 @@ service cloud.firestore {
         && (!('contentFormat' in d) || d.contentFormat in ['rich', 'markdown']);
     }
 
+    // An entry's title, mood and volume, encrypted since December 2026 on an
+    // entry marked `textEncrypted` (src/services/journals.js). The titles of
+    // its videos and voice memos sit inside lists, which rules cannot read;
+    // the client encrypts those (src/services/mediaTitles.js).
+    function journalTextOk() {
+      let d = request.resource.data;
+      return d.get('textEncrypted', false) == true
+        && encryptedOk(d, 'title')
+        && encryptedOk(d, 'emotion')
+        && encryptedOk(d, 'volume');
+    }
+
+    // An entry from before, until an admin's browser encrypts it
+    // (src/services/legacyTextEncryption.js). Once marked, never unmarked.
+    function journalStillInClear() {
+      return resource.data.get('textEncrypted', false) != true
+        && request.resource.data.get('textEncrypted', false) != true;
+    }
+
     // Journals — admin only (private letters to children)
     match /journals/{journalId} {
       allow read: if request.auth != null
@@ -531,12 +622,14 @@ service cloud.firestore {
                     && request.resource.data.familyId != null
                     && exists(/databases/$(database)/documents/families/$(request.resource.data.familyId))
                     && isFamilyAdmin(request.resource.data.familyId)
-                    && journalContentOk();
+                    && journalContentOk()
+                    && journalTextOk();
       allow update: if request.auth != null
                     && resource.data.familyId != null
                     && isFamilyAdmin(resource.data.familyId)
                     && familyUnchanged()
-                    && journalContentOk();
+                    && journalContentOk()
+                    && (journalTextOk() || journalStillInClear());
       allow delete: if request.auth != null
                     && resource.data.familyId != null
                     && isFamilyAdmin(resource.data.familyId);
@@ -559,10 +652,29 @@ service cloud.firestore {
       return encryptedOk(d, 'title');
     }
 
+    // Who may check in on a legacy capsule, and so keep it closed: the admin
+    // who sealed it. Any admin could, and "after I am gone" meant "once no
+    // admin of the family checks in any more" — a partner who is still here
+    // kept the other's capsule closed for good. A capsule from before
+    // `createdBy` was recorded keeps the old rule.
+    function mayMoveUnlockDate() {
+      return request.resource.data.get('unlockDate', null) == resource.data.get('unlockDate', null)
+        || resource.data.get('createdBy', null) == null
+        || resource.data.createdBy == request.auth.uid;
+    }
+
     match /blackbox/{boxId} {
+      // Admins read every capsule; viewers read those that have opened. A
+      // capsule is written for a child or for the whole family, who sign in as
+      // viewers, and they never saw one: an opened capsule reached only the
+      // admins, who in a family with one admin are gone by the time a legacy
+      // capsule opens. A viewer's query asks for opened capsules only
+      // (services/blackbox.js), so no sealed one is ever denied in it.
       allow read: if request.auth != null
                     && resource.data.familyId != null
-                    && isFamilyAdmin(resource.data.familyId);
+                    && (isFamilyAdmin(resource.data.familyId)
+                        || (isFamilyViewer(resource.data.familyId)
+                            && resource.data.unlockDate <= request.time));
       // Not over a letter that already exists. The metadata is what
       // capsuleIsOpen() reads, so deleting it and recreating it under the same
       // id with yesterday's date would otherwise open a sealed letter. addBox
@@ -573,6 +685,7 @@ service cloud.firestore {
                     && exists(/databases/$(database)/documents/families/$(request.resource.data.familyId))
                     && isFamilyAdmin(request.resource.data.familyId)
                     && !exists(/databases/$(database)/documents/blackboxContent/$(boxId))
+                    && request.resource.data.get('createdBy', null) == request.auth.uid
                     && boxEncryptedOk();
       // The unlock date may only ever move further away. That is what makes the
       // legacy check-in safe to expose — a capsule's deadline can be pushed
@@ -583,7 +696,9 @@ service cloud.firestore {
                     && resource.data.familyId != null
                     && isFamilyAdmin(resource.data.familyId)
                     && request.resource.data.familyId == resource.data.familyId
+                    && request.resource.data.get('createdBy', null) == resource.data.get('createdBy', null)
                     && unlockDateOnlyMovesForward()
+                    && mayMoveUnlockDate()
                     && boxEncryptedOk();
       allow delete: if request.auth != null
                     && resource.data.familyId != null
@@ -599,7 +714,7 @@ service cloud.firestore {
       allow read: if request.auth != null
                     && resource != null
                     && resource.data.familyId != null
-                    && isFamilyAdmin(resource.data.familyId)
+                    && isFamilyMember(resource.data.familyId)
                     && capsuleIsOpen(boxId);
       // Only together with its metadata, in addBox's batch, and for the same
       // family. Not for a capsule that already exists: its letter can be

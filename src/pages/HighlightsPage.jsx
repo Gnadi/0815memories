@@ -78,6 +78,19 @@ export default function HighlightsPage() {
     return t('suggestions.recent')
   }
 
+  // The editor asks before deleting, and so must the list: on a phone the
+  // delete button sits on the card's corner, where a tap meant to open it lands.
+  const handleDelete = async (id) => {
+    if (!window.confirm(t('reel.confirmDelete'))) return
+    setError(null)
+    try {
+      await deleteHighlight(id)
+    } catch (err) {
+      devError('Highlight delete failed', err)
+      setError(t('errors.deleteFailed'))
+    }
+  }
+
   const create = async (key, title, shots) => {
     if (!familyId) { setError(t('errors.notAuthenticated')); return }
     setCreating(key)
@@ -220,7 +233,7 @@ export default function HighlightsPage() {
                       {/* Visible on touch, where there is no hover to reveal it. */}
                       <button
                         type="button"
-                        onClick={() => deleteHighlight(highlight.id)}
+                        onClick={() => handleDelete(highlight.id)}
                         aria-label={t('editor.delete')}
                         className="absolute top-2 right-2 w-8 h-8 rounded-full bg-warm-white/95 text-red-500 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100 flex items-center justify-center shadow-md"
                       >

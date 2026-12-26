@@ -92,6 +92,12 @@ describe('InviteRedeemPage', () => {
     mockSignup.mockResolvedValue()
   })
 
+  it('links to the privacy policy where the account is created', async () => {
+    render(<InviteRedeemPage />)
+    await screen.findByLabelText('Your Name')
+    expect(screen.getByRole('link', { name: 'Privacy Policy' })).toHaveAttribute('href', '/privacy-policy')
+  })
+
   it('creates the account and sends the confirmation mail, but redeems nothing yet', async () => {
     await fillAndSubmit()
 

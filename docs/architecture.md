@@ -77,6 +77,12 @@ slugs unique, and `familyPublic/{familyId}`, the family name and the
 login-page design, mirrored there by `mirrorFamilyPublic` from a fixed
 allowlist. Nobody without an account can list the families.
 
+The slug is set from the family name at signup and changes only when an
+admin changes the address in the settings; renaming the family leaves it.
+An address a family moves away from stays its own for a year, marked
+`retiredAt` in `familySlugs`, and the login page forwards it to the current
+one; only then can another family claim it (`functions/slugs.js`).
+
 ## Encryption
 
 Each family has one AES-256-GCM key, generated in the browser at signup and
@@ -127,6 +133,17 @@ nobody, but still let an unmarked moment be edited as it is, so that an app
 loaded before the change keeps working. Once every family's moments carry the
 mark, that last allowance can go.
 
+Journal entries followed in December 2026, the same way: their title, mood and
+volume were in clear, and are encrypted on an entry marked `textEncrypted`
+(`src/services/journals.js`). So are the titles of videos and voice memos, in
+memories, moments, journal entries and capsules, which held file names. Those
+sit inside lists, which rules cannot read, so each item carries its own mark,
+`titleEncrypted`, and `src/services/mediaTitles.js` is the one place that sets
+it. The same admin component encrypts the entries and titles from before
+(`src/services/legacyTextEncryption.js`); the media titles of memories and
+moments are found only by reading them all, so a device does that once per
+family. Capsules are left to their next write: a sealed one cannot be read.
+
 ## Data model
 
 Every top-level collection holds documents for all families, each with a
@@ -141,10 +158,12 @@ family.
 | `families/{id}/admins` | what the settings show about each admin | the membership functions only |
 | `families/{id}/invites` | co-admin invite links; minted and revoked by admins, redeemed by `redeemFamilyInvite` | admins |
 | `familyPublic/{id}` | the public login-page subset | `mirrorFamilyPublic` function only |
-| `familySlugs/{slug}` | slug → family | functions only |
-| `memories`, `moments`, `albums` | the feed | admins |
+| `familySlugs/{slug}` | slug → family; `retiredAt` on an address the family moved away from, which forwards for a year | functions only |
+| `founders/{uid}` | how many families an account has founded and not deleted (at most 3, checked by the rules on every new family); counted down by the family deletion, deleted with the account | the account itself, in the batch that creates a family |
+| `memories`, `moments` | the feed | admins |
+| `albums` | nothing: no code of the app reads or writes it. The rules still gate it, and the family deletion still deletes it, for whatever old documents a project may hold | nobody |
 | `children`, `journals` | children (birth time and place for the birth sky, encrypted) and their journal entries and letters | admins |
-| `blackbox`, `blackboxContent` | the Vault; time-locked capsules open by `request.time` | admins |
+| `blackbox`, `blackboxContent` | the Vault; time-locked capsules open by `request.time` | admins; viewers once a capsule has opened |
 | `recipes` | recipe tree with versions and forks; viewers read a recipe and its forks once an admin shares it (`viewerVisible`, on every version); instructions in the rich editor or in Markdown (`instructionsFormat`) | admins |
 | `scrapbooks`, `collages`, `highlights` | the creative tools | admins |
 | `bestOf` | the monthly best-of, one per family and month (`docs/best-of.md`) | admins' devices, automatically |
@@ -155,14 +174,23 @@ family.
 | `familyDeletions` | one marker per family whose deletion has begun | functions only |
 | `feedback` | app feedback, deliberately unencrypted, append-only; `expireAt` 12 months out (TTL) | family members |
 | `printReservations` | leave to upload a print file, one per `printId`, counted per family for the quota | `reservePrintUpload` function only |
+| `mediaAssets` | the media ledger: one entry per file on Cloudinary, with its family, state and the documents that use it (`docs/plan-media-lifecycle.md`) | functions only |
+| `mediaUsage/{familyId}` | the bytes a family stores, for the storage quota | functions only |
+| `mediaRates/{uid}`, `mediaRates/legacy~{familyId}` | an admin's uploads this hour, and a family's old files added to the ledger today | functions only |
+| `mediaReports` | the weekly inventory of files from before the ledger, for the operator | functions only |
 
 Composite indexes are in `firestore.indexes.json`. Both files are deployed
-from CI on merge (`.github/workflows/firebase-firestore.yml`).
+from CI on every push to `main` (`.github/workflows/firebase-firestore.yml`).
 
 ## Cloud Functions (`functions/`)
 
 All functions are v2 and run in `europe-west3`, set in `setGlobalOptions` at
-the top of `functions/index.js`.
+the top of `functions/index.js`. They run on Node 22, the runtime that
+`engines` in `functions/package.json` names and their dependencies support.
+The rest of the repository, CI, the tests and the build included, runs on
+Node 24 (`.nvmrc`, and `engines` in the root `package.json`), which the
+Firebase web SDK requires since version 13; the functions' code is tested
+there too, so it must not use what Node 22 lacks.
 
 | Function | Trigger | Does |
 | --- | --- | --- |
@@ -176,11 +204,13 @@ the top of `functions/index.js`.
 | `notifyOnMemory`, `notifyOnMoment` | document created | push to the family |
 | `dailyAnniversaryCheck` | schedule, 08:00 Europe/Berlin | anniversary push |
 | `monthlyBestOfCheck` | schedule, the 1st, 18:00 Europe/Berlin | "best of last month" push |
+| `createPrintCheckout` | callable, admins | creates the Peecho checkout for a print file, after checking its page count and size against the PDF |
+| `purgePrintFiles` | schedule, 03:30 Europe/Berlin | deletes print files older than 30 days, the time the order dialog promises |
 | `reservePrintUpload` | callable, admins | reserves a `printId` for one print-file upload, which `storage.rules` require; at most 5 per family in 30 days; refuses a family whose deletion is due or has begun |
 | `signUpload` | callable, admins | signs Cloudinary uploads, up to 20 per call, records each in `mediaAssets`, applies the upload limits; refuses a family whose deletion is due or has begun |
 | `trackMediaReferences` | any top-level document written | attaches files to the documents whose `mediaRefs` name them |
 | `purgeUnusedMedia` | schedule, 04:15 Europe/Berlin | looks up the sizes of new files, then deletes files no document has used for 30 days, or abandoned for 7, in two steps a night apart: the first run only reserves a file (`deleting`), a later one destroys it (a dry run until switched on) |
-| `reportLegacyMedia` | schedule, Mondays 05:15 Europe/Berlin | inventory of files from before the ledger: counts claimed ones, reports the rest, deletes none of them. Does delete files stored as another kind than their upload was signed for (below) |
+| `reportLegacyMedia` | schedule, daily 05:15 Europe/Berlin | weekly inventory of files from before the ledger: counts claimed ones, reports the rest, deletes none of them. A run that does not get through the account keeps its place in `mediaReports/inventory` and the next day's carries on; a new inventory starts a week after the last finished. Does delete files stored as another kind than their upload was signed for (below) |
 | `requestFamilyDeletion`, `cancelFamilyDeletion` | callable, the owner | set and clear the date a family is deleted on, 14 days out |
 | `deleteScheduledFamilies` | schedule, 02:45 Europe/Berlin | deletes the families whose date has come: documents, files, print files, the viewer identity, the owner's account, the family document |
 
@@ -199,16 +229,21 @@ a signature issued just before still works for an hour. Until then the run
 reports `incomplete` and the next day's run carries on. Entries in any state
 are deleted the same way, including the ones the daily clean-up has reserved
 (`deleting`), begun to destroy (`destroying`) or given up on (`lost`). Entries
-of files from before the ledger (`legacy`) go, the files stay: nothing proves
-which family an old file belongs to, so the run only counts them
-(`legacyFilesKept`) and the deletion dialog says so.
+of files from before the ledger (`legacy`) go. The files in a folder every
+family shared stay: nothing proves which family such a file belongs to, so the
+run only counts them (`legacyFilesKept`) and the deletion dialog says so. A
+file in the family's own folder (`kaydo/f/<familyId>/…`) is provably the
+family's and goes with it.
 
 The trigger gives a file from before the ledger an entry only for the shapes
 old uploads had (the shared folders `kaydo/encrypted`, `kaydo/videos`,
 `kaydo/audio` and `kaydo`, and from 10 to 23 October 2026 a folder per family,
 `kaydo/f/<familyId>/…`, each with Cloudinary's random id), and at most
 `MEDIA_LEGACY_REFS_PER_DAY` new ones per family and day, counted in
-`mediaRates/legacy~<familyId>`.
+`mediaRates/legacy~<familyId>`. A file in a family's folder gets an entry for
+that family only, and once no document holds it, it is `detached` and the
+daily clean-up deletes it like a file from the ledger's time; a file in a
+shared folder becomes `unused`, which the clean-up never looks at.
 
 Logic worth testing lives in its own module (`viewerLogin.js`, `slugs.js`,
 `anniversary.js`, `bestOf.js`, `push.js`), and `src/__tests__/` imports it directly.
@@ -254,6 +289,14 @@ up; the poster's details wait in the browser's localStorage meanwhile
 child, encrypted, to the new family. The order then goes the way a printed
 scrapbook's does: a print file under `printFiles/`, the family's print quota,
 a checkout from `createPrintCheckout` (with `product: 'poster'`, one page).
+
+Every built page carries a Content-Security-Policy `<meta>` tag, added after
+the build by `scripts/csp-build.mjs`: script only from the site and the
+page's own inline scripts (by hash, computed per build), and connections
+only to the hosts in `scripts/cspMeta.mjs`. It is enforced alongside the
+header in `vercel.json`. A family's login page renders HTML its founder
+wrote, on the origin that holds the family key; the policy is what keeps a
+sanitizer bypass there from running script or sending anything away.
 
 ### Services
 

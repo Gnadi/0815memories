@@ -1,4 +1,12 @@
 {
+  "loadError": {
+    "title": "Impossible de charger ce contenu",
+    "body": "Vérifiez votre connexion et réessayez. Rien n'a été supprimé.",
+    "refusedTitle": "Vous n'y avez pas accès pour le moment",
+    "refusedBody": "Votre session a peut-être expiré, ou un admin a modifié les membres de la famille. Veuillez vous reconnecter.",
+    "retry": "Réessayer",
+    "signInAgain": "Se reconnecter"
+  },
   "brand": {
     "livingRoom": "Le Salon",
     "privateSpace": "Notre espace privé"
@@ -9,7 +17,7 @@
     "scrapbooks": "Albums scrapbook",
     "recipes": "Recettes",
     "kidJournals": "Journaux d'enfants",
-    "blackBox": "Boîte noire",
+    "blackBox": "Coffre",
     "ourYear": "Notre année",
     "settings": "Paramètres",
     "collages": "Collages",
@@ -21,12 +29,7 @@
     "save": "Enregistrer",
     "cancel": "Annuler",
     "delete": "Supprimer",
-    "edit": "Modifier",
-    "close": "Fermer",
-    "back": "Retour",
-    "next": "Suivant",
-    "confirm": "Confirmer",
-    "loading": "Chargement…"
+    "edit": "Modifier"
   },
   "language": {
     "label": "Langue",
@@ -65,13 +68,12 @@
   "unreadable": {
     "notice_one": "Une entrée n'a pas pu être déchiffrée avec la clé de votre famille. Elle s'affiche sans le texte concerné.",
     "notice_other": "{{count}} entrées n'ont pas pu être déchiffrées avec la clé de votre famille. Elles s'affichent sans le texte concerné.",
-    "content": "Ce contenu n'a pas pu être déchiffré.",
-    "title": "Entrée illisible"
+    "content": "Ce contenu n'a pas pu être déchiffré."
   },
   "mobileNav": {
     "home": "Accueil",
     "journal": "Journal",
-    "blackBox": "BlackBox",
+    "blackBox": "Coffre",
     "scrapbooks": "Scrapbooks",
     "create": "Créer"
   },
@@ -125,5 +127,21 @@
   },
   "media": {
     "playVideo": "Lire la vidéo"
+  },
+  "a11y": {
+    "close": "Fermer",
+    "back": "Retour",
+    "previousPhoto": "Photo précédente",
+    "nextPhoto": "Photo suivante",
+    "photoOf": "Photo {{number}} sur {{total}}",
+    "previousPage": "Page précédente",
+    "nextPage": "Page suivante",
+    "moreOptions": "Plus d'options",
+    "share": "Partager",
+    "remove": "Retirer",
+    "removePhoto": "Retirer la photo",
+    "removeVideo": "Retirer la vidéo",
+    "removeVoiceMemo": "Retirer le mémo vocal",
+    "delete": "Supprimer"
   }
 }

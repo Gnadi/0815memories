@@ -204,6 +204,7 @@ export default function VoiceMemoRecorder({ onMemoAdded }) {
             </button>
             <span className="text-xs text-bark-muted">{formatTime(duration)}</span>
             <button
+              aria-label={t('common:a11y.removeVoiceMemo')}
               type="button"
               onClick={discard}
               className="ml-auto text-bark-muted hover:text-red-500 transition-colors"

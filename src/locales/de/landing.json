@@ -46,7 +46,7 @@
     "desc": "Sterne, Planeten und Mond über dem Geburtsort im Moment der Geburt, als Poster. Fertig, sobald das Kind da ist: kein Album zu füllen, kein Jahr voller Fotos zu sammeln.",
     "bullets": [
       "Kostenlos gestalten und herunterladen, ohne Konto",
-      "Im Browser berechnet: die Geburtsdaten werden nirgendwohin geschickt",
+      "Im Browser berechnet: die Geburtsdaten bleiben auf deinem Gerät, außer du bestellst einen Druck",
       "Mit einem kostenlosen Kaydo-Konto als Wandbild über Peecho bestellen"
     ],
     "button": "Geburtshimmel gestalten"
@@ -57,7 +57,7 @@
     "scrapbookAlt": "Der Kaydo-Scrapbook-Editor mit Fotos, Text und Stickern per Drag & Drop",
     "recipeAlt": "Ein Kaydo-Rezept-Stammbaum, der ein Familienrezept über Generationen zeigt",
     "journalAlt": "Das private Tagebuch eines Kindes in Kaydo mit datierten Briefen",
-    "blackboxAlt": "Die Kaydo Black Box – ein Tresor für zeitversiegelte Nachrichten",
+    "blackboxAlt": "Der Kaydo-Tresor – zeitversiegelte Nachrichten für die Familie",
     "highlightsAlt": "Die Highlight-Video-Seite in Kaydo — fertige Reel-Ideen aus den Fotos der Familie und die Reels, die sie behalten hat",
     "collagesAlt": "Die Collagen-Galerie in Kaydo — jede Vorlage in der Vorschau mit den eigenen Fotos der Familie",
     "ourYearMobileAlt": "Die Timeline von „Unser Jahr\" in Kaydo auf dem Smartphone, mit einem abgeschlossenen Kapitel und einem versiegelten Brief",
@@ -118,7 +118,7 @@
         "Drag-and-drop-Leinwand mit Fotos, Stickern & Text",
         "Polaroid-Fotorahmen mit Drehen & Skalieren",
         "Fertige Sammelalben als PDF exportieren",
-        "Als gedrucktes Buch über Peecho bestellen — die eine Datei, die wir nicht verschlüsseln, und wir sagen es dir vorher"
+        "Als gedrucktes Buch über Peecho bestellen — die Druckdatei ist nicht verschlüsselt, und wir sagen es dir vorher"
       ],
       "button": "Sammelalben öffnen"
     },
@@ -166,7 +166,7 @@
     },
     "openSource": {
       "title": "Open Source",
-      "desc": "Kaydo wird offen entwickelt. Prüfe den Code, steuere Funktionen bei oder hoste ihn selbst für deine Familie. Keine Blackboxes — außer denen, die du selbst erstellst.",
+      "desc": "Kaydo wird offen entwickelt. Prüfe den Code, steuere Funktionen bei oder hoste ihn selbst für deine Familie. Keine Blackboxes — nur die Tresore, die du selbst verschließt.",
       "star": "Gib uns einen Stern",
       "fork": "Forken & selbst hosten",
       "viewOnGithub": "Auf GitHub ansehen"
@@ -200,7 +200,7 @@
     "vaultZone": {
       "badge": "Tresor-Privatsphäre",
       "title": "Tresor & Briefe",
-      "desc": "Zeitkapseln im Tresor sowie die Tagebücher und Briefe deiner Kinder werden mit AES-256 direkt in deinem Browser verschlüsselt, bevor sie hochgeladen werden, und nur die Admins der Familie können sie öffnen. Auf unseren Servern kommt nur Chiffretext an.",
+      "desc": "Zeitkapseln im Tresor sowie die Tagebücher und Briefe deiner Kinder werden mit AES-256 direkt in deinem Browser verschlüsselt, bevor sie hochgeladen werden, und in der App können nur die Admins der Familie sie öffnen. Den Schlüssel der Familie verwahren wir in unserer Datenbank, damit eure Geräte alles öffnen können, ohne dass jemand Schlüssel verwalten muss: Kaydo ist privat, aber nicht Ende-zu-Ende-verschlüsselt.",
       "bullets": [
         "AES-256-GCM — verschlüsselt auf deinem Gerät",
         "Nur für die Admins der Familie lesbar — Mitleser sehen den Feed",
@@ -220,7 +220,7 @@
       },
       {
         "title": "Auf deinem Gerät verschlüsselt",
-        "desc": "Deine Fotos, Videos, Briefe und Tresor-Originale werden mit AES-256 direkt in deinem Browser verschlüsselt, bevor sie hochgeladen werden — auf unseren Servern liegt Chiffretext, nicht deine Bilder."
+        "desc": "Deine Fotos, Videos, Briefe und Tresor-Originale werden mit AES-256 direkt in deinem Browser verschlüsselt, bevor sie hochgeladen werden; gespeichert wird Chiffretext. Den Schlüssel verwahren wir für deine Familie in unserer Datenbank. Das schützt eure Erinnerungen, wenn Dateien abhandenkommen, ist aber keine Ende-zu-Ende-Verschlüsselung: Wer Kaydos Datenbank betreibt, könnte sie technisch lesen."
       },
       {
         "title": "Für immer werbefrei",
@@ -259,7 +259,7 @@
       },
       {
         "q": "Sind meine Fotos verschlüsselt?",
-        "a": "Ja. Fotos, Videos, Briefe und Tresor-Zeitkapseln werden mit AES-256 direkt in deinem Browser verschlüsselt, bevor sie hochgeladen werden — auf unseren Servern liegt Chiffretext. Die eine Ausnahme ist ein Buch, das du drucken lässt: Eine Druckerei kann nur drucken, was sie lesen kann. Kaydo sagt dir das, bevor die Druckdatei entsteht, gibt sie nur den Admins deiner Familie frei und löscht sie nach 30 Tagen."
+        "a": "Ja. Fotos, Videos, Briefe und Tresor-Zeitkapseln werden mit AES-256 direkt in deinem Browser verschlüsselt, bevor sie hochgeladen werden. Den Schlüssel der Familie verwahren wir in unserer Datenbank, damit jedes Gerät der Familie sie öffnen kann. Kaydo ist deshalb nicht Ende-zu-Ende-verschlüsselt: Wer die Datenbank betreibt, könnte sie technisch entschlüsseln. Nicht verschlüsselt sind Datumsangaben, der Name der Familie und das Geburtsdatum eines Kindes; Foto und Gestaltung eurer Login-Seite, die jeder sehen kann, der eure Adresse kennt oder errät; und die Druckdatei eines Buchs oder Posters, das du bestellst, denn eine Druckerei kann nur drucken, was sie lesen kann. Kaydo sagt dir das, bevor die Druckdatei entsteht, gibt sie nur den Admins deiner Familie frei und löscht sie nach 30 Tagen."
       },
       {
         "q": "Ist Kaydo ein soziales Netzwerk wie Facebook?",
@@ -278,7 +278,7 @@
   "trust": {
     "title": "Datenschutz zum Nachprüfen",
     "badges": {
-      "gdpr": "DSGVO-konform",
+      "encrypted": "Vor dem Upload verschlüsselt",
       "openSource": "100 % Open Source (AGPL)",
       "audit": "Auf GitHub nachprüfbar",
       "noTracking": "Kein Ad-Tracking"

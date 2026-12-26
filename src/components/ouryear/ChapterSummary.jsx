@@ -96,7 +96,7 @@ export default function ChapterSummary({ chapter, onClose }) {
               <p className="text-sm text-bark-muted mt-0.5">{t('summary.readyBody')}</p>
             </div>
           </div>
-          {error && <p className="text-xs text-red-500 mt-3">{error}</p>}
+          {error && <p role="alert" className="text-xs text-red-500 mt-3">{error}</p>}
           <button
             type="button"
             onClick={handleClose}

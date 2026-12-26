@@ -15,6 +15,8 @@
  * clock and the random source come in as arguments, so the tests can stub them.
  */
 import { createHash, randomBytes } from 'node:crypto'
+import { FAMILY_ID, signedPublicId, UPLOAD_KINDS } from './mediaIds.js'
+import { FAMILY_DELETIONS } from './familyDeletionMarkers.js'
 
 export const MEDIA_ASSETS = 'mediaAssets'
 // Per family: `bytes` and `files`, the size of every file whose size is known
@@ -33,17 +35,8 @@ export const RATE_WINDOW_MS = 60 * 60 * 1000
 export const SIGNATURE_VALID_MS = 60 * 60 * 1000
 export const SIGNATURE_MARGIN_MS = 15 * 60 * 1000
 
-// What the browser may ask for. Family content is ciphertext, which Cloudinary
-// cannot decode, so it goes up as `raw`. The exception is a picture shown
-// without the family key — the login page's header above all (UploadWidget's
-// `unencrypted`): a plain image, kept under its own prefix so it can never be
-// mistaken for family content.
-export const UPLOAD_KINDS = {
-  encrypted: { resourceType: 'raw', prefix: 'kaydo' },
-  public: { resourceType: 'image', prefix: 'kaydo/public' },
-}
-
-const FAMILY_ID = /^[A-Za-z0-9_-]{1,100}$/
+// What the browser may ask for, and how its files are named: mediaIds.js.
+export { UPLOAD_KINDS }
 
 // The most uploads one call signs. A photo is two files (the original and its
 // thumbnail), so this covers a choice of ten photos in one call; the browser
@@ -63,9 +56,6 @@ export class SigningError extends Error {
   }
 }
 
-// The marker collection of functions/familyDeletion.js, which imports this
-// module and so cannot be imported here.
-const FAMILY_DELETIONS = 'familyDeletions'
 
 const millisOf = (value) => {
   if (value == null) return NaN
@@ -237,7 +227,7 @@ export async function signUpload(deps, uid, data) {
     const publicIds = []
     for (let i = 0; i < decision.granted; i++) {
       const assetId = randomId()
-      const publicId = `${kind.prefix}/${familyId}/${assetId}`
+      const publicId = signedPublicId(kind.prefix, familyId, assetId)
       publicIds.push(publicId)
       tx.set(db.collection(MEDIA_ASSETS).doc(assetId), {
         familyId,

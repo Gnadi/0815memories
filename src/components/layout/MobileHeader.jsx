@@ -1,4 +1,4 @@
-import { LogOut, Settings, ChefHat } from 'lucide-react'
+import { LogOut, Settings, ChefHat, Lock } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import KaydoLogo from '../KaydoLogo'
 import FeedbackLauncher from '../FeedbackLauncher'
@@ -7,7 +7,7 @@ import { useAuth } from '../../context/AuthContext'
 import { useNavigate } from 'react-router-dom'
 
 export default function MobileHeader() {
-  const { logout } = useAuth()
+  const { logout, isAdmin } = useAuth()
   const { t } = useTranslation('common')
   const navigate = useNavigate()
 
@@ -35,6 +35,17 @@ export default function MobileHeader() {
         >
           <ChefHat className="size-[min(1.25rem,26px)]" />
         </button>
+        {/* A viewer's way to the capsules that have opened; an admin has it
+            in the bottom bar. */}
+        {!isAdmin && (
+          <button
+            onClick={() => navigate('/blackbox')}
+            className="p-[min(0.5rem,10px)] text-bark-light hover:text-kaydo transition-colors"
+            aria-label={t('nav.blackBox')}
+          >
+            <Lock className="size-[min(1.25rem,26px)]" />
+          </button>
+        )}
         <TextSizeSwitcher variant="icon" />
         <FeedbackLauncher variant="icon" />
         <button

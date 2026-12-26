@@ -12,9 +12,18 @@
  * Admin SDK. familyPublic.familySlug — the one field the login page queries —
  * is mirrored only for the family holding the slug.
  *
+ * An address a family moves away from is not given back at once. Links and
+ * bookmarks to it are out there, with grandparents and in old messages, and
+ * whoever took it next would get the family's visitors — typing the family
+ * password into a login page they designed. So the entry stays the family's,
+ * marked `retiredAt`, for RETIRED_SLUG_DAYS: the login page forwards it to the
+ * family's current address (src/services/family.js), and nobody else can claim
+ * it until the time is up.
+ *
  * Nothing here imports firebase-admin: the Firestore instance is passed in, so
  * the test suite can run this against the emulator with its own copy.
  */
+import { FAMILY_DELETIONS } from './familyDeletionMarkers.js'
 
 export const SLUGS = 'familySlugs'
 
@@ -29,6 +38,31 @@ const isSlug = (value) => typeof value === 'string' && /^[a-z0-9-]{1,100}$/.test
 // these keeps it, so isSlug stays a format check and the block sits in
 // claimFamilySlug.
 export const RESERVED_SLUGS = ['www', 'api', 'app', 'admin', 'login', 'auth', 'support', 'help', 'mail', 'status', 'billing', 'account', 'security', 'kaydo', 'demo', 'static', 'assets', 'cdn']
+// And anything that starts like the service's name: `kaydo-help.kaydo.app`
+// reads as the service's own page just as well.
+export const RESERVED_SLUG_PREFIX = 'kaydo-'
+export const isReservedSlug = (slug) => RESERVED_SLUGS.includes(slug) || slug.startsWith(RESERVED_SLUG_PREFIX)
+
+// How long an address a family moved away from stays theirs, forwarding to the
+// new one. A year covers the birthday and holiday messages a link travels in.
+export const RETIRED_SLUG_DAYS = 365
+const DAY_MS = 24 * 60 * 60 * 1000
+
+const millisOf = (value) =>
+  typeof value?.toMillis === 'function' ? value.toMillis() : value instanceof Date ? value.getTime() : Number(value)
+
+/** Whether a registry entry is a retired address whose time is up. */
+export function retirementExpired(entry, now = Date.now()) {
+  if (!entry?.retiredAt) return false
+  return now - millisOf(entry.retiredAt) >= RETIRED_SLUG_DAYS * DAY_MS
+}
+
+// Whether `familyId` may take the address a registry entry describes: its own
+// (current or retired), or another family's that has been retired long enough.
+const mayTake = (entry, familyId, now) => entry.familyId === familyId || retirementExpired(entry, now)
+
+// The entry for an address `familyId` uses again: no longer retired.
+const active = (entry, familyId) => ({ familyId, claimedAt: entry?.claimedAt ?? new Date() })
 
 /**
  * Claim `slug` for `familyId`, or learn that another family holds it.
@@ -52,18 +86,43 @@ export async function claimFamilySlug(db, familyId, slug) {
 
   return db.runTransaction(async (tx) => {
     const registered = await tx.get(ref)
-    if (registered.exists) return registered.data().familyId === familyId
+    const entry = registered.exists ? registered.data() : null
+    if (entry && !mayTake(entry, familyId, Date.now())) return false
+    if (entry?.familyId === familyId) {
+      // An address of its own it moved away from: it takes it back.
+      if (entry.retiredAt) tx.set(ref, active(entry, familyId))
+      return true
+    }
 
     const mirrors = await tx.get(db.collection('familyPublic').where('familySlug', '==', slug))
     if (mirrors.docs.some((doc) => doc.id !== familyId)) return false
-    if (RESERVED_SLUGS.includes(slug) && !mirrors.docs.some((doc) => doc.id === familyId)) return false
+    if (isReservedSlug(slug) && !mirrors.docs.some((doc) => doc.id === familyId)) return false
 
     tx.set(ref, { familyId, claimedAt: new Date() })
     return true
   })
 }
 
-/** Give a slug back, if — and only if — `familyId` is the one holding it. */
+/**
+ * Retire an address `familyId` moves away from: it stays the family's, and
+ * forwards to the new one, for RETIRED_SLUG_DAYS.
+ */
+export async function retireFamilySlug(db, familyId, slug) {
+  if (!isSlug(slug)) return
+  const ref = db.collection(SLUGS).doc(slug)
+
+  await db.runTransaction(async (tx) => {
+    const registered = await tx.get(ref)
+    const entry = registered.exists ? registered.data() : null
+    if (entry?.familyId === familyId && !entry.retiredAt) tx.set(ref, { ...entry, retiredAt: new Date() })
+  })
+}
+
+/**
+ * Give a slug back at once, if — and only if — `familyId` is the one holding
+ * it. Only for a family that is being deleted: there is no address left to
+ * forward to.
+ */
 export async function releaseFamilySlug(db, familyId, slug) {
   if (!isSlug(slug)) return
   const ref = db.collection(SLUGS).doc(slug)
@@ -79,17 +138,18 @@ export async function releaseFamilySlug(db, familyId, slug) {
  *
  * `wanted` is the slug on the family document now, `previous` the one before
  * the write. A refused claim keeps the address the family already holds: a
- * rename that loses a race must not take the family's login page offline.
+ * rename that loses a race must not take the family's login page offline. The
+ * address it moves away from is retired, not released.
  *
  * @returns {Promise<string|null>} null when the family holds no address
  */
 export async function publicSlugFor(db, familyId, wanted, previous) {
   if (wanted && (await claimFamilySlug(db, familyId, wanted))) {
-    if (previous && previous !== wanted) await releaseFamilySlug(db, familyId, previous)
+    if (previous && previous !== wanted) await retireFamilySlug(db, familyId, previous)
     return wanted
   }
   if (!wanted) {
-    await releaseFamilySlug(db, familyId, previous)
+    await retireFamilySlug(db, familyId, previous)
     return null
   }
   if (previous && previous !== wanted && (await claimFamilySlug(db, familyId, previous))) {
@@ -98,10 +158,8 @@ export async function publicSlugFor(db, familyId, wanted, previous) {
   return null
 }
 
-// The marker functions/familyDeletion.js writes when a deletion has begun. That
-// module imports this one, so the name is repeated here; a test keeps the two
-// equal.
-export const DELETION_MARKERS = 'familyDeletions'
+// The marker functions/familyDeletion.js writes when a deletion has begun.
+export const DELETION_MARKERS = FAMILY_DELETIONS
 
 /**
  * Bring `familyPublic/{familyId}` and the slug registry in step with the family
@@ -158,21 +216,26 @@ export async function mirrorFamily(db, familyId, fields) {
     // The wanted one first; a refused claim keeps the address the family
     // already holds, so a rename that loses a race does not take its login page
     // offline. Families from before the registry hold theirs only in the mirror.
+    //
+    // A retired address is no fallback: the family moved away from it. It is
+    // used again only when the family document asks for it.
+    const now = Date.now()
     const heldSlugs = held.docs.map((entry) => entry.id)
+    const activeSlugs = held.docs.filter((entry) => !entry.data().retiredAt).map((entry) => entry.id)
     let slug = null
     let register = null
     if (data.familySlug) {
-      const candidates = [data.familySlug, ...heldSlugs]
+      const candidates = [data.familySlug, ...activeSlugs]
       const current = await tx.get(publicRef)
       if (current.exists) candidates.push(current.data().familySlug)
       for (const candidate of new Set(candidates)) {
         if (!isSlug(candidate)) continue
         if (heldSlugs.includes(candidate)) { slug = candidate; break }
         const registered = await tx.get(db.collection(SLUGS).doc(candidate))
-        if (registered.exists) continue
+        if (registered.exists && !mayTake(registered.data(), familyId, now)) continue
         const mirrors = await tx.get(db.collection('familyPublic').where('familySlug', '==', candidate))
         if (mirrors.docs.some((doc) => doc.id !== familyId)) continue
-        if (RESERVED_SLUGS.includes(candidate) && !mirrors.docs.some((doc) => doc.id === familyId)) continue
+        if (isReservedSlug(candidate) && !mirrors.docs.some((doc) => doc.id === familyId)) continue
         slug = candidate
         register = candidate
         break
@@ -180,7 +243,18 @@ export async function mirrorFamily(db, familyId, fields) {
     }
 
     if (register) tx.set(db.collection(SLUGS).doc(register), { familyId, claimedAt: new Date() })
-    for (const entry of held.docs) if (entry.id !== slug) tx.delete(entry.ref)
+    // The address it moves away from is retired, not given back; one retired
+    // long enough is.
+    for (const entry of held.docs) {
+      const claim = entry.data()
+      if (entry.id === slug) {
+        if (claim.retiredAt) tx.set(entry.ref, active(claim, familyId))
+      } else if (!claim.retiredAt) {
+        tx.set(entry.ref, { ...claim, retiredAt: new Date() })
+      } else if (retirementExpired(claim, now)) {
+        tx.delete(entry.ref)
+      }
+    }
     if (slug) mirror.familySlug = slug
     else delete mirror.familySlug
 

@@ -23,7 +23,8 @@ const navItems = [
   { icon: Film, labelKey: 'nav.highlights', route: '/highlights', adminOnly: true },
   { icon: ChefHat, labelKey: 'nav.recipes', route: '/recipes' },
   { icon: BookHeart, labelKey: 'nav.kidJournals', route: '/journal', adminOnly: true },
-  { icon: Lock, labelKey: 'nav.blackBox', route: '/blackbox', adminOnly: true },
+  // Viewers see the capsules that have opened (firestore.rules).
+  { icon: Lock, labelKey: 'nav.blackBox', route: '/blackbox' },
   // "Our Year" is narrower still: admin-only here, and the rules restrict it to
   // the two participants rather than every admin.
   { icon: CalendarHeart, labelKey: 'nav.ourYear', route: '/our-year', adminOnly: true },

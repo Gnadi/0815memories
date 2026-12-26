@@ -145,4 +145,19 @@ describe('useAllMoments', () => {
 
     expect(tinyPreviewAt(result.current.moments[0], 0)).toBe(PREVIEW)
   })
+
+  it('reaches past the first page, a page more at a time', async () => {
+    const { limit } = await import('firebase/firestore')
+    const { result } = renderHook(() => useAllMoments('fam-1', key, 2))
+    expect(limit).toHaveBeenLastCalledWith(2)
+
+    await emit(snapshot({ id: 'm1', images: [IMAGE] }, { id: 'm2', images: [IMAGE] }))
+    expect(result.current.hasMore).toBe(true)
+
+    act(() => result.current.loadMore())
+    expect(limit).toHaveBeenLastCalledWith(4)
+    await emit(snapshot({ id: 'm1', images: [IMAGE] }, { id: 'm2', images: [IMAGE] }, { id: 'm3', images: [IMAGE] }))
+    expect(result.current.moments.map((m) => m.id)).toEqual(['m1', 'm2', 'm3'])
+    expect(result.current.hasMore).toBe(false)
+  })
 })

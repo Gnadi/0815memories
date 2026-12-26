@@ -7,6 +7,7 @@ import AuthPageLayout from '../components/auth/AuthPageLayout'
 import VerifyEmailStep from '../components/auth/VerifyEmailStep'
 import { generateSlug } from '../utils/familySlug'
 import { MIN_PASSWORD_LENGTH } from '../utils/passwordPolicy'
+import { MAX_FOUNDED_FAMILIES } from '../constants/families'
 import { loadSkyDraft } from '../utils/sky/skyDraft'
 
 /**
@@ -70,8 +71,9 @@ export default function SignupPage() {
       'auth/weak-password': 'signup.errors.weakPassword',
       'auth/too-many-requests': 'signup.errors.tooManyRequests',
       'email-not-verified': 'signup.errors.notVerified',
+      'too-many-families': 'signup.errors.tooManyFamilies',
     }
-    if (messages[err?.code]) return t(messages[err.code], { min: MIN_PASSWORD_LENGTH })
+    if (messages[err?.code]) return t(messages[err.code], { min: MIN_PASSWORD_LENGTH, max: MAX_FOUNDED_FAMILIES })
     if (/already taken/i.test(err?.message || '')) return t('signup.errors.familyNameTaken')
     if (/invalid URL/i.test(err?.message || '')) return t('signup.errors.familyNameInvalid')
     return t(fallback)
