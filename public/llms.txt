@@ -3,7 +3,7 @@
 > Kaydo is a private app for a family's memories: photos, videos, voice memos,
 > letters, journals, recipes and scrapbooks, shared with the family and no one
 > else. It is free, carries no ads, does not use families' content for AI
-> training, and is open source (MIT).
+> training, and is open source (AGPL-3.0).
 
 Each family gets its own address at `your-name.kaydo.app`. The family's admins
 sign in with email and password and post. The rest of the inner circle,
@@ -59,6 +59,6 @@ desktops as an app.
 
 ## More
 
-- [Source code on GitHub](https://github.com/Gnadi/0815memories): Kaydo is open source under the MIT license, and a family can run it on its own Firebase project.
+- [Source code on GitHub](https://github.com/Gnadi/0815memories): Kaydo is open source under the AGPL-3.0 license, and a family can run it on its own Firebase project.
 - [The story behind Kaydo](https://blog.gnadlinger.me/blog/kaydo/): Why Kaydo exists, in German.
 - [Sitemap](https://kaydo.app/sitemap.xml)

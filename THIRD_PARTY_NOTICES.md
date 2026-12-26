@@ -1,6 +1,6 @@
 # Third-party notices
 
-Kaydo itself is under the MIT license (`LICENSE`). This repository also
+Kaydo itself is under the AGPL, version 3 or later (`LICENSE`). This repository also
 contains data and a font made by others, under their own licenses. They are
 listed here, with the texts their licenses ask to be passed on.
 
