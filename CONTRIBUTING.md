@@ -116,5 +116,6 @@ review. `AGENTS.md` describes the project's conventions for coding agents.
 
 ## License
 
-Kaydo is released under the [MIT License](LICENSE). By contributing, you
+Kaydo is released under the [GNU Affero General Public License](LICENSE),
+version 3 or later (`AGPL-3.0-or-later`). By contributing, you
 agree that your contribution is licensed under the same terms.

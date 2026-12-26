@@ -500,5 +500,13 @@ never a public issue.
 
 ## License
 
-MIT — see [LICENSE](LICENSE). Bundled data and fonts from others are listed in
+Copyright (C) 2026 Johannes Gnadlinger
+
+Kaydo is free software under the GNU Affero General Public License, version 3
+or (at your option) any later version (`AGPL-3.0-or-later`) — see
+[LICENSE](LICENSE). You may use, study, change and share it, commercially too. Whoever
+passes on a changed version, or lets others use one over a network, must offer
+them its source code under the same license.
+
+Bundled data and fonts from others are listed in
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
