@@ -284,11 +284,7 @@ function LoginPageContent() {
       // safe to display. Admin errors are shown only where ADMIN_ERROR_KEYS
       // lists them: a raw Firebase Auth error would tell a stranger whether an
       // account exists.
-      const message = t(err.i18nKey || ADMIN_ERROR_KEYS[err.code] || 'login.errors.generic')
-      // TEMPORARY, to be removed before merging: Vercel previews show the raw
-      // cause, to find out why the admin sign-in fails there and nowhere else.
-      const preview = window.location.hostname.endsWith('.vercel.app')
-      setError(preview ? `${message} [${err?.code || 'no code'}: ${String(err?.message || err).slice(0, 200)}]` : message)
+      setError(t(err.i18nKey || ADMIN_ERROR_KEYS[err.code] || 'login.errors.generic'))
     } finally {
       setLoading(false)
     }
