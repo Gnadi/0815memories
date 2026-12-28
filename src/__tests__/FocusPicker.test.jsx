@@ -21,11 +21,16 @@ describe('FocusPicker', () => {
     const onSave = vi.fn()
     render(<FocusPicker item={{ id: 'a', preview: 'blob:a', focus: '' }} onSave={onSave} onClose={() => {}} />)
 
+    const area = screen.getByRole('slider', { name: 'focus.title' })
+    // A dispatched event has no active pointer behind it, and jsdom, like a
+    // browser, throws when asked to capture one that is not active.
+    area.setPointerCapture = vi.fn()
+
     fireEvent.change(document.querySelector('input[type=range]'), { target: { value: '2' } })
-    fireEvent.pointerDown(screen.getByRole('slider', { name: 'focus.title' }), { clientX: 40, clientY: 25 })
+    fireEvent.pointerDown(area, { clientX: 40, clientY: 25 })
     expect(screen.getByText('2.0×')).toBeTruthy()
 
-    fireEvent.keyDown(screen.getByRole('slider', { name: 'focus.title' }), { key: 'ArrowRight' })
+    fireEvent.keyDown(area, { key: 'ArrowRight' })
     fireEvent.click(screen.getByText('focus.done'))
     expect(onSave).toHaveBeenCalledWith('25 25 2')
   })
